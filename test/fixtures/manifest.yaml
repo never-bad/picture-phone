@@ -1,0 +1,33 @@
+# 测试夹具清单
+# 规范：rule/test_rule.md §7
+# 每个夹具声明作用域、准备/清理方式、允许环境；用例只引用 id。
+
+version: 1
+
+fixtures:
+  - id: family_config_seed
+    description: 基础配置种子：3 个联系人（大孙子、大儿子=白名单家人；女儿=停用）、4 张照片（3 张关联家人 + 1 张纯展示）、自动接听开、自动免提开
+    scope: global
+    allowed_env: [test, local]
+    id_prefix: "T-FAM-"
+    setup: test/fixtures/seed/family_config.yaml
+    teardown: test/support/teardown/family_config.md
+    depends_on: []
+
+  - id: sample_photo_jpg
+    description: 上传样本照片（有效图片文件）
+    scope: case
+    allowed_env: [test, local]
+    id_prefix: "T-PHOTO-"
+    setup: test/fixtures/files/sample-photo.jpg
+    teardown: "-"
+    depends_on: []
+
+  - id: invalid_upload_txt
+    description: 非图片上传样本（.txt 文本文件）
+    scope: case
+    allowed_env: [test, local]
+    id_prefix: "T-INVALID-"
+    setup: test/fixtures/files/not-image.txt
+    teardown: "-"
+    depends_on: []

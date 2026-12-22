@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>亲情视频电话 · 管理端</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <h1>亲情视频电话 · 管理端</h1>
+  <div class="card">
+    <p class="muted">输入访问口令进入管理页（口令由子女家人约定，可在「设置」里用隐藏模块修改）。</p>
+    <div class="row">
+      <input type="password" id="passcode" placeholder="访问口令" autocomplete="current-password">
+      <button id="btnLogin">进入</button>
+    </div>
+    <p id="errTip" class="warn-text" style="display:none">口令不对，再试试；连续错 5 次会锁 10 分钟。</p>
+  </div>
+
+  <script src="common.js"></script>
+  <script>
+    // 已登录直接进照片页
+    if (API.token) location.href = "photos.html";
+
+    async function doLogin() {
+      const passcode = document.getElementById("passcode").value.trim();
+      if (!passcode) return;
+      try {
+        await API.login(passcode);
+        location.href = "photos.html";
+      } catch (err) {
+        document.getElementById("errTip").style.display = "block";
+        document.getElementById("errTip").textContent = err.message;
+      }
+    }
+    document.getElementById("btnLogin").onclick = doLogin;
+    document.getElementById("passcode").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") doLogin();
+    });
+  </script>
+</body>
+</html>

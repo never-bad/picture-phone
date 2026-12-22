@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>极简 HTML 模板 · &lt;文档标题&gt;</title>
+<!--
+  用法：复制本文件到目标目录，替换 <…> 占位内容后删除本注释。
+  规范：rule/minimal_html_rule.md。单文件自包含：不引 CDN、不引外链图片、无构建步骤。
+  适用：执行计划、对抗评审结论、验收清单/报告等「给人看」的文档；规则/Wiki/API/SQL 仍用 md。
+-->
+<style>
+  :root{
+    --ink:#1f2329; --muted:#646a73; --line:#e5e6eb; --bg:#fff;
+    --accent:#2b6cb0; --soft:#f7f8fa;
+    --ok:#1a7f37; --warn:#b45309; --fail:#c0392b; --block:#6b46c1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--soft);color:var(--ink);
+    font:16px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
+  .page{max-width:900px;margin:0 auto;background:var(--bg);padding:44px 56px 72px;}
+  .crumb{font-size:13px;color:var(--muted);margin-bottom:26px}
+  .crumb a{color:var(--accent);text-decoration:none}
+  .crumb a:hover{text-decoration:underline}
+
+  /* 1 页头 */
+  header h1{font-size:25px;line-height:1.4;margin:0 0 14px;letter-spacing:.2px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--muted)}
+  .meta b{color:var(--ink);font-weight:600}
+
+  /* 状态徽标：五类固定 */
+  .badge{display:inline-block;padding:1px 9px;border-radius:10px;font-size:12px;
+    border:1px solid var(--line);background:var(--soft);color:var(--muted)}
+  .badge.todo{color:var(--muted)}
+  .badge.doing{color:var(--accent);border-color:#bcd4ee;background:#f2f7fc}
+  .badge.done{color:var(--ok);border-color:#b7e0c3;background:#f2fbf5}
+  .badge.fail{color:var(--fail);border-color:#efc4be;background:#fdf3f2}
+  .badge.block{color:var(--block);border-color:#d6c8f0;background:#f7f4fd}
+
+  /* 2 摘要卡 */
+  .summary{margin:26px 0 38px;padding:18px 22px;border-left:3px solid var(--accent);
+    background:var(--soft);border-radius:0 6px 6px 0}
+  .summary h2{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:600}
+  .summary ul{margin:0;padding-left:20px}
+  .summary li{margin:0 0 6px}
+  .summary li:last-child{margin-bottom:0}
+
+  section{margin:0 0 40px}
+  h2{font-size:19px;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:15px;margin:20px 0 10px}
+
+  table{width:100%;border-collapse:collapse;font-size:14.5px;margin:0 0 10px}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:var(--soft);font-weight:600;white-space:nowrap}
+
+  ul.plain{margin:0;padding-left:20px}
+  ul.plain li{margin:0 0 8px}
+  ul.plain li:last-child{margin-bottom:0}
+
+  ol.steps{list-style:none;counter-reset:s;margin:0;padding:0}
+  ol.steps li{counter-increment:s;position:relative;padding:0 0 16px 40px}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:0;
+    width:25px;height:25px;border-radius:50%;background:var(--accent);color:#fff;
+    font-size:13px;line-height:25px;text-align:center}
+  ol.steps li:last-child{padding-bottom:0}
+
+  details{border:1px solid var(--line);border-radius:6px;margin:0 0 10px;background:#fff}
+  details summary{cursor:pointer;padding:10px 14px;font-size:14.5px;font-weight:600;color:var(--ink)}
+  details .inner{padding:0 14px 12px;font-size:14.5px;color:var(--muted)}
+
+  .hint{font-size:13.5px;color:var(--muted);margin-top:10px}
+  abbr[title]{border-bottom:1px dashed var(--muted);cursor:help;text-decoration:none}
+
+  footer{margin-top:52px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:13px;color:var(--muted)}
+  @media print{
+    body{background:#fff}
+    .page{max-width:none;padding:0}
+    section{break-inside:avoid}
+    .crumb{display:none}
+    details{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <nav class="crumb"><a href="../_index.html">上级目录</a> / &lt;文档标题&gt;</nav>
+
+  <!-- 1 页头 -->
+  <header>
+    <h1>&lt;文档标题&gt;</h1>
+    <div class="meta">
+      <span>编号 <b>&lt;ID&gt;</b></span>
+      <span>日期 <b>&lt;YYYY-MM-DD&gt;</b></span>
+      <span>状态 <span class="badge doing">进行中</span></span>
+      <span>负责 <b>&lt;Skill 或角色&gt;</b></span>
+    </div>
+  </header>
+
+  <!-- 2 摘要卡：先给答案，3–5 条 -->
+  <div class="summary">
+    <h2>先看结论</h2>
+    <ul>
+      <li>&lt;结论一：现在到哪一步、能不能继续&gt;</li>
+      <li>&lt;结论二：最需要人决定的一件事&gt;</li>
+      <li>&lt;结论三：下一步做什么&gt;</li>
+    </ul>
+  </div>
+
+  <!-- 3 主体：一屏一块 -->
+  <section>
+    <h2>&lt;主体标题&gt;</h2>
+    <table>
+      <thead><tr><th>项目</th><th>情况</th><th>状态</th></tr></thead>
+      <tbody>
+        <tr><td>&lt;项目一&gt;</td><td>&lt;一个人也能看懂的一句话&gt;</td><td><span class="badge done">已完成</span></td></tr>
+        <tr><td>&lt;项目二&gt;</td><td>&lt;具体到点了什么、看到什么&gt;</td><td><span class="badge todo">待办</span></td></tr>
+      </tbody>
+    </table>
+    <p class="hint">技术词示例：<abbr title="指页面上用户能直接点到的按钮和输入框">界面元素</abbr>。</p>
+  </section>
+
+  <section>
+    <h2>处理步骤</h2>
+    <ol class="steps">
+      <li>&lt;第一步：谁在哪里做什么&gt;</li>
+      <li>&lt;第二步：看到什么结果&gt;</li>
+      <li>&lt;第三步：怎样算完成&gt;</li>
+    </ol>
+  </section>
+
+  <!-- 4 折叠详情：长内容默认收起 -->
+  <section>
+    <h2>详细记录</h2>
+    <details>
+      <summary>&lt;展开查看：逐条明细 / 历史日志&gt;</summary>
+      <div class="inner">
+        <ul class="plain">
+          <li>&lt;明细一，带时间与证据链接&gt;</li>
+          <li>&lt;明细二&gt;</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- 5 页脚 -->
+  <footer>
+    来源：&lt;生成该文档的 Skill / 输入文档链接&gt; · 最近更新 &lt;YYYY-MM-DD HH:mm&gt;
+  </footer>
+
+</main>
+</body>
+</html>

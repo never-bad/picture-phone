@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理页 · 照片</title>
+<link rel="stylesheet" href="assets/style.css?v=7">
+</head>
+<body>
+<div class="admin">
+  <div class="admin-head"><h1>照片管理</h1><button class="btn-ghost" onclick="location.href='index.html'">退出</button></div>
+  <nav class="admin-nav">
+    <a class="on" href="admin-photos.html">照片</a>
+    <a href="admin-contacts.html">联系人</a>
+    <a href="admin-device.html">设备</a>
+    <a href="admin-settings.html">设置</a>
+  </nav>
+  <p class="demo-hint">把下方「素材库」里的照片<b>拖到上面的虚拟平板</b>上编排位置；也可以在虚拟平板内拖动调整顺序；点保存后老家平板按新排列更新。</p>
+
+  <!-- 虚拟平板 -->
+  <div class="card">
+    <h2>虚拟平板 <span id="dirtyTag" class="tag warn" style="display:none">未保存</span></h2>
+    <div class="pv-wrap" id="pvWrap">
+      <div class="pv-grid" id="pvGrid"></div>
+      <div class="pv-strip" id="pvStrip"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn" id="saveBtn">保存排列</button>
+      <span class="sub" id="verTip" style="color:var(--muted);font-size:13px;align-self:center"></span>
+    </div>
+  </div>
+
+  <!-- 素材库 -->
+  <div class="card">
+    <h2>素材库</h2>
+    <div class="admin-nav" style="margin-bottom:12px">
+      <a class="on" data-tab="dial" id="tabDial">电话照片（点老人即拨）</a>
+      <a data-tab="album" id="tabAlbum">相册照片（老人翻看）</a>
+    </div>
+    <div id="libList" class="grid-photos"></div>
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button class="btn sm" id="addAlbum">上传相册照片</button>
+      <button class="btn sm" id="addDial">上传电话照片</button>
+      <button class="btn sm gray" id="addSample">加示例图</button>
+    </div>
+    <p class="sub" style="color:var(--muted);font-size:12.5px;margin:8px 0 0">
+      电话照片需关联一位联系人（联系人请先到「联系人」页添加，名字须与微信备注名一致且唯一）；相册照片给老人左右滑翻看。
+    </p>
+  </div>
+</div>
+<script src="assets/app.js?v=7"></script>
+<script>
+let dragData=null, tab='dial', dirty=false;
+
+function tip(){
+  const offline=!Demo.S.device.online;
+  document.getElementById('verTip').textContent=
+    `当前配置版本 v${Demo.S.version}`+(offline?'；平板当前离线，联网后将自动生效':'；平板将自动拉取');
+  document.getElementById('dirtyTag').style.display=dirty?'inline-block':'none';
+}
+function changed(){dirty=true;Demo.save();render()}
+
+/* —— 虚拟平板 —— */
+function slotHTML(p,area,i){
+  if(!p) return `<div class="pv-slot" data-area="${area}" data-i="${i}"></div>`;
+  const big=area==='dial'&&Demo.S.layout.sizes[p.id]==='L';
+  return `<div class="pv-item${big?' big':''}" draggable="true" data-area="${area}" data-id="${p.id}">
+      <img src="${p.src}" alt="">
+      ${area==='dial'?'<span class="pv-tel"></span>':''}
+      ${area==='dial'?`<span class="pv-size" data-id="${p.id}" title="切换大图/标准">${big?'⤡':'⤢'}</span>`:''}
+      <span class="pv-x" data-area="${area}" data-id="${p.id}" title="从平板移除（照片保留在素材库）">×</span>
+    </div>`;
+}
+function renderPV(){
+  const g=document.getElementById('pvGrid');
+  const dial=Demo.S.layout.dial;
+  let html='';
+  for(let i=0;i<Math.max(4,dial.length);i++){
+    html+=slotHTML(i<dial.length?Demo.photoById(dial[i]):null,'dial',i);
+  }
+  g.innerHTML=html;
+  const st=document.getElementById('pvStrip');
+  st.innerHTML=Demo.S.layout.album.map((id,i)=>slotHTML(Demo.photoById(id),'album',i)).join('')
+    ||'<div class="pv-slot" data-area="album" data-i="0" style="width:120px"></div>';
+}
+/* —— 素材库 —— */
+function renderLib(){
+  const l=document.getElementById('libList');
+  const placed=Demo.placedIds();
+  const list=Demo.S.photos.filter(p=>tab==='dial'?!p.album:p.album);
+  l.innerHTML=list.map(p=>{
+    const c=p.contact?Demo.contactById(p.contact):null;
+    const on=placed.includes(p.id);
+    return `<div class="gp" draggable="true" data-id="${p.id}">
+      <img src="${p.src}" alt="">
+      <div class="meta">${tab==='dial'
+        ?('关联：'+(c?c.name:'<span style="color:#c0392b">未关联！</span>'))
+        :'<span class="tag">相册翻看</span>'}
+        ${on?'<span class="tag ok">已上平板</span>':''}</div>
+      <div class="ops">
+        ${tab==='dial'?`<button data-a="link" data-id="${p.id}">改关联</button>`:''}
+        <button data-a="del" data-id="${p.id}">删除</button>
+      </div></div>`;
+  }).join('')||'<p class="empty">这个分类还没有照片</p>';
+}
+function render(){renderPV();renderLib();tip()}
+
+/* 拖拽 */
+const pv=document.getElementById('pvWrap');
+pv.addEventListener('dragstart',e=>{
+  const it=e.target.closest('.pv-item');if(!it)return;
+  dragData={id:it.dataset.id,from:it.dataset.area};
+  e.dataTransfer.effectAllowed='move';
+});
+pv.addEventListener('dragover',e=>{if(dragData)e.preventDefault()});
+pv.addEventListener('drop',e=>{
+  if(!dragData)return;
+  e.preventDefault();
+  const slot=e.target.closest('.pv-slot,.pv-item');
+  const {id,from}=dragData;dragData=null;
+  let area,index;
+  if(slot){
+    area=slot.dataset.area||'album';
+    index=+(slot.dataset.i||0);
+    if(slot.classList.contains('pv-item')){
+      // 拖到已有项上：插入到它前面
+      const list=Demo.S.layout[area];
+      index=list.indexOf(slot.dataset.id);
+    }
+  }else{
+    // 拖到平板空白处：追加到对应区末尾（按落点纵向判断）
+    const r=pv.getBoundingClientRect();
+    area=(e.clientY-r.top)/r.height>0.7?'album':'dial';
+    index=Demo.S.layout[area].length;
+  }
+  movePhoto(id,from,area,index);
+});
+function movePhoto(id,from,area,index){
+  if(from){
+    const old=Demo.S.layout[from];
+    const oi=old.indexOf(id);
+    if(oi>=0) old.splice(oi,1);
+  }
+  const list=Demo.S.layout[area];
+  const cur=list.indexOf(id);
+  if(cur>=0) list.splice(cur,1);
+  list.splice(Math.min(index,list.length),0,id);
+  changed();
+}
+pv.addEventListener('click',e=>{
+  const s=e.target.closest('.pv-size');
+  if(s){
+    const sz=Demo.S.layout.sizes;
+    sz[s.dataset.id]=sz[s.dataset.id]==='L'?'S':'L';
+    changed();return;
+  }
+  const x=e.target.closest('.pv-x');
+  if(x){
+    const list=Demo.S.layout[x.dataset.area];
+    const i=list.indexOf(x.dataset.id);
+    if(i>=0) list.splice(i,1);
+    changed();
+  }
+});
+/* 素材库拖起 */
+document.getElementById('libList').addEventListener('dragstart',e=>{
+  const g=e.target.closest('.gp');if(!g)return;
+  const p=Demo.photoById(g.dataset.id);
+  if(tab==='dial'&&!p.contact){Demo.toast('这张电话照片还没关联家人，先点「改关联」');e.preventDefault();return}
+  dragData={id:p.id,from:null};
+  e.dataTransfer.effectAllowed='copy';
+});
+
+/* 素材库操作 */
+document.getElementById('libList').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const p=Demo.photoById(b.dataset.id);
+  if(b.dataset.a==='del'){
+    if(confirm('从素材库删除这张照片？平板上对应位置会同步移除')){
+      Demo.S.layout.dial=Demo.S.layout.dial.filter(x=>x!==p.id);
+      Demo.S.layout.album=Demo.S.layout.album.filter(x=>x!==p.id);
+      Demo.S.photos=Demo.S.photos.filter(x=>x.id!==p.id);
+      changed();
+    }
+  }
+  if(b.dataset.a==='link'){
+    const names=Demo.enabledContacts().map(c=>c.name).join('、');
+    const n=prompt('关联到哪位家人？（名字须与微信备注名一致）\n可选：'+names,'');
+    if(n===null)return;
+    const c=Demo.S.contacts.find(x=>x.name===n.trim());
+    if(!c){Demo.toast('找不到该联系人，请先到「联系人」页添加');return}
+    p.contact=c.id;changed();
+  }
+});
+document.getElementById('tabDial').onclick=()=>{tab='dial';setTab()};
+document.getElementById('tabAlbum').onclick=()=>{tab='album';setTab()};
+function setTab(){
+  document.getElementById('tabDial').classList.toggle('on',tab==='dial');
+  document.getElementById('tabAlbum').classList.toggle('on',tab==='album');
+  renderLib();
+}
+const pool=['assets/photos/family.jpg','assets/photos/grandson.jpg','assets/photos/son.jpg','assets/photos/daughter.jpg'];
+document.getElementById('addAlbum').onclick=()=>{
+  Demo.pickImage(url=>{
+    const p={id:'p'+Date.now(),src:url,contact:null,album:true};
+    Demo.S.photos.push(p);
+    Demo.S.layout.album.push(p.id);
+    changed();Demo.toast('已上传并放入相册条，可继续拖动调整');
+  });
+};
+document.getElementById('addDial').onclick=()=>{
+  const names=Demo.enabledContacts().map(c=>c.name).join('、');
+  const n=prompt('这张电话照片关联哪位家人？（名字须与微信备注名一致）\n可选：'+names,'');
+  if(n===null)return;
+  const c=Demo.S.contacts.find(x=>x.name===n.trim());
+  if(!c){Demo.toast('找不到该联系人，请先到「联系人」页添加');return}
+  Demo.pickImage(url=>{
+    const p={id:'p'+Date.now(),src:url,contact:c.id,album:false};
+    Demo.S.photos.push(p);
+    Demo.S.layout.dial.push(p.id);
+    changed();Demo.toast('已上传并放到平板网格，可继续拖动调整');
+  });
+};
+document.getElementById('addSample').onclick=()=>{
+  const p={id:'p'+Date.now(),src:pool[Demo.S.photos.length%pool.length],contact:null,album:true};
+  Demo.S.photos.push(p);
+  Demo.S.layout.album.push(p.id);
+  changed();Demo.toast('已添加示例图到相册条');
+};
+document.getElementById('saveBtn').onclick=()=>{
+  dirty=false;Demo.bumpVersion();Demo.save();render();
+  Demo.toast('已保存'+(Demo.S.device.online?'，平板将自动更新':'；平板当前离线，联网后自动更新'));
+};
+render();
+</script>
+</body>
+</html>

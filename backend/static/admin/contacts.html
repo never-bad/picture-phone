@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>联系人管理 · 亲情视频电话</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <nav class="admin-nav"></nav>
+  <h1>联系人管理</h1>
+  <p class="muted">联系人就是微信里的备注名：勾「家人白名单」的来电才会自动接听；停用的人不再显示但保留记录。</p>
+
+  <div class="card">
+    <h2 id="formTitle">新增联系人</h2>
+    <div class="row">
+      <input type="hidden" id="editId">
+      <div><label>微信备注名</label><br><input id="nameInput" placeholder="必须与微信里备注名一致"></div>
+      <div><label>头像</label><br><input type="file" id="avatarInput" accept=".jpg,.png,.webp"></div>
+    <img id="avatarPreviewImg" src="" alt="" style="display:none; width:52px; height:52px; border-radius:50%; object-fit:cover; align-self:center">
+      <div><label>家人白名单</label><br><input type="checkbox" id="familyInput" checked style="width:20px;height:20px"></div>
+      <div style="align-self:flex-end">
+        <button id="btnSave">保存</button>
+        <button class="ghost" id="btnReset">清空</button>
+      </div>
+    </div>
+    <p class="muted" id="avatarPreview" style="margin-top:8px"></p>
+  </div>
+
+  <div class="card">
+    <h2>联系人列表</h2>
+    <table class="list" id="contactTable">
+      <thead><tr><th>头像</th><th>备注名</th><th>白名单</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div id="toast"></div>
+  <script src="common.js"></script>
+  <script>
+    requireLogin();
+    renderNav("contacts");
+
+    let contacts = [];
+
+    async function load() {
+      contacts = (await API.post("/api/admin/query_contacts")).contacts;
+      renderTable();
+    }
+
+    function renderTable() {
+      const tbody = document.querySelector("#contactTable tbody");
+      tbody.innerHTML = contacts.map((c) => `<tr>
+        <td>${c.avatarFile ? `<img class="avatar" src="/media/${c.avatarFile}">` : '<div class="avatar" style="background:#3a3129;border-radius:50%"></div>'}</td>
+        <td>${c.name}</td>
+        <td>${c.isFamily ? '<span class="ok-text">家人</span>' : "否"}</td>
+        <td>${c.enabled ? '<span class="ok-text">启用</span>' : '<span class="warn-text">已停用</span>'}</td>
+        <td>
+          ${c.enabled ? `<button class="mini ghost" data-op="edit" data-id="${c.contactId}">编辑</button>
+          <button class="mini danger" data-op="disable" data-id="${c.contactId}">停用</button>`
+          : `<span class="muted">已停用（照片不上墙）</span>`}
+        </td>
+      </tr>`).join("") || '<tr><td colspan="5" class="muted">还没有联系人，先在上面新增。</td></tr>';
+    }
+
+    document.querySelector("#contactTable").addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-op]");
+      if (!btn) return;
+      const c = contacts.find((x) => x.contactId === +btn.dataset.id);
+      if (btn.dataset.op === "edit") {
+        document.getElementById("editId").value = c.contactId;
+        document.getElementById("nameInput").value = c.name;
+        document.getElementById("familyInput").checked = c.isFamily;
+        document.getElementById("formTitle").textContent = `编辑：${c.name}`;
+        document.getElementById("avatarPreview").textContent =
+          c.avatarFile ? "已传头像（重新选择文件则替换）" : "暂无头像";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (btn.dataset.op === "disable") {
+        if (!confirm(`停用「${c.name}」？其关联照片将不上墙。`)) return;
+        await tryToast(() => API.post("/api/admin/delete_contact", { contactId: c.contactId }), "已停用");
+        await load();
+      }
+    });
+
+    // 选了头像文件立即预览
+    document.getElementById("avatarInput").addEventListener("change", (e) => {
+      const img = document.getElementById("avatarPreviewImg");
+      if (e.target.files.length) {
+        img.src = URL.createObjectURL(e.target.files[0]);
+        img.style.display = "";
+      } else {
+        img.style.display = "none";
+        img.src = "";
+      }
+    });
+
+    document.getElementById("btnSave").onclick = async () => {
+      const editId = document.getElementById("editId").value || null;
+      const name = document.getElementById("nameInput").value.trim();
+      if (!name) return toast("先填微信备注名");
+      const avatarInput = document.getElementById("avatarInput");
+      let avatarFile = editId ? (contacts.find((c) => c.contactId === +editId) || {}).avatarFile : null;
+      if (avatarInput.files.length) {
+        // 头像走 avatar 上传（kind 缺省）
+        const data = await tryToast(() => API.uploadPhoto(avatarInput.files[0]));
+        if (!data) return;
+        avatarFile = data.fileName;
+      }
+      await tryToast(() => API.post("/api/admin/save_contact", {
+        contactId: editId ? +editId : undefined,
+        name,
+        avatarFile: avatarFile || null,
+        isFamily: document.getElementById("familyInput").checked,
+      }), "保存成功");
+      resetForm();
+      await load();
+    };
+
+    function resetForm() {
+      document.getElementById("editId").value = "";
+      document.getElementById("nameInput").value = "";
+      document.getElementById("avatarInput").value = "";
+      document.getElementById("familyInput").checked = true;
+      document.getElementById("formTitle").textContent = "新增联系人";
+      document.getElementById("avatarPreview").textContent = "";
+    }
+    document.getElementById("btnReset").onclick = resetForm;
+
+    load().catch((err) => toast(err.message));
+  </script>
+</body>
+</html>

@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学习力 · 从空话到可测量 —— AI 时代个人成长心得</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============ 设计令牌（与「随手笔记」同级文档保持一致） ============ */
+:root{
+  --bg:#080d18;
+  --bg-2:#0b1222;
+  --panel:#0f1830;
+  --panel-2:#0c1428;
+  --line:rgba(45,212,191,.16);
+  --line-strong:rgba(45,212,191,.4);
+  --teal:#2dd4bf;
+  --teal-dim:#14b8a6;
+  --amber:#fbbf24;
+  --indigo:#818cf8;
+  --pink:#f472b6;
+  --green:#34d399;
+  --red:#fb7185;
+  --text:#e6edf6;
+  --text-dim:#93a4bd;
+  --text-mute:#5b6b85;
+  --maxw:1180px;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --display:'Sora',sans-serif;
+  --body:'Noto Sans SC','Sora',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--body);
+  line-height:1.7;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(45,212,191,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(45,212,191,.035) 1px,transparent 1px);
+  background-size:46px 46px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 40%,#000 30%,transparent 90%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(circle at 18% 12%,rgba(129,140,248,.10),transparent 40%),
+             radial-gradient(circle at 85% 80%,rgba(45,212,191,.10),transparent 42%),
+             radial-gradient(circle at 60% 50%,rgba(251,191,36,.05),transparent 50%);
+}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px;position:relative;z-index:1}
+a{color:var(--teal);text-decoration:none}
+::selection{background:var(--teal);color:#04121a}
+
+/* ============ 导航 ============ */
+nav.top{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  backdrop-filter:blur(14px);
+  background:rgba(8,13,24,.74);
+  border-bottom:1px solid var(--line);
+}
+nav.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;max-width:1320px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:.3px;white-space:nowrap}
+.brand .dot{width:10px;height:10px;border-radius:2px;background:var(--amber);box-shadow:0 0 12px var(--amber);transform:rotate(45deg);animation:spin 6s linear infinite}
+.brand span{color:var(--text-dim);font-weight:400;font-family:var(--mono);font-size:11.5px}
+.nav-links{display:flex;gap:2px;flex-wrap:wrap}
+.nav-links a{
+  color:var(--text-dim);font-size:13.5px;padding:7px 11px;border-radius:8px;
+  font-family:var(--mono);transition:.25s;border:1px solid transparent;white-space:nowrap;
+}
+.nav-links a:hover,.nav-links a.on{color:var(--amber);background:rgba(251,191,36,.07);border-color:var(--line)}
+
+/* ============ Hero ============ */
+#hero{min-height:100vh;display:flex;align-items:center;position:relative;padding:96px 0 70px}
+#hero .wrap{max-width:1000px;margin:0 auto;text-align:center}
+#hero h1{
+  font-family:var(--display);font-weight:800;font-size:clamp(38px,6vw,72px);
+  line-height:1.12;letter-spacing:-1px;
+  animation:fadeUp .9s .2s both;
+}
+#hero h1 .grad{
+  background:linear-gradient(110deg,var(--amber),var(--pink) 55%,var(--teal));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.scroll-hint{
+  position:absolute;left:50%;bottom:26px;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  color:var(--text-mute);font-family:var(--mono);font-size:12px;letter-spacing:2px;
+  animation:fadeUp 1s 1s both;
+}
+.scroll-hint .mouse{width:22px;height:36px;border:1.5px solid var(--text-mute);border-radius:12px;position:relative}
+.scroll-hint .mouse::after{content:"";position:absolute;left:50%;top:7px;width:3px;height:8px;background:var(--amber);border-radius:2px;transform:translateX(-50%);animation:scrollLine 1.6s ease-in-out infinite}
+
+/* ============ 通用章节 ============ */
+section{position:relative;padding:86px 0}
+.sec-head{margin-bottom:42px}
+.sec-tag{
+  display:inline-block;font-family:var(--mono);font-size:13px;color:var(--amber);
+  border-top:2px solid var(--amber);padding-top:8px;letter-spacing:3px;
+}
+.sec-head h2{
+  font-family:var(--display);font-weight:800;font-size:clamp(25px,3.2vw,38px);
+  margin-top:14px;letter-spacing:-.5px;line-height:1.25;
+}
+.sec-head h2 .g2{background:linear-gradient(110deg,var(--amber),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sec-head p{color:var(--text-dim);font-size:15px;max-width:840px;margin-top:12px}
+.sec-head p b{color:var(--text)}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* ============ 01 成长目标 + 02 学习路线 ============ */
+.dir-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}
+.dir{
+  position:relative;overflow:hidden;border-radius:18px;padding:26px 24px;
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);transition:.35s;
+}
+.dir:hover{transform:translateY(-4px);border-color:var(--line-strong)}
+.dir::after{content:"";position:absolute;top:-90px;right:-60px;width:220px;height:220px;border-radius:50%;filter:blur(72px);opacity:.18;pointer-events:none}
+.dir.d1::after{background:var(--amber)}
+.dir.d2::after{background:var(--indigo)}
+.dir .no{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:2px;color:#04121a;border-radius:6px;padding:3px 10px;display:inline-block}
+.dir.d1 .no{background:var(--amber)}
+.dir.d2 .no{background:var(--indigo)}
+.dir h3{font-family:var(--display);font-weight:700;font-size:20px;margin-top:14px}
+.dir.d1 h3{color:var(--amber)}
+.dir.d2 h3{color:var(--indigo)}
+.dir p{color:var(--text-dim);font-size:14.5px;margin-top:10px}
+.dir p b{color:var(--text)}
+.dir .who2{
+  margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);
+  font-family:var(--mono);font-size:13px;color:var(--text-mute);line-height:1.8;
+}
+.dir .who2 b{color:var(--text-dim)}
+
+.tshape{
+  margin-top:26px;border-radius:18px;padding:26px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+  display:grid;grid-template-columns:230px 1fr;gap:30px;align-items:center;
+}
+.tvis{position:relative;height:190px}
+.tvis .hbar{position:absolute;left:10px;right:10px;top:26px;height:30px;border-radius:8px;background:linear-gradient(90deg,rgba(251,191,36,.85),rgba(251,191,36,.25));box-shadow:0 0 24px -6px var(--amber);display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-family:var(--mono);font-size:12px;color:#04121a;font-weight:700}
+.tvis .vbar{position:absolute;left:50%;transform:translateX(-50%);top:56px;bottom:8px;width:30px;border-radius:8px;background:linear-gradient(180deg,rgba(45,212,191,.85),rgba(45,212,191,.2));box-shadow:0 0 24px -6px var(--teal)}
+.tvis .vlab{position:absolute;left:50%;transform:translateX(-50%);bottom:-24px;font-family:var(--mono);font-size:12px;color:var(--teal);white-space:nowrap}
+.tvis .h1lab{position:absolute;left:10px;top:0;font-family:var(--mono);font-size:12px;color:var(--amber)}
+.twrap h4{font-family:var(--display);font-weight:700;font-size:17px}
+.twrap .row{display:grid;grid-template-columns:130px 1fr;gap:12px;margin-top:12px;font-size:14.5px}
+.twrap .row .k{font-family:var(--mono);font-size:13px;color:var(--text-mute);padding-top:2px}
+.twrap .row .v{color:var(--text-dim)}
+.twrap .row .v b{color:var(--text)}
+
+.quote-band{
+  margin-top:22px;border-radius:16px;padding:20px 24px;border:1px solid var(--line);
+  border-left:2px solid var(--pink);background:rgba(244,114,182,.045);
+}
+.quote-band .qt{font-size:15px;color:var(--text-dim);line-height:1.9}
+.quote-band .qt b{color:var(--text)}
+.quote-band .src{margin-top:10px;font-family:var(--mono);font-size:12.5px;color:var(--text-mute)}
+
+/* ============ 03 心流 ============ */
+#flow{background:linear-gradient(180deg,transparent,rgba(45,212,191,.03) 50%,transparent)}
+.flow-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.fcard{
+  border-radius:18px;padding:24px 22px;text-align:center;position:relative;overflow:hidden;
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);transition:.3s;
+}
+.fcard:hover{transform:translateY(-4px)}
+.fcard .fno{
+  width:46px;height:46px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:var(--display);font-weight:800;font-size:17px;position:relative;
+}
+.fcard .fno::before{content:"";position:absolute;inset:-8px;border-radius:50%;border:1.5px dashed;opacity:.45;animation:spin 16s linear infinite}
+.fcard.f1 .fno{color:var(--teal);border:2px solid var(--teal)}.fcard.f1 .fno::before{border-color:var(--teal)}
+.fcard.f2 .fno{color:var(--amber);border:2px solid var(--amber)}.fcard.f2 .fno::before{border-color:var(--amber)}
+.fcard.f3 .fno{color:var(--red);border:2px solid var(--red)}.fcard.f3 .fno::before{border-color:var(--red)}
+.fcard h4{font-family:var(--display);font-weight:700;font-size:16.5px;margin-top:16px}
+.fcard.f1 h4{color:var(--teal)}.fcard.f2 h4{color:var(--amber)}.fcard.f3 h4{color:var(--red)}
+.fcard .cn{font-size:14px;color:var(--text-dim);margin-top:10px;text-align:left;line-height:1.8}
+.fcard .cn b{color:var(--text)}
+.fcard .verdict2{
+  margin-top:14px;padding-top:11px;border-top:1px dashed var(--line);
+  font-family:var(--mono);font-size:13px;
+}
+.fcard .verdict2.easy{color:var(--green)}
+.fcard .verdict2.hard{color:var(--red)}
+
+.daynight{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.dn{
+  border-radius:16px;padding:20px 22px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+}
+.dn .ttl{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:700;font-size:15.5px}
+.dn .ttl .dt{width:9px;height:9px;border-radius:50%}
+.dn.night .ttl{color:var(--indigo)}.dn.night .ttl .dt{background:var(--indigo);box-shadow:0 0 10px var(--indigo)}
+.dn.day .ttl{color:var(--amber)}.dn.day .ttl .dt{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.dn p{font-size:14px;color:var(--text-dim);margin-top:10px;line-height:1.85}
+.dn p b{color:var(--text)}
+
+/* ============ 04 案例回放 ============ */
+#case{background:linear-gradient(180deg,transparent,rgba(251,191,36,.025) 45%,transparent)}
+.case-banner{
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  background:rgba(251,191,36,.05);border:1px solid var(--line);border-radius:14px;
+  padding:18px 22px;margin-bottom:26px;
+}
+.case-banner .in{font-family:var(--mono);font-size:13px;color:var(--text-dim)}
+.case-banner .in b{color:var(--amber)}
+.two-things{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px}
+.tt{
+  border-radius:16px;padding:20px 22px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s;
+}
+.tt:hover{transform:translateY(-3px)}
+.tt .n{font-family:var(--mono);font-size:12px;letter-spacing:2px;color:#04121a;background:var(--pink);border-radius:6px;padding:3px 9px;display:inline-block}
+.tt h4{font-family:var(--display);font-weight:700;font-size:16px;margin-top:12px}
+.tt p{font-size:14px;color:var(--text-dim);margin-top:8px}
+.tt p b{color:var(--text)}
+
+.tl{position:relative;margin-top:8px;padding-left:46px}
+.tl::before{content:"";position:absolute;left:16px;top:12px;bottom:12px;width:2px;background:linear-gradient(180deg,var(--amber),var(--teal) 55%,var(--indigo));opacity:.45}
+.tl-item{position:relative;padding-bottom:20px}
+.tl-item:last-child{padding-bottom:0}
+.tl-item::before{
+  content:"";position:absolute;left:-46px;top:16px;width:15px;height:15px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--amber);box-shadow:0 0 0 4px rgba(251,191,36,.10);z-index:1;
+}
+.tl-item:nth-child(even)::before{border-color:var(--teal);box-shadow:0 0 0 4px rgba(45,212,191,.10)}
+.tl-item:last-child::before{border-color:var(--indigo);box-shadow:0 0 0 4px rgba(129,140,248,.12)}
+.tl-q{
+  background:rgba(251,191,36,.045);border:1px solid var(--line);
+  border-left:2px solid var(--amber);border-radius:12px;padding:12px 16px;
+}
+.tl-q .tap{display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:2px;color:#04121a;background:var(--amber);border-radius:5px;padding:2px 9px;margin-bottom:8px}
+.tl-q .t{font-size:14.5px;color:var(--text);line-height:1.8}
+.tl-q .t b{color:var(--amber)}
+.tl-q .t .dimq{display:block;font-family:var(--mono);font-size:12.5px;color:var(--text-mute);margin-top:3px}
+.tl-c{margin-top:8px;background:rgba(45,212,191,.04);border:1px solid var(--line);border-left:2px solid var(--teal);border-radius:12px;padding:12px 16px}
+.tl-c .tap2{display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:2px;color:#04121a;background:var(--teal);border-radius:5px;padding:2px 9px;margin-bottom:8px}
+.tl-c .g{font-size:14px;color:var(--text-dim);line-height:1.85}
+.tl-c .g b{color:var(--text)}
+.tl-c .g .hl2{color:var(--teal);font-family:var(--mono)}
+
+/* 成果物表 */
+.art-table{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:linear-gradient(160deg,var(--panel),var(--panel-2))}
+.art-table .arow{display:grid;grid-template-columns:160px 1fr 100px;gap:16px;padding:14px 20px;border-bottom:1px dashed var(--line);align-items:start}
+.art-table .arow:last-child{border-bottom:none}
+.art-table .arow.head{background:rgba(251,191,36,.05);font-family:var(--mono);font-size:12.5px;letter-spacing:1.5px;color:var(--amber)}
+.art-table .cat{font-family:var(--display);font-weight:600;font-size:14.5px;color:var(--text)}
+.art-table .desc{font-size:14px;color:var(--text-dim);line-height:1.8}
+.art-table .desc b{color:var(--text)}
+.art-table .num2{font-family:var(--mono);font-size:13.5px;color:var(--amber);text-align:right}
+
+/* 门禁 */
+.gate-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.gate{
+  border-radius:16px;padding:22px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));position:relative;overflow:hidden;
+}
+.gate::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--teal),transparent)}
+.gate.g-pass::before{background:linear-gradient(90deg,var(--green),transparent)}
+.gate.g-mix::before{background:linear-gradient(90deg,var(--amber),transparent)}
+.gate .gt{font-family:var(--mono);font-size:12px;letter-spacing:2px;color:var(--text-mute)}
+.gate h4{font-family:var(--display);font-weight:700;font-size:16px;margin-top:8px}
+.gate .res{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-family:var(--mono);font-size:12.5px;border-radius:20px;padding:3px 11px}
+.pill.ok{color:var(--green);border:1px solid rgba(52,211,153,.4);background:rgba(52,211,153,.08)}
+.pill.bad{color:var(--red);border:1px solid rgba(251,113,133,.4);background:rgba(251,113,133,.08)}
+.pill.warn{color:var(--amber);border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
+.gate .note{font-size:13.5px;color:var(--text-dim);margin-top:12px;line-height:1.85}
+.gate .note b{color:var(--text)}
+.gate .concl{margin-top:12px;padding-top:11px;border-top:1px dashed var(--line);font-size:13.5px;color:var(--amber);font-family:var(--mono);line-height:1.8}
+
+/* ============ 05 指挥 Agent ============ */
+#agent{background:linear-gradient(180deg,transparent,rgba(129,140,248,.035) 50%,transparent)}
+.limit-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px}
+.lim{border-radius:16px;padding:20px 22px;border:1px solid var(--line);background:linear-gradient(160deg,var(--panel),var(--panel-2))}
+.lim .tag{font-family:var(--mono);font-size:12.5px;letter-spacing:1.5px}
+.lim.a .tag{color:var(--green)}.lim.b .tag{color:var(--red)}
+.lim h4{font-family:var(--display);font-weight:700;font-size:15.5px;margin-top:8px}
+.lim p{font-size:14px;color:var(--text-dim);margin-top:8px;line-height:1.85}
+.lim p b{color:var(--text)}
+
+.mech{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:8px}
+.mstep{
+  position:relative;border-radius:14px;padding:18px 16px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s;
+}
+.mstep:hover{transform:translateY(-3px);border-color:var(--line-strong)}
+.mstep .st{font-family:var(--mono);font-size:11.5px;letter-spacing:2px;color:var(--indigo)}
+.mstep h5{font-family:var(--display);font-weight:600;font-size:15px;margin-top:8px}
+.mstep p{font-size:13.5px;color:var(--text-dim);margin-top:7px;line-height:1.8}
+.mstep p b{color:var(--text)}
+.mstep:not(:last-child)::after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);z-index:2;color:var(--indigo);font-family:var(--mono);font-size:15px}
+
+.duel{display:grid;grid-template-columns:1fr 96px 1fr;gap:14px;align-items:center;margin-top:22px}
+.duel .side{border-radius:16px;padding:20px;border:1px solid var(--line);background:linear-gradient(160deg,var(--panel),var(--panel-2))}
+.duel .side.a{border-top:2px solid var(--teal)}.duel .side.b{border-top:2px solid var(--red)}
+.duel .side h5{font-family:var(--display);font-weight:700;font-size:15.5px}
+.duel .side.a h5{color:var(--teal)}.duel .side.b h5{color:var(--red)}
+.duel .side p{font-size:14px;color:var(--text-dim);margin-top:9px;line-height:1.85}
+.duel .side p b{color:var(--text)}
+.duel .mid{text-align:center;font-family:var(--mono);font-size:12.5px;color:var(--text-mute);line-height:1.9}
+.duel .mid .ar{font-size:20px;color:var(--indigo);display:block;margin-bottom:6px}
+
+.finding-table{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:linear-gradient(160deg,var(--panel),var(--panel-2));margin-top:20px}
+.finding-table .frow{display:grid;grid-template-columns:70px 1fr 1.1fr;gap:16px;padding:14px 20px;border-bottom:1px dashed var(--line);align-items:start}
+.finding-table .frow:last-child{border-bottom:none}
+.finding-table .frow.head{background:rgba(251,113,133,.05);font-family:var(--mono);font-size:12.5px;letter-spacing:1.5px;color:var(--red)}
+.finding-table .lv{font-family:var(--mono);font-size:12.5px;font-weight:700;border-radius:6px;padding:3px 0;text-align:center}
+.finding-table .lv.l3{color:var(--red);background:rgba(251,113,133,.12)}
+.finding-table .lv.l2{color:var(--amber);background:rgba(251,191,36,.12)}
+.finding-table .lv.l1{color:var(--text-dim);background:rgba(147,164,189,.12)}
+.finding-table .pb{font-size:14px;color:var(--text);line-height:1.8}
+.finding-table .fx{font-size:14px;color:var(--text-dim);line-height:1.8}
+.finding-table .fx b{color:var(--green)}
+
+/* ============ 06 人效曲线 ============ */
+#curve{background:linear-gradient(180deg,transparent,rgba(45,212,191,.03) 50%,transparent)}
+
+.chart-wrap{
+  border-radius:18px;padding:22px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));overflow:hidden;
+}
+.chart-wrap .ch-h{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.chart-wrap .ch-h .t{font-family:var(--display);font-weight:700;font-size:16px}
+.chart-wrap .ch-h .s{font-family:var(--mono);font-size:12.5px;color:var(--text-mute)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px;font-family:var(--mono);font-size:13px}
+.legend .lg{
+  display:inline-flex;align-items:center;cursor:pointer;
+  background:rgba(147,164,189,.05);border:1px solid var(--line);border-radius:20px;
+  padding:5px 13px;color:var(--text-dim);font-family:var(--mono);font-size:13px;
+  opacity:.45;transition:.25s;
+}
+.legend .lg:hover{opacity:.8}
+.legend .lg.on{opacity:1;color:var(--text);background:rgba(45,212,191,.06);border-color:var(--line-strong)}
+.legend .lg i{display:inline-block;width:22px;height:0;border-top:2px solid;vertical-align:middle;margin-right:7px}
+.legend .lg[data-line="reality"] i{border-color:var(--green)}
+.legend .lg[data-line="steady"] i{border-color:var(--teal);border-top-style:dashed}
+.legend .lg[data-line="amp"] i{border-color:var(--indigo)}
+.legend .lg[data-line="boom"] i{border-color:var(--amber)}
+svg .cl{transition:opacity .45s ease}
+svg .cl.off{opacity:0;pointer-events:none}
+svg .axis{stroke:rgba(147,164,189,.35);stroke-width:1}
+svg .grid2{stroke:rgba(147,164,189,.10);stroke-width:1}
+svg text{font-family:'JetBrains Mono',monospace;font-size:12.5px;fill:#93a4bd}
+.chart-wrap .ch-h .s b{color:var(--amber);font-weight:700}
+
+.curve-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.cc{
+  border-radius:16px;padding:20px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s;position:relative;overflow:hidden;
+}
+.cc:hover{transform:translateY(-4px)}
+.cc.c1{border-top:2px solid var(--teal)}
+.cc.c2{border-top:2px solid var(--green)}
+.cc.c3{border-top:2px solid var(--amber)}
+.cc .fno2{font-family:var(--mono);font-weight:700;font-size:15px}
+.cc.c1 .fno2{color:var(--teal)}.cc.c2 .fno2{color:var(--green)}.cc.c3 .fno2{color:var(--amber)}
+.cc h4{font-family:var(--display);font-weight:700;font-size:15.5px;margin-top:10px}
+.cc .q{font-size:14px;color:var(--text-dim);margin-top:9px;line-height:1.85}
+.cc .q b{color:var(--text)}
+.cc .cap{
+  margin-top:13px;padding-top:12px;border-top:1px dashed var(--line);
+  font-family:var(--mono);font-size:13px;line-height:1.85;
+}
+.cc.c1 .cap{color:var(--teal)}.cc.c2 .cap{color:var(--green)}.cc.c3 .cap{color:var(--amber)}
+.cc .cap b{color:var(--text)}
+
+.warn-band{
+  margin-top:20px;border-radius:16px;padding:20px 24px;border:1px solid var(--line);
+  border-left:2px solid var(--red);background:rgba(251,113,133,.045);
+}
+.warn-band .wh{font-family:var(--mono);font-size:12.5px;letter-spacing:2px;color:var(--red)}
+.warn-band p{font-size:14.5px;color:var(--text-dim);margin-top:10px;line-height:1.9}
+.warn-band p b{color:var(--red)}
+
+/* ============ 07 佐证 ============ */
+.case-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.cc2{
+  border-radius:16px;padding:20px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s;
+}
+.cc2:hover{transform:translateY(-4px);border-color:var(--line-strong)}
+.cc2 .nm{font-family:var(--display);font-weight:700;font-size:16px;color:var(--amber)}
+.cc2 .who3{font-family:var(--mono);font-size:12.5px;color:var(--text-mute);margin-top:5px;line-height:1.7}
+.cc2 .kv{margin-top:13px;padding-top:12px;border-top:1px dashed var(--line)}
+.cc2 .kv .r{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;margin-top:6px}
+.cc2 .kv .r .k{color:var(--text-mute);font-family:var(--mono);font-size:12.5px}
+.cc2 .kv .r .v{color:var(--text);font-family:var(--mono);font-size:13px;text-align:right}
+.cc2 .kv .r .v b{color:var(--amber)}
+.disclaimer{margin-top:16px;font-size:13px;color:var(--text-mute);line-height:1.85;font-family:var(--mono)}
+
+/* ============ 08 量化 ============ */
+#quant{background:linear-gradient(180deg,transparent,rgba(52,211,153,.03) 40%,rgba(129,140,248,.035) 90%,transparent)}
+.quant-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.qn{
+  border-radius:16px;padding:24px 22px;text-align:center;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s;
+}
+.qn:hover{transform:translateY(-4px)}
+.qn .big{font-family:var(--display);font-weight:800;font-size:34px;line-height:1}
+.qn .big .arr{font-size:20px;vertical-align:middle;opacity:.5;margin:0 6px}
+.qn.n1 .big{color:var(--teal)}.qn.n2 .big{color:var(--green)}.qn.n3 .big{color:var(--amber)}
+.qn .lab{font-family:var(--display);font-weight:700;font-size:15px;margin-top:12px}
+.qn .sub{font-size:13.5px;color:var(--text-dim);margin-top:8px;line-height:1.8}
+.qn .sub b{color:var(--text)}
+
+.meta-band{
+  border-radius:18px;padding:26px 28px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+}
+.meta-band .mh{font-family:var(--display);font-weight:700;font-size:18px;color:var(--amber)}
+.meta-band p{font-size:15px;color:var(--text-dim);margin-top:12px;line-height:1.95}
+.meta-band p b{color:var(--text)}
+.meta-band .qa{margin-top:18px;display:grid;gap:10px}
+.meta-band .qa .row{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+.meta-band .qa .qq,.meta-band .qa .aa{border-radius:12px;padding:13px 16px;font-size:14px;line-height:1.8}
+.meta-band .qa .qq{background:rgba(251,191,36,.05);border:1px solid var(--line);border-left:2px solid var(--amber);color:var(--text)}
+.meta-band .qa .aa{background:rgba(45,212,191,.045);border:1px solid var(--line);border-left:2px solid var(--teal);color:var(--text-dim)}
+.meta-band .qa .aa b{color:var(--text)}
+
+/* ============ 尾声 ============ */
+#epilogue{background:linear-gradient(180deg,transparent,rgba(251,191,36,.05) 45%,rgba(129,140,248,.06) 100%);position:relative;overflow:hidden}
+#epilogue::before{content:"";position:absolute;left:-20%;right:-20%;bottom:-40%;height:70%;background:radial-gradient(ellipse at center,rgba(251,191,36,.16),transparent 70%);filter:blur(70px);pointer-events:none}
+.epi-card{
+  max-width:840px;margin:0 auto;text-align:center;position:relative;
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);border-radius:24px;padding:56px 48px 52px;
+}
+.epi-paras{font-size:16px;line-height:2.1;color:var(--text-dim);text-align:left}
+.epi-paras p+p{margin-top:16px}
+.epi-paras b{color:var(--amber)}
+.epi-paras .hl{color:var(--text);font-weight:600}
+.epi-motto{
+  font-family:var(--display);font-weight:800;font-size:clamp(40px,7vw,76px);line-height:1.05;
+  letter-spacing:.1em;text-indent:.1em;margin-top:44px;
+  background:linear-gradient(110deg,var(--amber),var(--pink) 55%,var(--indigo));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:fadeUp .9s .2s both;
+}
+.epi-motto2{
+  font-family:var(--display);font-weight:700;font-size:clamp(22px,3.4vw,38px);line-height:1;
+  letter-spacing:.36em;text-indent:.36em;margin-top:18px;
+  background:linear-gradient(110deg,var(--teal),var(--indigo));
+  -webkit-background-clip:text;background-clip:text;color:transparent;opacity:.92;
+  animation:fadeUp .9s .38s both;
+}
+.epi-divider{width:44px;height:3px;margin:42px auto 22px;border-radius:4px;background:linear-gradient(90deg,var(--amber),var(--pink));opacity:.7}
+.epi-sub{max-width:640px;margin:0 auto;color:var(--text-mute);font-size:14px;line-height:2}
+.epi-sub b{color:var(--amber)}
+
+/* ============ 页脚 ============ */
+footer{padding:46px 0 38px;border-top:1px solid var(--line);position:relative}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+footer .fm{color:var(--text-mute);font-size:13px}
+footer .fm b{color:var(--amber)}
+
+/* ============ 动画 ============ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes scrollLine{0%{opacity:0;transform:translate(-50%,0)}40%{opacity:1}80%{opacity:0;transform:translate(-50%,10px)}100%{opacity:0}}
+
+/* ============ 响应式 ============ */
+@media(max-width:1080px){
+  .dir-grid,.two-things,.gate-grid,.limit-grid,.curve-cards,.duel{grid-template-columns:1fr}
+  .flow-grid,.mech,.quant-nums{grid-template-columns:repeat(2,1fr)}
+  .case-grid{grid-template-columns:repeat(2,1fr)}
+  .tshape{grid-template-columns:1fr}
+  .mstep:not(:last-child)::after{display:none}
+  .duel .mid{transform:rotate(90deg)}
+  .meta-band .qa .row{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  .flow-grid,.mech,.quant-nums,.case-grid,.dir-grid{grid-template-columns:1fr}
+  .nav-links{display:none}
+  .art-table .arow,.finding-table .frow{grid-template-columns:1fr;gap:6px}
+  .art-table .num2,.finding-table .lv{text-align:left}
+  .epi-card{padding:40px 22px 38px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ 导航 ============ -->
+<nav class="top">
+  <div class="wrap">
+    <div class="brand"><i class="dot"></i>学习力<b>·</b><span>PERSONAL GROWTH IN THE AI ERA</span></div>
+    <div class="nav-links">
+      <a href="#talent">01 成长目标</a>
+      <a href="#dirs">02 学习路线</a>
+      <a href="#flow">03 心流</a>
+      <a href="#case">04 案例回放</a>
+      <a href="#agent">05 指挥 Agent</a>
+      <a href="#curve">06 人效曲线</a>
+      <a href="#proof">07 佐证</a>
+      <a href="#quant">08 可量化</a>
+      <a href="#epilogue">尾声</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header id="hero">
+  <div class="wrap">
+    <h1>学习力，从一句空话<br>变成<span class="grad">可测量的东西</span></h1>
+  </div>
+  <div class="scroll-hint"><div class="mouse"></div>SCROLL</div>
+</header>
+
+<!-- ============ 01 成长目标：T 字型人才 ============ -->
+<section id="talent">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">01 · 成长目标</span>
+      <h2>AI 浪潮之下，先给<span class="g2">自己定一个明确的目标</span></h2>
+      <p>工具越强，焦虑越重——这大概是当下很多程序员共同的处境。但在我看来，与其惶惶于"会不会被取代"，不如先把成长目标定清楚：<b>把自己长成一个什么样的人</b>。</p>
+    </div>
+
+    <div class="tshape reveal">
+      <div class="tvis">
+        <span class="h1lab">横 = 广度</span>
+        <div class="hbar"><span>全栈</span><span>全领域业务</span></div>
+        <div class="vbar"></div>
+        <span class="vlab">竖 = 深度</span>
+      </div>
+      <div class="twrap">
+        <h4>T 字型人才：两根笔画</h4>
+        <div class="row">
+          <span class="k">广度</span>
+          <span class="v">接到任何项目都能展开，<b>不再受限于自己过去 N 年的经验</b>。全栈岗位、跨领域业务，都是这一笔。</span>
+        </div>
+        <div class="row">
+          <span class="k">深度</span>
+          <span class="v">在一件事上真正挖下去。比如：<b>RAG 为什么不准</b>、<b>视觉算法为什么在项目交付里屡屡碰壁</b>。</span>
+        </div>
+        <div class="row">
+          <span class="k">共同点</span>
+          <span class="v">共同特征——<b>爱学习</b>。</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        在过去，学习是一件<b>痛苦</b>的事——知识获取困难、尝试慢、周期长、成效慢。
+        周岭在《认知驱动》里说，一个人精通一项技能大约需要 <b>7 年</b>；李笑来在《七年就是一辈子》里更直接，
+        主张每七年至少习得一项重要技能，实现一次"重生"。
+        <b>七年</b>——这个时间跨度，真不是一般人能坚持下来的。
+      </div>
+      <div class="src">周岭《认知驱动》· 李笑来《七年就是一辈子》</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 学习路线 ============ -->
+<section id="dirs">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">02 · 学习路线</span>
+      <h2>具体怎么学，先看看<span class="g2">两条路线</span></h2>
+      <p>有的人天性能静下心来——<b>啃知识</b>。<br>有的人天性具备领导能力——<b>善指挥</b>。</p>
+    </div>
+
+    <div class="dir-grid reveal">
+      <div class="dir d1">
+        <span class="no">DIRECTION 01</span>
+        <h3>和 AI 深度交流地学</h3>
+        <p>把 AI 当作一位<b>代表人类文明</b>的老师。它极富耐心、随叫随到、永不说"这问题太蠢"。前提只有一个——<b>自己愿意学</b>。</p>
+        <p>它的特点是<b>把知识深水区当常态</b>：卡住了就退回来问老师，问明白再往下走</p>
+        <div class="who2">适合：<b>想真正变强</b>的人 · 愿意花时间泡在知识深水区</div>
+      </div>
+      <div class="dir d2">
+        <span class="no">DIRECTION 02</span>
+        <h3>学会指挥 Agent</h3>
+        <p>把<b>自己</b>当成管理者。不必把每个领域都学到最深处，但要会<b>派人干活、检查成果</b>——包括让 AI 替我做更专业的审查。</p>
+        <p>当任务的复杂度<b>远超我的认知</b>时，关键在于<b>怎么指挥</b>，而不是"我自己会不会"。它的特点是<b>不必先学会，也能把事做成</b>。</p>
+        <div class="who2">适合：<b>不想深潜、但想做出东西</b>的人 · 愿意学"如何管理"</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 心流 ============ -->
+<section id="flow">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">03 · 心流</span>
+      <h2>七年太久，但 AI 把我推进了<span class="g2">心流</span></h2>
+      <p>在 AI 辅助编程的过程中，我复盘自己发现自己<b>长时间、且频繁</b>地进入心流状态。发现这一点时，我整个人都惊呆了——于是倒回去想：心流到底是被什么触发的？</p>
+    </div>
+
+    <div class="flow-grid reveal">
+      <div class="fcard f1">
+        <div class="fno">1</div>
+        <h4>目标明确 + 即时反馈</h4>
+        <div class="cn">每一步都知道要去哪，而且<b>马上能看到对不对</b>——脚本跑起来、页面动起来、测试全绿或报错。</div>
+        <div class="verdict2 easy">✓ AI 可以轻松帮我达成</div>
+      </div>
+      <div class="fcard f2">
+        <div class="fno">2</div>
+        <h4>挑战与能力刚好匹配</h4>
+        <div class="cn">问题<b>足够难，但不至于难到卡死</b>。卡住就退回一步问老师，永远停在"跳一下够得着"的区间。</div>
+        <div class="verdict2 easy">✓ AI 可以轻松帮我达成</div>
+      </div>
+      <div class="fcard f3">
+        <div class="fno">3</div>
+        <h4>完全屏蔽外界干扰</h4>
+        <div class="cn">这一条 AI 帮不了我。<b>它只取决于我所处的环境</b>，以及我能不能给自己留出连续不被切碎的时间。</div>
+        <div class="verdict2 hard">✗ </div>
+      </div>
+    </div>
+
+    <div class="daynight reveal">
+      <div class="dn night">
+        <div class="ttl"><i class="dt"></i>晚上：思考与深潜</div>
+        <p>后来我才明白，为什么晚上思维活跃到<b>不想睡觉</b>——经常两点还在写代码，而不是刷视频、打游戏。
+        因为夜里没有人切碎时间，<b>第三条条件终于成立了</b>。</p>
+      </div>
+      <div class="dn day">
+        <div class="ttl"><i class="dt"></i>白天：让 Agent 干活</div>
+        <p>在公司和人的沟通交流较多，不利于心流。于是养成了习惯：<b>晚上思考，白天让 agent 干活</b>。
+        把需要连续注意力的事留给深夜，把执行量大的事交给白天。</p>
+      </div>
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        <b>越是急着想要答案的人，越是难以获得满意的结果</b>——不要靠AI抽奖。<br>
+        明明用上了 AI，却依旧只敢在自己熟悉的领域里打转</b>——不要把AI当副手<br>
+        一旦出了经验区，各种不适应、各种驾驭不住 AI 的感觉就冒了出来。
+        驾驭AI，从突破自己的认知边界开始，<b>学习依然是一项必要的活动</b>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 案例回放 ============ -->
+<section id="case">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">04 · 案例回放</span>
+      <h2>一次偶然的点子，<span class="g2">怎么一步步长成六册设计</span></h2>
+      <p>下面这段全程来自一次真实的项目会话。它很适合当样本：起点只是一个「想法很好、但思路有很多瑕疵」的点子，终点是一整套可开发的详细设计。</p>
+    </div>
+
+    <div class="case-banner reveal">
+      <div class="in">起点 · <b>「这份 e2e.mjs 是 Playwright 测试用例脚本吗？」</b></div>
+      <div class="in">想法 · <b>让平台自己的页面有一个全局浮窗数字员工，直接帮用户操作页面</b></div>
+      <div class="in">诉求 · <b>分析可行性 —— 尤其大模型能不能理解页面元素</b></div>
+    </div>
+
+    <div class="two-things reveal">
+      <div class="tt">
+        <span class="n">AI 做的第一件事</span>
+        <h4>先把人扶起来</h4>
+        <p>没有一上来泼冷水，而是先肯定这个点子的价值——<b>先给情绪价值，再动脑</b>。这恰恰决定了后面我愿不愿意继续深聊。</p>
+      </div>
+      <div class="tt">
+        <span class="n">AI 做的第二件事</span>
+        <h4>再老实说可行性</h4>
+        <p>逐条拆解，指出哪些能落地、哪些会翻车。比如"让大模型直接生成 Playwright 脚本"这条——<b>当场就被判了死刑</b>，但给足了理由。</p>
+      </div>
+    </div>
+
+    <div class="sec-head reveal" style="margin-bottom:22px">
+      <h2 style="font-size:19px">我作为菜鸟，是怎么一点点把方案问出来的</h2>
+      <p>整个过程中，我一直在用<b>‌苏格拉底式提问</b>——不直接要结论，而是连续追问，把对方逼到必须讲清原理为止。（古希腊的经典哲学对话方法：靠连续追问引导对方自主思考、逼近真理，而不是直接灌输现成答案。）</p>
+    </div>
+
+    <div class="tl reveal">
+      <div class="tl-item">
+        <div class="tl-q">
+          <span class="tap">我问</span>
+          <div class="t">这东西可行吗？大模型真的能看懂页面元素？<span class="dimq">—— 我的第一反应是"让大模型写脚本去点页面"</span></div>
+        </div>
+        <div class="tl-c">
+          <span class="tap2">我学到</span>
+          <div class="g">不要<b>生成脚本</b>，要生成<b>动作清单</b>。脚本没法在我眼前一步步演示、没法单步执行、没法中途接管，一出错整段报废；清单可以。<span class="hl2">"能跑"和"能被看懂"是两件事。</span></div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-q">
+          <span class="tap">我追问</span>
+          <div class="t">那页面怎么"知道"自己能做什么？每次运行时去抓页面 DOM 不行吗？<span class="dimq">—— 我当时觉得抓 DOM 是最自然的做法</span></div>
+        </div>
+        <div class="tl-c">
+          <span class="tap2">我学到</span>
+          <div class="g">运行时抓 DOM 会撞上五个坑：微前端隔离、没打开的弹窗根本抓不到、虚拟列表、条件分支、以及"语义"和"渲染出来长什么样"是两码事。
+          正解是<b>开发期就把清单生成好</b>，跟着代码一起提交。</div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-q">
+          <span class="tap">我提议</span>
+          <div class="t">那这份清单塞进系统的菜单表里行不行？让大模型一查就有。<span class="dimq">—— 我想的是"存数据库最好管理"</span></div>
+        </div>
+        <div class="tl-c">
+          <span class="tap2">我学到</span>
+          <div class="g">菜单表只登记了菜单节点，<b>覆盖不到隐藏页、弹窗里的子区域、动态内容</b>。
+          更关键的是：清单放进数据库后，页面改了、库里的清单没人更新——就会<b>静默失效</b>。
+          所以清单应该是<b>前端代码文件</b>，和页面同一次提交、一起发版。</div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-q">
+          <span class="tap">我提议</span>
+          <div class="t">浮窗的会话 ID 永远不变、跟着登录用户走，这样体验最连贯吧？<span class="dimq">—— 我觉得"永远不变"很优雅</span></div>
+        </div>
+        <div class="tl-c">
+          <span class="tap2">我学到</span>
+          <div class="g">AI 直接告诉我这不合理：会话 ID 固定会把<b>记忆沉淀的边界</b>打碎，消息还会无限膨胀。
+          改成"免手动新建 + 自动续接 / 超时后自动重建"，用户体感一样顺，但地基是稳的。<b>我的"优雅"其实是个坑。</b></div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-q">
+          <span class="tap">我问</span>
+          <div class="t">它能不能和现有「对话管理」共用一套数据、一套链路？我不想再起一套体系。</div>
+        </div>
+        <div class="tl-c">
+          <span class="tap2">我学到</span>
+          <div class="g">可以，而且<b>应该</b>。浮窗不新建会话体系，只给会话打一个"来源"标记；消息块用同一套组件。
+          <span class="hl2">同源，是省掉无穷麻烦的唯一办法。</span></div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-q">
+          <span class="tap">我要细节</span>
+          <div class="t">一次把整套步骤都规划好、还是每走一步问一次模型？各有什么优缺点？<span class="dimq">—— 而且我要求"先把格式规范提前定义好"</span></div>
+        </div>
+        <div class="tl-c">
+          <span class="tap2">我学到</span>
+          <div class="g">每走一步都等模型 = 不可预期的焦虑。最终选定：<b>一次规划出完整清单 → 前端本地逐步执行 → 只有失败才回灌重规划</b>。
+          而且要提前定义好"怎么判断这一步真的成功了"——<b>判据（expect）</b>，否则"失败回灌"就是个空壳。</div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-q">
+          <span class="tap">我说</span>
+          <div class="t">要不先生成一个能点的 Demo 看看效果？<span class="dimq">—— 这句话事后看，是整个会话最关键的一次转向</span></div>
+        </div>
+        <div class="tl-c">
+          <span class="tap2">我学到</span>
+          <div class="g">一个能跑的 Demo，比十页文档更能暴露问题。实测中三个"纸面上自洽"的盲区被真跑出来了：
+          <b>判据没真校验</b>（失败会被归错到下一步）、<b>动态行没有解</b>（清单里根本没有"哪一行数据"）、<b>浮窗挂错了层</b>（换布局就被卸载）。
+          <span class="hl2">能跑的东西会说实话。</span></div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-q">
+          <span class="tap">我要求</span>
+          <div class="t">把这些都固化成规范，拆成任务、定计划、然后执行、自动测试。</div>
+        </div>
+        <div class="tl-c">
+          <span class="tap2">我学到</span>
+          <div class="g">这就是"从想法到可交付"的完整动作序列：<b>验证可行性 → 定规范 → 拆解任务 → 定计划 → 执行 → 自动测试</b>。
+          每一步都有产物落盘，而不是停在聊天记录里。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-head reveal" style="margin:44px 0 22px">
+      <h2 style="font-size:19px">最终长出来的成果物</h2>
+      <p>下面是这套东西沉淀下来的真实产物清单（都在项目仓库里，可逐份打开）。<b>从一句疑问到这些，全程只有我和 AI 两个人。</b></p>
+    </div>
+
+    <div class="art-table reveal">
+      <div class="arow head"><span>类别</span><span>内容</span><span style="text-align:right">数量</span></div>
+      <div class="arow">
+        <span class="cat">PRD 需求说明书</span>
+        <span class="desc">业务目标、角色场景、功能范围（含<b>不做什么及理由</b>）、关键流程、非功能需求、待澄清清单</span>
+        <span class="num2">1 篇</span>
+      </div>
+      <div class="arow">
+        <span class="cat">详细设计</span>
+        <span class="desc"><b>按主题分册</b>：00 分期与索引 / 01 页面能力清单 / 02 动作协议与执行器 / 03 浮窗与交互 / 04 规划与会话 / 05 引导模式与空间压缩</span>
+        <span class="num2">6 册</span>
+      </div>
+      <div class="arow">
+        <span class="cat">硬门禁实测</span>
+        <span class="desc">门禁② <b>跨微前端边界预检 6/6 通过</b>；门禁① 规划专项两轮实测（43 条意图，三指标达标情况）</span>
+        <span class="num2">2 份</span>
+      </div>
+      <div class="arow">
+        <span class="cat">对抗评审</span>
+        <span class="desc">一场自动辩论的全部留痕：黑板终态 + 4 轮双方论述 + 结论 + <b>给人看的终审汇报</b></span>
+        <span class="num2">10 份</span>
+      </div>
+      <div class="arow">
+        <span class="cat">交互验证 Demo</span>
+        <span class="desc">可真实点击的浮窗助手：输入需求 → 出步骤卡片 → 逐步高亮执行 → 失败归因 → 引导项一键播放</span>
+        <span class="num2">1 套</span>
+      </div>
+      <div class="arow">
+        <span class="cat">执行计划</span>
+        <span class="desc">把设计拆成带状态的任务行（待办 / 进行中 / 已完成 / 已跳过），并写下"跨环节注意事项"</span>
+        <span class="num2">2 份</span>
+      </div>
+      <div class="arow">
+        <span class="cat">过程文档</span>
+        <span class="desc">脑洞风暴、对抗评审建议、岗位术语补充（新词条如"定位根""引导项"）</span>
+        <span class="num2">若干</span>
+      </div>
+    </div>
+
+    <div class="sec-head reveal" style="margin:44px 0 22px">
+      <h2 style="font-size:19px">最值得记住的一步：把"可行性"真的测出来</h2>
+      <p>设计写得再漂亮，"有没有验证过"是两回事。这里设了两道<b>硬门禁</b>——不过关就不算完成。结果刚好证明了一件事：<b>验证会推翻我自己的期望，而这是好事。</b></p>
+    </div>
+
+    <div class="gate-grid reveal">
+      <div class="gate g-pass">
+        <span class="gt">GATE ② · 跨微前端边界</span>
+        <h4>「助手够不够得到子应用里的按钮」</h4>
+        <div class="res">
+          <span class="pill ok">宿主唯一性 通过</span>
+          <span class="pill ok">定位根三态 通过</span>
+          <span class="pill ok">弹窗/下拉判据 通过</span>
+          <span class="pill ok">覆盖层像素对齐 0.00px</span>
+        </div>
+        <div class="note">用一次性验证台（<b>零生产代码改动</b>）对真实宿主跑完六项断言。原本被标为"待实测假设"的<b>滚动到达性</b>，实测成立——兜底方案不用启用。</div>
+        <div class="concl">6/6 通过 · 风险前置排除</div>
+      </div>
+      <div class="gate g-mix">
+        <span class="gt">GATE ① · 规划专项</span>
+        <h4>「模型能不能稳定一次给对」</h4>
+        <div class="res">
+          <span class="pill ok">结构合法率 100%</span>
+          <span class="pill ok">一次成型率 64% → 89%</span>
+          <span class="pill bad">ref 一致率 62.5% → 50%</span>
+        </div>
+        <div class="note">补强提示词后，一次成型率<b>达标了</b>；但"同意图重复三次、控件是否指向同一个东西"的一致性<b>反而更差</b>——短板迁移了。于是当场决定：<b>跨页续规划本期不做</b>，等指标达标再复测。</div>
+        <div class="concl">按实测退化交付，不让会议愿望决定排期</div>
+      </div>
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        从想法到实现，每一步都值得细细 <b>推敲</b>。<br>
+        能力清单-》动作协议与执行器-》浮窗与交互-》规划与会话-》引导模式与空间压缩-》页面迁移  等等
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 指挥 Agent ============ -->
+<section id="agent">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">05 · 指挥 Agent</span>
+      <h2>当任务复杂到<span class="g2">我自己都看不懂时</span>，如何指挥 Agent</h2>
+      <p>这是第二条路线的核心难题：可以不深入学习技术，但当任务的复杂度和知识深度远超人的认知时，就需要一个更专业的方式来"验收"。</p>
+    </div>
+
+    <div class="limit-grid reveal">
+      <div class="lim a">
+        <span class="tag">够用的地方</span>
+        <h4>普通需求：先用澄清技能就够</h4>
+        <p>面对常规需求，用类似"拷问我"（grill me）这类技能就能把需求问清楚——<b>它帮我把没想周全的角落补齐</b>。这一步对我日常大多数工作都足够。</p>
+      </div>
+      <div class="lim b">
+        <span class="tag">不够用的地方</span>
+        <h4>复杂场景：澄清远远不够看</h4>
+        <p>可当复杂度、知识深度<b>远超我的认知</b>时，澄清帮不上忙——因为<b>我根本不知道该问什么</b>。我连"哪里可能有问题"都想不出来，自然也无从验收。</p>
+      </div>
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        思路其实很朴素：<b>让 AI 去做更专业的审查</b>。
+        我让一个智能体先把设计方案生成出来，然后找<b>另一个独立的智能体</b>去评审它，并且把要求提得很"狠"——<br>
+        <b>核心论点放大审视、找出逻辑盲区、给出最尖锐的反驳、极致地盯用户体验问题……</b><br>
+        <b>要不要使用多agent、多模型评审</b>——它告诉我说：我可以生成多个子智能体，它们拥有独立的上下文，去互相评审。<br>
+        <b>设计了两套skill，一套是在同一个agent中拆分子agent进行辩论；另一套是在不同的agent中承担对应的角色完成任务。</b>
+      </div>
+    </div>
+
+    <div class="sec-head reveal" style="margin:40px 0 18px">
+      <h2 style="font-size:19px">它们到底是怎么"辩"的</h2>
+      <p>两个人在两个房间里，靠一块黑板传纸条。</p>
+    </div>
+
+    <div class="mech reveal">
+      <div class="mstep">
+        <span class="st">STEP 1</span>
+        <h5>建一块"黑板"</h5>
+        <p>两个参与者<b>都记不住上一轮</b>。所以一切状态写在公开文件里：谁说了什么、哪些问题已解决、下一轮轮到谁。</p>
+      </div>
+      <div class="mstep">
+        <span class="st">STEP 2</span>
+        <h5>一个设计、一个挑刺</h5>
+        <p>设计方负责改文档，审核方<b>只读、只挑错</b>。审核方每条批评必须<b>带上"文件 + 行号"</b>证据，不许空喊。</p>
+      </div>
+      <div class="mstep">
+        <span class="st">STEP 3</span>
+        <h5>改完还要被"复读"</h5>
+        <p>设计方口头认错不算数，<b>必须真的改进文档</b>；然后由对方<b>实读改后的原文</b>核对。改一处、引出新问题，照样立案。</p>
+      </div>
+      <div class="mstep">
+        <span class="st">STEP 4</span>
+        <h5>靠"未决问题数"判收敛</h5>
+        <p>不靠双方说"我觉得可以了"，而是看<b>悬而未决的问题数是否逐轮降到 0</b>。降到 0 才算收敛，最后人工只终审一次。</p>
+      </div>
+    </div>
+
+    <div class="duel reveal">
+      <div class="side a">
+        <h5>设计方</h5>
+        <p>产出并修订设计文档。每被指出一个问题，<b>要么改，要么给出理由</b>——但改完必须留痕迹，下轮接受核对。</p>
+      </div>
+      <div class="mid"><span class="ar">⇄</span>共享黑板<br/>4 轮对抗<br/>人工只在最后出现</div>
+      <div class="side b">
+        <h5>审核方</h5>
+        <p>专职找麻烦。要求把核心论点<b>放大审视</b>、找出<b>逻辑盲区</b>、给出<b>最尖锐的反驳</b>，甚至自己去翻代码取证。</p>
+      </div>
+    </div>
+
+    <div class="sec-head reveal" style="margin:40px 0 18px">
+      <h2 style="font-size:19px">几小时后它给我的结果</h2>
+      <p>整场跑完：<b>22 项问题</b>，按严重度分级，<b>0 项被驳回、0 项未决</b>。下面是一些典型案例</p>
+    </div>
+
+    <div class="finding-table reveal">
+      <div class="frow head"><span>级别</span><span>设计问题</span><span>是怎么改的</span></div>
+      <div class="frow">
+        <span class="lv l3">严重</span>
+        <span class="pb">助手浮窗挂在外面，真实页面却在隔离的子应用里——<b>原设计对"怎么够到里面的按钮"一个字都没写</b>。更要命的是：Demo 在没隔离的环境里"全部测试通过"，制造了"最难的部分已经解决了"的错觉。</span>
+        <span class="fx">新增一整套"<b>定位根</b>"判定规则：能确定就在正常文档里找，否则只在子应用内部找，<b>找不到就明确失败，绝不猜着点</b>。并把它钉成硬门禁。</span>
+      </div>
+      <div class="frow">
+        <span class="lv l3">严重</span>
+        <span class="pb">"同一时刻只允许一个引导在跑"的锁，<b>编号竟是每个组件自己从 1 开始递增的</b>——两个组件都拿到"1 号"，锁完全失效。而文档还写着"已实测通过"。</span>
+        <span class="fx">编号改由服务端生成、全局唯一；<b>禁止组件自己造编号</b>；并且如实撤回那句"已实测"。</span>
+      </div>
+      <div class="frow">
+        <span class="lv l2">较重</span>
+        <span class="pb">同一条引导可能<b>在浮窗和对话页两处同时显示</b>：两边都能点 = 同一步被执行两次；报"忙"又等于<b>对用户撒谎</b>（明明是同一条）。</span>
+        <span class="fx">新增<b>第三种状态</b>：一处为主（可点），另一处只读跟随（置灰 + 如实提示"正在另一窗口驱动"）。既不同跑、也不撒谎。</span>
+      </div>
+      <div class="frow">
+        <span class="lv l2">较重</span>
+        <span class="pb">"防页面改版"的检测只看控件<b>还在不在</b>，不看<b>它还是不是原来那个东西</b>——一个健在但已变成别的功能的按钮，会被安安静静地点下去。</span>
+        <span class="fx">加入<b>语义指纹</b>核对（角色/提交/危险 三个特征），存在性异常与语义异常<b>同级处理=拒绝执行、零点击</b>。</span>
+      </div>
+      <div class="frow">
+        <span class="lv l2">较重</span>
+        <span class="pb">为了防漂移新加的"角色映射表"是个<b>封闭清单</b>，映射不到的控件会被判成"漂移"→<b>整单拒绝执行</b>。而首版两个页面里的下拉框、单选组正好都映射不到——<b>防漂移的机制反手把主链路打死了</b>。</span>
+        <span class="fx">改为"<b>取不到 ≠ 不符</b>"：识别不出角色时不判漂移、不降级、不拒执行，只记日志。</span>
+      </div>
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        我仔细评审了这个结论，真的挖出了好多初版设计没做好的地方。而且这个能力本身也是<b>我在跟 AI 对话的过程中，一步步生成的</b>——
+        "我希望有个东西能帮我把设计挑刺" → "能不能两个独立上下文互相审" → "要求提狠一点、要带证据" → "怎么判断它真的辩完了"……
+        <b>AI 真的是好老师</b>：连"如何指挥 AI"这件事，也是它教我的。<br>
+        IT人员学会使用 AI，哪怕将来不再开发软件，从事其他行业，带着这套方法以及程序思维，也可以吊打其他很多行业的人。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 人效曲线 ============ -->
+<section id="curve">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">06 · 人效曲线</span>
+      <h2>从"投入产出成正比"，到<span class="g2">这条线能不能往上翘</span></h2>
+      <p>以上是"个人怎么成长"。再往上一层看：程序开发里，<b>投入的人力</b>和<b>产出的需求</b>之间，到底是什么关系？</p>
+    </div>
+
+    <div class="chart-wrap reveal">
+      <div class="ch-h">
+        <span class="t">人力投入 × 需求产出：会走的几条线</span>
+        <span class="s">示意图（非严格函数图像）· 点击图例切换显示 · <b id="scaleBadge">纵向量程 ×1</b></span>
+      </div>
+      <div class="legend" id="curveLegend">
+        <button class="lg on" data-line="reality"><i></i>现实</button>
+        <button class="lg on" data-line="steady"><i></i>跑稳</button>
+        <button class="lg" data-line="amp"><i></i>放大</button>
+        <button class="lg" data-line="boom"><i></i>陡增</button>
+      </div>
+      <svg viewBox="0 0 640 300" width="100%" height="auto" role="img" aria-label="人力投入与需求产出的几条关系曲线">
+        <line class="grid2" x1="56" y1="198.5" x2="612" y2="198.5"/>
+        <line class="grid2" x1="56" y1="141" x2="612" y2="141"/>
+        <line class="grid2" x1="56" y1="83.5" x2="612" y2="83.5"/>
+        <line class="grid2" x1="195" y1="26" x2="195" y2="256"/>
+        <line class="grid2" x1="334" y1="26" x2="334" y2="256"/>
+        <line class="grid2" x1="473" y1="26" x2="473" y2="256"/>
+        <line class="axis" x1="56" y1="256" x2="612" y2="256"/>
+        <line class="axis" x1="56" y1="256" x2="56" y2="26"/>
+        <text x="16" y="18">产出</text>
+        <text x="576" y="278">人力</text>
+        <text id="yt1" x="50" y="202" text-anchor="end"></text>
+        <text id="yt2" x="50" y="145" text-anchor="end"></text>
+        <text id="yt3" x="50" y="88" text-anchor="end"></text>
+        <text id="yt4" x="50" y="30" text-anchor="end"></text>
+        <text x="56" y="274" text-anchor="middle">0</text>
+        <text x="334" y="274" text-anchor="middle">5</text>
+        <text x="612" y="274" text-anchor="middle">10</text>
+        <!-- 曲线：points 由脚本按当前纵向量程生成 -->
+        <polyline class="cl" data-line="reality" fill="none" stroke="#34d399" stroke-width="2.5"/>
+        <polyline class="cl" data-line="steady" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="7 5"/>
+        <polyline class="cl off" data-line="amp" fill="none" stroke="#818cf8" stroke-width="2.5"/>
+        <polyline class="cl off" data-line="boom" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+      </svg>
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        最完美的情况，是投入人力和产出成正比——一条笔直的增长线。但实际情况是：<b>随着代码屎山堆积，这条线会被压下来</b>，
+        甚至到了后面<b>怎么加人都很难再涨</b>。<br>
+        一套工程化的"脚手架"框架能帮我们<b>维持住</b>这根笔直的理论增长线，那么问题来了，
+        <b>这条线有没有可能再往上翘？</b>
+      </div>
+    </div>
+
+    <div class="sec-head reveal" style="margin:34px 0 18px">
+      <h2 style="font-size:19px">维稳、放大、陡增</h2>
+      <p>三种函数曲线——每一个都代表研发人效能效图的一种形态：<b>正比交付、乘上系数、越用越陡</b>。</p>
+    </div>
+
+    <div class="curve-cards reveal">
+      <div class="cc c1">
+        <span class="fno2">f(x) = x</span>
+        <h4>跑稳：正比交付</h4>
+        <div class="q">"100% Vibe coding + harness，<b>长期稳定地</b>交付生产级代码"</div>
+        <div class="cap">上限 = <b>稳定性</b><br/>对应：让流程跑稳，投入换等量产出</div>
+      </div>
+      <div class="cc c2">
+        <span class="fno2">f(x) = a·x</span>
+        <h4>放大：乘上系数</h4>
+        <div class="q">"让 AI <b>跑一整晚</b>，不需要人工干预，完成一整个大需求的迭代"</div>
+        <div class="cap">上限 = <b>人的精力上限</b>（需求澄清能力的上限）<br/>a 有多大，取决于我能澄清多少需求和设计</div>
+      </div>
+      <div class="cc c3">
+        <span class="fno2">f(x) = x^a</span>
+        <h4>陡增：越用越强</h4>
+        <div class="q">"<b>指挥 AI 自己</b>完成一个完整需求的迭代"</div>
+        <div class="cap">上限 = <b>token 的上限</b><br/>幂函数：投入规模越大，增长越陡</div>
+      </div>
+    </div>
+
+    <div class="warn-band reveal">
+      <div class="wh">⚠ 必须一起记住的反面</div>
+      <p>
+        AI 是<b>能力的放大器</b>——但得时刻提醒自己：<b>好的坏的都会放大</b>。
+        bug 多十倍、设计失误多十倍，是同样经常发生的事。
+        放大器的前提，是我们手上那个"被放大的信号"本身是对的：<b>需求澄清清楚、验证做到位、规范钉得住</b>，
+        否则我只是在以十倍速度生产错误。（废稿一定要清理）
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 佐证 ============ -->
+<section id="proof">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">07 · 佐证</span>
+      <h2><span class="g2">单人撑起公司</span>的真实案例</h2>
+      <p>当意识到"七年精通一项技能"这个前提可能被打破时，这件事在真实世界里，有没有人已经跑出来过？</p>
+    </div>
+
+    <div class="case-grid reveal">
+      <div class="cc2">
+        <div class="nm">Medvi</div>
+        <div class="who3">41 岁程序员 Matthew Gallagher<br/>约 2 万美元启动资金 + 十几款 AI 工具</div>
+        <div class="kv">
+          <div class="r"><span class="k">2025 年营收</span><span class="v"><b>4.01 亿</b>美元</span></div>
+          <div class="r"><span class="k">2026 年目标</span><span class="v">18 亿美元</span></div>
+          <div class="r"><span class="k">团队规模</span><span class="v">几乎单人<br/>（后期加 1 名全职）</span></div>
+          <div class="r"><span class="k">传闻估值</span><span class="v">接近 10 亿美元</span></div>
+        </div>
+      </div>
+      <div class="cc2">
+        <div class="nm">Cognition</div>
+        <div class="who3">30 岁华人程序员 Steven Hao<br/>核心创始人 · 产品 Devin</div>
+        <div class="kv">
+          <div class="r"><span class="k">成立时长</span><span class="v">不到 3 年</span></div>
+          <div class="r"><span class="k">公司估值</span><span class="v"><b>480 亿</b>美元</span></div>
+          <div class="r"><span class="k">个人身家</span><span class="v">58 亿美元</span></div>
+          <div class="r"><span class="k">标签</span><span class="v">福布斯 400<br/>最年轻成员</span></div>
+        </div>
+      </div>
+      <div class="cc2">
+        <div class="nm">Lovable</div>
+        <div class="who3">瑞典 AI 编程公司<br/>核心产品由顶尖程序员团队打磨</div>
+        <div class="kv">
+          <div class="r"><span class="k">员工数</span><span class="v"><b>146</b> 人</span></div>
+          <div class="r"><span class="k">公司估值</span><span class="v"><b>133 亿</b>美元</span></div>
+          <div class="r"><span class="k">人均估值</span><span class="v">接近 1 亿美元</span></div>
+          <div class="r"><span class="k">特征</span><span class="v">极少人 · 极高产出</span></div>
+        </div>
+      </div>
+      <div class="cc2">
+        <div class="nm">一条爆火推文</div>
+        <div class="who3">2026 年 8 月<br/>计算机科学教授 Pedro Domingos</div>
+        <div class="kv">
+          <div class="r"><span class="k">人物</span><span class="v">程序员 Boris Cherny</span></div>
+          <div class="r"><span class="k">事项</span><span class="v">Claude Code<br/>侧项目</span></div>
+          <div class="r"><span class="k">传闻影响</span><span class="v">为 Anthropic<br/>估值 +<b>1 万亿</b>美元</span></div>
+          <div class="r"><span class="k">性质</span><span class="v">行业传闻</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="disclaimer reveal">
+      ※ 共同指向的结论：当"七年精通一项技能"不再成立，<b>神级程序员</b>这个级别的产出，第一次成为可想象的现实。
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        真正的分水岭：不是"AI 会不会取代程序员"，而是我们能不能成为那个<b>"神级程序员"</b>。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 08 可量化 ============ -->
+<section id="quant">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">08 · 可量化</span>
+      <h2>能力(学习力\编程能力)第一次变成<span class="g2">能看见、能量化的东西</span></h2>
+      <p>这是我这次最深的感受：以前我们招聘时都会说"我学习能力很强"，但我知道那时候是一句空话——反正不能量化，吹吹牛不打紧。<b>但现在，它是真的可以量化了。</b></p>
+    </div>
+
+    <div class="quant-nums reveal">
+      <div class="qn n1">
+        <div class="big"><span data-count="10">0</span><span class="arr">→</span><span data-count="11">0</span></div>
+        <div class="lab">从"做得完"到"做得稳"</div>
+        <div class="sub">学习能力 10、编程能力 10 的人，<b>能不能变成 11、12……</b></div>
+      </div>
+      <div class="qn n2">
+        <div class="big"><span data-count="20">0</span><span class="arr">→</span><span data-count="30">0</span></div>
+        <div class="lab">从"我上限"到"它上限"</div>
+        <div class="sub">上限从<b>人的能力上限</b>，挪到<b>token 的上限</b></div>
+      </div>
+      <div class="qn n3">
+        <div class="big"><span class="arr">产出 = 能力 * 时间</span></div>
+        <div class="lab">反思、超越自我</div>
+        <div class="sub">提升基础能力从未如此简单，也让努力不被辜负</div>
+      </div>
+    </div>
+
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        我真的是第一次亲身体会到"学习力"的存在。
+        它不是一种感觉，而是一种<b>可以被观察到的现象</b>——我能看见自己<b>进入心流的时长在变长</b>，
+        能看见昨天还看不懂的东西今天能提问了，能看见同一个任务从"手忙脚乱"变成"一晚上跑完"。
+        <b>当它能被观察，它就能被改进。</b>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 尾声 ============ -->
+<section id="epilogue">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">尾声</span>
+      <h2>两条路线不必二选一，<span class="g2">但比例要自己把握</span></h2>
+    </div>
+    <div class="epi-card reveal">
+      <div class="epi-paras">
+        <p>
+          路线一（和 AI 深度交流地学）和路线二（学会指挥 Agent）<b>不是二选一</b>。
+          成年人的世界选择全都要，但<b>要做到的比例，完全可以按自己的实际情况来定</b>——
+          有人愿意把七成时间花在深潜，有人只想练好"指挥"，两者都能走通。
+        </p>
+        <p>
+          真正需要小心的只有两件事。第一，<span class="hl">越是急着想要答案的人，越是难以获得满意的结果</span>——
+          那种状态本质上就是在靠 AI 抽奖。第二，<b>AI 是放大器，好坏都放大</b>：
+          前提错了，它只会以十倍速度帮我生产错误。
+        </p>
+        <p>
+          所以如果让我把这段经历压成一句话，就是：
+          <b>把过程走全</b>——问到底、做出来、测出来、再复盘。
+          我从「这只是个脚本吗」走到六册设计，靠的从来不是运气，而是<b>每一步都留了痕、每一步都验了真</b>。
+          也正因为这样，它才终于从"我以为我懂了"，变成<span class="hl">"我知道我真的懂了"</span>。
+        </p>
+      </div>
+      <div class="epi-motto">深度学习</div>
+      <div class="epi-motto2">指挥 Agent</div>
+      <div class="epi-divider"></div>
+      <p class="epi-sub">
+        学习力不再是简历上的一句形容词，而是<b>可以被观察、被量化、被改进</b>的能力。<br/>
+        慢一点没关系——<b>把过程走全，知识才会真正变成我自己的。</b>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 页脚 ============ -->
+<footer>
+  <div class="wrap">
+    <div class="fm">个人复盘心得 · <b>学习力 · AI 时代个人成长</b> · 案例来源：智能助手与页面操作（真实项目会话）</div>
+    <div class="fm">深度交流 · 指挥 Agent · <b>把过程走全</b></div>
+  </div>
+</footer>
+
+<script>
+/* 入场观察 */
+const io=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}});
+},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* 数字滚动 */
+const io2=new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(!e.isIntersecting) return;
+    const el=e.target, to=parseInt(el.dataset.count,10);
+    if(isNaN(to)){io2.unobserve(el);return}
+    const dur=1100, t0=performance.now();
+    const tick=t=>{
+      const p=Math.min((t-t0)/dur,1);
+      el.textContent=Math.round(to*(1-Math.pow(1-p,3)));
+      if(p<1) requestAnimationFrame(tick); else el.textContent=to;
+    };
+    requestAnimationFrame(tick);
+    io2.unobserve(el);
+  });
+},{threshold:.5});
+document.querySelectorAll('[data-count]').forEach(el=>io2.observe(el));
+
+/* 曲线绘制：纵向量程随揭示的线变化，曲线按当前量程重算 */
+const CC={xmax:10,px0:56,px1:612,py0:256,py1:26};
+const xPix=x=>CC.px0+(x/CC.xmax)*(CC.px1-CC.px0);
+const yPix=(y,ym)=>CC.py0-(y/ym)*(CC.py0-CC.py1);
+const CURVES={
+  reality:x=>10*(1-Math.exp(-x/5)),  /* 现实：越到后面越被压平 */
+  steady:x=>x,                       /* 跑稳：f(x)=x */
+  amp:x=>2*x,                        /* 放大：f(x)=a·x（a=2） */
+  boom:x=>x*x                        /* 陡增：f(x)=x^a（a=2） */
+};
+const clEl=k=>document.querySelector('svg .cl[data-line="'+k+'"]');
+const clOn=k=>{const e=clEl(k);return !!e&&!e.classList.contains('off')};
+
+function renderCurve(){
+  /* 纵向量程：跑稳/现实 = ×1；出现放大 = ×2；出现陡增 = ×10 */
+  const ym=clOn('boom')?100:(clOn('amp')?20:10);
+  Object.keys(CURVES).forEach(k=>{
+    const el=clEl(k); if(!el) return;
+    let s='';
+    for(let i=0;i<=48;i++){
+      const x=i*CC.xmax/48;
+      if(i) s+=' ';
+      s+=xPix(x).toFixed(1)+','+yPix(CURVES[k](x),ym).toFixed(1);
+    }
+    el.setAttribute('points',s);
+  });
+  [['yt1',.25],['yt2',.5],['yt3',.75],['yt4',1]].forEach(p=>{
+    const el=document.getElementById(p[0]); if(el) el.textContent=Math.round(p[1]*ym*100)/100;
+  });
+  const b=document.getElementById('scaleBadge'); if(b) b.textContent='纵向量程 ×'+(ym/10);
+}
+renderCurve();
+
+/* 图例：点击切换显示 / 隐藏，并同步刷新量程 */
+const legend=document.getElementById('curveLegend');
+if(legend){
+  legend.querySelectorAll('.lg').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const on=btn.classList.toggle('on');
+      const line=clEl(btn.dataset.line);
+      if(line) line.classList.toggle('off',!on);
+      renderCurve();
+    });
+  });
+}
+
+/* 导航高亮 */
+const secs=[...document.querySelectorAll('section[id]')];
+const navA=[...document.querySelectorAll('.nav-links a')];
+const io4=new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(e.isIntersecting){
+      navA.forEach(a=>a.classList.toggle('on', a.getAttribute('href')==='#'+e.target.id));
+    }
+  });
+},{threshold:0,rootMargin:'-45% 0px -50% 0px'});
+secs.forEach(s=>io4.observe(s));
+</script>
+</body>
+</html>

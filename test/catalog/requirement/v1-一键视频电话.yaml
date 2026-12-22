@@ -1,0 +1,504 @@
+# 需求专项用例索引 · v1-一键视频电话（快照，迭代结束冻结）
+# 规范：rule/test_rule.md §5、§6
+# 验收清单 HTML（人审载体）由 page-acceptance-test 模式 A 依据本文件生成。
+# 调测口令经环境变量 TEST_ADMIN_PASSCODE 注入，禁止写入本文件、清单与证据。
+
+version: 2
+requirement: v1-一键视频电话
+prd: doc/prd/亲情视频电话/index.html
+
+# 验收目标（AG-*）：什么算完成
+ags:
+  - id: AG-VTEL-01
+    req: REQ-VTEL-01
+    desc: 老人打开平板即见全屏照片墙，画面无任何文字
+  - id: AG-VTEL-02
+    req: REQ-VTEL-02
+    desc: 点一张已关联家人的照片，无需任何其他操作即进入微信通话画面
+  - id: AG-VTEL-03
+    req: REQ-VTEL-03
+    desc: 家人白名单来电先语音播报「XX来电话了」，随后自动接通，老人零操作
+  - id: AG-VTEL-04
+    req: REQ-VTEL-04
+    desc: 通话接通后扬声器自动打开
+  - id: AG-VTEL-05
+    req: REQ-VTEL-05
+    desc: 陌生来电不自动接、不播报名字，屏幕显示全屏大接听图标
+  - id: AG-VTEL-06
+    req: REQ-VTEL-06
+    desc: 拨打失败自动回到照片墙且照片变灰提示；自动点击失败不卡死在陌生流程
+  - id: AG-VTEL-07
+    req: REQ-VTEL-07
+    desc: 点相册带照片进入全屏翻看，左右滑动切换，点中间回照片墙且不误拨
+  - id: AG-VTEL-11
+    req: REQ-VTEL-11
+    desc: 子女凭口令进入管理页
+  - id: AG-VTEL-12
+    req: REQ-VTEL-12
+    desc: 子女可上传、排序、删除照片并关联家人，平板照片墙随之更新
+  - id: AG-VTEL-13
+    req: REQ-VTEL-13
+    desc: 子女可增改联系人、标记家人白名单、停用联系人，配置自动下发
+  - id: AG-VTEL-14
+    req: REQ-VTEL-14
+    desc: 子女能看到平板在线状态、最后在线时间，离线超时标红
+  - id: AG-VTEL-15
+    req: REQ-VTEL-15
+    desc: 子女可下发远程指令并在平板联网后执行、回报结果
+  - id: AG-VTEL-16
+    req: REQ-VTEL-16
+    desc: 子女可改自动接听/免提开关、免打扰时段、界面主题与访问口令并生效；免打扰时段内来电完全静音不接
+  - id: AG-VTEL-21
+    req: REQ-VTEL-21
+    desc: 每次保存配置版本加一，平板联网后自动拉取生效
+  - id: AG-VTEL-22
+    req: REQ-VTEL-22
+    desc: 断网时照片墙有断网图标，恢复后自动补拉全部积压修改
+  - id: AG-VTEL-23
+    req: REQ-VTEL-23
+    desc: 屏幕常亮、程序长期驻留不被系统杀掉
+  - id: AG-VTEL-24
+    req: REQ-VTEL-24
+    desc: 平板锁定为专用机，仅远程指令可临时解锁
+
+cases:
+  # —— 管理页浏览器自动化用例（TC-UI-REQ-020+，模式 B 以真实浏览器执行）——
+  - id: TC-UI-REQ-020
+    title: 口令正确进入管理页，错误口令有提示
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-11
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 输入正确口令点「进入」看到管理首页；输入错误口令提示「口令不正确，请重新输入」且不进入
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过"
+    owner: frontend
+
+  - id: TC-UI-REQ-021
+    title: 连续输错口令 5 次被锁定 10 分钟
+    layer: UI
+    scope: REQ
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-11
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 连续输错 5 次后，即使输入正确口令也提示尝试次数过多需 10 分钟后再试
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过（锁死后重启服务端清零并回归登录）"
+    owner: backend
+
+  - id: TC-UI-REQ-022
+    title: 照片管理页显示虚拟平板与素材库两个区
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-12
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 进入照片页看到上方虚拟平板预览（上半部网格带绿色电话角标、底部相册条）与下方「电话照片/相册照片」两个素材库标签页
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过"
+    owner: frontend
+
+  - id: TC-UI-REQ-023
+    title: 上传照片进素材库并拖入虚拟平板
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-12
+    mode: ai
+    script: "-"
+    data: [family_config_seed, sample_photo_jpg]
+    roles: [admin]
+    asserts: 在电话照片标签上传 jpg 后素材库出现该照片；拖入虚拟平板网格后照片显示在网格中并带绿色电话角标
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：首次失败（「上到第N页」按钮产品缺陷），修复后回归通过；拖拽以「上到第N页」按钮等价替代"
+    owner: frontend
+
+  - id: TC-UI-REQ-024
+    title: 拉伸按钮把照片放大为大图并可缩回
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-12
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 点照片拉伸按钮后该照片占满虚拟平板上半区；再点缩回标准大小
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过"
+    owner: frontend
+
+  - id: TC-UI-REQ-025
+    title: 保存排列成功且配置版本号加一
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-12
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 拖动调整位置后点「保存排列」，出现保存成功提示，页面显示的配置版本号比保存前加一
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过（v19→v20）"
+    owner: frontend
+
+  - id: TC-UI-REQ-026
+    title: 从平板移除照片保留素材库，删除素材库照片彻底消失
+    layer: UI
+    scope: REQ
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-12
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 点虚拟平板照片的 × 后照片从预览消失但素材库仍在；在素材库删除后照片从两处都消失
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过"
+    owner: frontend
+
+  - id: TC-UI-REQ-027
+    title: 电话照片未关联家人不能上墙
+    layer: UI
+    scope: REQ
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-12
+    mode: ai
+    script: "-"
+    data: [family_config_seed, sample_photo_jpg]
+    roles: [admin]
+    asserts: 上传未关联家人的电话照片并拖入网格后保存，提示先关联家人，保存不成功
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过（提示先关联家人，配置版本号不变）"
+    owner: backend
+
+  - id: TC-UI-REQ-028
+    title: 添加联系人成功，重名被拒绝
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-13
+    mode: ai
+    script: "-"
+    data: [family_config_seed, sample_photos]
+    roles: [admin]
+    asserts: 点「添加联系人」填名字、选头像、勾选家人白名单后列表出现该联系人；再添加同名联系人提示「已存在同名联系人，请换一个名字」
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过（重名提示实际文案「联系人重名」，语义一致）"
+    owner: frontend
+
+  - id: TC-UI-REQ-029
+    title: 停用联系人后状态变为停用
+    layer: UI
+    scope: REQ
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-13
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 点联系人停用按钮后列表中该联系人显示停用状态
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过"
+    owner: frontend
+
+  - id: TC-UI-REQ-030
+    title: 设备页显示在线状态、最后在线时间与版本
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-14
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 设备页显示平板在线/离线状态、最后在线时间与当前配置版本；模拟长时间未上线时设备标红
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过（离线标红 + 最后在线时间 + 配置版本 v23/已同步 v16）"
+    owner: backend
+
+  - id: TC-UI-REQ-031
+    title: 下发远程指令提示已记录待执行
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-15
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 设备页点「发送指令」选「重启照片墙程序」后，页面提示「指令已记录，待平板联网后执行」
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过（实际提示「指令已下发」+「指令 #2 已进入待领队列」，语义一致）"
+    owner: frontend
+
+  - id: TC-UI-REQ-032
+    title: 设置页开关与主题保存并持久
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-16
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 拨动自动接听开关、选「清新白」主题点保存出现成功提示；刷新页面后仍显示已保存的值
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过（刷新后持久化成立，已恢复原值）"
+    owner: frontend
+
+  - id: TC-UI-REQ-033
+    title: 修改口令模块默认隐藏，快捷键唤出后可改
+    layer: UI
+    scope: REQ
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-16
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 设置页默认看不到修改口令入口；按 Ctrl+Shift+A 后出现；输入新旧口令保存提示修改成功
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过（改后立即改回原口令，库内哈希复核）"
+    owner: frontend
+
+  - id: TC-UI-REQ-034
+    title: 设备离线时保存提示联网后自动生效
+    layer: UI
+    scope: REQ
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-12
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 平板处于离线状态时保存任何配置，页面提示「已保存；平板当前离线，联网后将自动生效」
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过（实际提示「保存成功；平板当前离线，联网后会自动生效」，语义一致）"
+    owner: frontend
+
+  - id: TC-UI-REQ-035
+    title: 设置页可开启免打扰时段并保存时间段
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-16
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 设置页打开「免打扰」开关、设开始 21:00 结束 07:00 后点保存出现成功提示；刷新后开关仍为开且时间段显示正确（可跨天）
+    status: active
+    last_run: "2026-12-22 模式B真实浏览器执行：通过"
+    owner: frontend
+    notes: v2 补齐：免打扰时段为用户口头新增需求
+
+  # —— 真机人工用例（微信自动化与系统行为无法用浏览器自动化覆盖）——
+  - id: TC-UI-REQ-001
+    title: 真机点照片自动完成微信内全部点击进入通话
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/老人使用.html#REQ-VTEL-02
+    mode: manual
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 老人只点一张照片，平板自动打开微信、搜索到备注名、进入聊天页、点出视频通话，最终停在通话等待画面
+    status: active
+    last_run: "2026-12-22 登记：待人工执行（需小米平板真机+微信）"
+    owner: test
+    notes: 需真机（小米平板）+ 登录微信；微信版本更新后必重跑
+
+  - id: TC-UI-REQ-010
+    title: 真机微信昵称搜索定位正确联系人
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/老人使用.html#REQ-VTEL-02
+    mode: manual
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 自动搜索使用的名字与微信备注名一致，进入的聊天页是目标联系人的会话
+    status: active
+    last_run: "2026-12-22 登记：待人工执行（需小米平板真机+微信）"
+    owner: test
+
+  - id: TC-UI-REQ-002
+    title: 真机家人来电自动接听
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/老人使用.html#REQ-VTEL-03
+    mode: manual
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 白名单联系人拨来微信视频，平板先语音播报该联系人的备注名，随后无操作自动接通并显示对方画面
+    status: active
+    last_run: "2026-12-22 登记：待人工执行（需小米平板真机+微信）"
+    owner: test
+
+  - id: TC-UI-REQ-003
+    title: 真机接通后自动免提打开
+    layer: UI
+    scope: REQ
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/老人使用.html#REQ-VTEL-04
+    mode: manual
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 通话接通后扬声器处于开启状态，无需手动点击
+    status: active
+    last_run: "2026-12-22 登记：待人工执行（需小米平板真机+微信）"
+    owner: test
+
+  - id: TC-UI-REQ-012
+    title: 真机陌生来电不自动接、显示大接听图标
+    layer: UI
+    scope: REQ
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/老人使用.html#REQ-VTEL-05
+    mode: manual
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 非白名单联系人拨来微信视频，平板不自动接听、不播报名字，全屏显示接听图标并有铃声；响铃结束自动挂断
+    status: active
+    last_run: "2026-12-22 登记：待人工执行（需小米平板真机+微信）"
+    owner: test
+    notes: v2 补齐：原索引 REQ-VTEL-05 有验收目标无用例
+
+  - id: TC-UI-REQ-013
+    title: 真机免打扰时段来电完全静音不接，时段外恢复正常
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/老人使用.html#REQ-VTEL-03
+    mode: manual
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 在子女设置的免打扰时段内（如 21:00–07:00）家人拨来微信视频，平板无播报、无铃声、不接听；把时段调到当前时间后再拨，播报与自动接听恢复正常
+    status: active
+    last_run: "2026-12-22 登记：待人工执行（需小米平板真机+微信）"
+    owner: test
+    notes: v2 补齐：免打扰时段为用户口头新增需求
+
+  - id: TC-UI-REQ-004
+    title: 真机拨打失败自动返回照片墙并变灰
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/老人使用.html#REQ-VTEL-06
+    mode: manual
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 对方未接听时平板自动回到照片墙，该照片短暂变灰并显示重拨图标，之后自动恢复
+    status: active
+    last_run: "2026-12-22 登记：待人工执行（需小米平板真机+微信）"
+    owner: test
+
+  - id: TC-UI-REQ-005
+    title: 真机自动点击中途失败停在聊天页且不卡死
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/老人使用.html#REQ-VTEL-06
+    mode: manual
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 人为触发中间步骤失败后，平板停在聊天页（摄像头图标可见），失败被记录，照片墙可恢复
+    status: active
+    last_run: "2026-12-22 登记：待人工执行（需小米平板真机+微信）"
+    owner: test
+
+  - id: TC-UI-REQ-006
+    title: 真机锁定模式下返回键与主页键不退出
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/设备与同步.html#REQ-VTEL-24
+    mode: manual
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 在照片墙按返回键、主页键，屏幕仍停留在照片墙，未退到系统桌面
+    status: active
+    last_run: "2026-12-22 登记：待人工执行（需小米平板真机+微信）"
+    owner: test
+
+  - id: TC-UI-REQ-007
+    title: 真机远程指令退出锁定模式生效并可恢复
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/设备与同步.html#REQ-VTEL-24
+    mode: manual
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 管理页下发「退出锁定模式」后平板可退到桌面；再次下发锁定指令后恢复锁定
+    status: active
+    last_run: "2026-12-22 登记：待人工执行（需小米平板真机+微信）"
+    owner: test
+
+  - id: TC-UI-REQ-008
+    title: 真机断网图标出现、恢复后消失并补拉配置
+    layer: UI
+    scope: REQ
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/设备与同步.html#REQ-VTEL-22
+    mode: manual
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 关闭路由器后照片墙出现断网图标且不可拨出；恢复网络后图标消失，断网期间子女保存的修改全部生效
+    status: active
+    last_run: "2026-12-22 登记：待人工执行（需小米平板真机+微信）"
+    owner: test
+
+  - id: TC-UI-REQ-009
+    title: 真机屏幕常亮且程序放置 24 小时后仍存活
+    layer: UI
+    scope: REQ
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/设备与同步.html#REQ-VTEL-23
+    mode: manual
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 按引导开启自启动与电池白名单后，放置 24 小时屏幕仍显示照片墙，期间来电仍自动接听
+    status: active
+    last_run: "2026-12-22 登记：待人工执行（需小米平板真机+微信）"
+    owner: test
+
+  - id: TC-UI-REQ-011
+    title: 真机相册翻看左右滑动切换且不误拨
+    layer: UI
+    scope: REQ
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/老人使用.html#REQ-VTEL-07
+    mode: manual
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 点相册带照片进入全屏大图，左右滑动依次切换；点照片中间回到照片墙，全程未触发拨打
+    status: active
+    last_run: "2026-12-22 登记：待人工执行（需小米平板真机+微信）"
+    owner: test

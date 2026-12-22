@@ -1,0 +1,12 @@
+# P0 无用例的豁免登记
+# 规范：rule/test_rule.md §8
+# 到期自动失效；到期后无用例又无新豁免，PRD 不得进入开发。
+
+version: 1
+
+# 示例：
+# - prd_ref: doc/prd/<能力>/index.html#REQ-<能力>-<nn>
+#   reason: 原型阶段，暂不验证
+#   owner: <角色>
+#   expires: "YYYY-MM-DD"
+waivers: []

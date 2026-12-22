@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>全 Agent 开发实战 · 精简版 —— 我只出现了五次</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* ========== 与原版同一套设计令牌（05 / 06 / 07 系列） ========== */
+:root{
+  --bg:#080d18;--bg-2:#0b1222;--panel:#0f1830;--panel-2:#0c1428;
+  --line:rgba(45,212,191,.16);--line-strong:rgba(45,212,191,.4);
+  --teal:#2dd4bf;--amber:#fbbf24;--indigo:#818cf8;--pink:#f472b6;--green:#34d399;--red:#fb7185;
+  --text:#e6edf6;--dim:#93a4bd;--mute:#5b6b85;
+  --mono:'JetBrains Mono',ui-monospace,monospace;--disp:'Sora',sans-serif;--body:'Noto Sans SC','Sora',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{background:var(--bg);color:var(--text);font-family:var(--body);line-height:1.75;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(45,212,191,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(45,212,191,.035) 1px,transparent 1px);
+  background-size:46px 46px;mask-image:radial-gradient(ellipse 80% 60% at 50% 40%,#000 30%,transparent 90%)}
+body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(circle at 18% 12%,rgba(129,140,248,.10),transparent 40%),radial-gradient(circle at 85% 82%,rgba(45,212,191,.10),transparent 42%)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+a{color:var(--teal);text-decoration:none}
+::selection{background:var(--teal);color:#04121a}
+code,.mo{font-family:var(--mono)}
+
+/* ========== 导航 / 进度 ========== */
+nav.top{position:fixed;top:0;left:0;right:0;z-index:50;backdrop-filter:blur(14px);background:rgba(8,13,24,.78);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;max-width:1280px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--disp);font-weight:700;font-size:15px;white-space:nowrap}
+.brand .dot{width:10px;height:10px;border-radius:2px;background:var(--teal);box-shadow:0 0 12px var(--teal);transform:rotate(45deg);animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(405deg)}}
+.brand span{color:var(--dim);font-weight:400;font-family:var(--mono);font-size:11px}
+.nav-links{display:flex;gap:2px;flex-wrap:wrap}
+.nav-links a{color:var(--dim);font-size:12.5px;padding:7px 9px;border-radius:8px;font-family:var(--mono);transition:.25s;border:1px solid transparent;white-space:nowrap}
+.nav-links a:hover{color:var(--teal);background:rgba(45,212,191,.07)}
+.nav-links a.on{color:var(--teal);border-color:var(--line-strong);background:rgba(45,212,191,.09)}
+#prog{position:fixed;top:0;left:0;height:2px;z-index:60;background:linear-gradient(90deg,var(--teal),var(--indigo) 60%,var(--amber));width:0}
+
+/* ========== 上下翻页按钮 ========== */
+.pager{position:fixed;right:18px;bottom:18px;z-index:55;display:flex;flex-direction:column;gap:8px}
+.pager button{width:38px;height:38px;border-radius:11px;border:1px solid var(--line-strong);background:rgba(15,24,48,.8);color:var(--teal);
+  font-size:14px;cursor:pointer;backdrop-filter:blur(8px);transition:.2s;font-family:var(--mono)}
+.pager button:hover{background:var(--teal);color:#04121a;transform:translateY(-2px)}
+
+/* ========== HERO ========== */
+#hero{min-height:100vh;display:flex;align-items:center;position:relative;padding:92px 0 60px}
+#hero .wrap{max-width:900px;text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--teal);letter-spacing:2px;text-transform:uppercase;
+  border:1px solid var(--line);padding:6px 14px;border-radius:40px;background:rgba(45,212,191,.05)}
+#hero h1{font-family:var(--disp);font-weight:800;font-size:clamp(32px,4.8vw,56px);line-height:1.14;margin:22px 0 0;letter-spacing:-1px}
+#hero h1 .grad{background:linear-gradient(110deg,var(--teal),var(--indigo) 60%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+#hero .lead{color:var(--dim);font-size:16px;max-width:700px;margin:20px auto 0}
+#hero .lead b{color:var(--teal);font-weight:500}
+.hero-cta{display:flex;gap:14px;margin-top:26px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:10px;font-family:var(--mono);font-size:14px;transition:.25s;border:1px solid transparent}
+.btn.p{background:var(--teal);color:#04121a;box-shadow:0 8px 30px -8px var(--teal)}
+.btn.p:hover{transform:translateY(-2px)}
+.btn.g{border-color:var(--line-strong);color:var(--text);background:rgba(45,212,191,.04)}
+.btn.g:hover{border-color:var(--teal);color:var(--teal)}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:32px auto 0;max-width:800px}
+.hs{border:1px solid var(--line);border-radius:12px;padding:12px 6px;background:rgba(15,24,48,.6)}
+.hs .n{font-family:var(--disp);font-weight:800;font-size:21px;color:var(--teal)}
+.hs:nth-child(2) .n{color:var(--indigo)}.hs:nth-child(3) .n{color:var(--pink)}.hs:nth-child(4) .n{color:var(--amber)}.hs:nth-child(5) .n{color:var(--green)}
+.hs .l{font-family:var(--mono);font-size:10.5px;color:var(--mute);margin-top:2px}
+.hint{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--mute);font-family:var(--mono);font-size:11px;letter-spacing:2px}
+.hint .m{width:22px;height:36px;border:1.5px solid var(--mute);border-radius:12px;position:relative}
+.hint .m::after{content:"";position:absolute;left:50%;top:7px;width:3px;height:8px;background:var(--teal);border-radius:2px;transform:translateX(-50%);animation:sl 1.6s ease-in-out infinite}
+@keyframes sl{50%{opacity:0;transform:translateX(-50%) translateY(9px)}}
+
+/* ========== 章节骨架：每节约一屏，竖向滚动翻页 ========== */
+section{position:relative;padding:76px 0;min-height:100vh;display:flex;align-items:center}
+.tint{background:linear-gradient(180deg,transparent,rgba(45,212,191,.035) 48%,transparent)}
+.tint2{background:linear-gradient(180deg,transparent,rgba(129,140,248,.05) 48%,transparent)}
+.tint3{background:linear-gradient(180deg,transparent,rgba(251,191,36,.04) 48%,transparent)}
+.sec-tag{display:inline-block;font-family:var(--mono);font-size:12px;color:var(--teal);border-top:2px solid var(--teal);padding-top:8px;letter-spacing:3px}
+h2{font-family:var(--disp);font-weight:800;font-size:clamp(24px,3.1vw,36px);margin-top:14px;letter-spacing:-.5px;line-height:1.24}
+h2 .g2{background:linear-gradient(110deg,var(--teal),var(--indigo));-webkit-background-clip:text;background-clip:text;color:transparent}
+h3{font-family:var(--disp);font-weight:700;font-size:17px;margin:36px 0 14px}
+.foot{color:var(--dim);font-size:14.5px;margin-top:24px;max-width:960px}
+.foot b{color:var(--text)}
+.foot .amb{color:var(--amber)}
+.sub{font-family:var(--mono);font-size:11.5px;color:var(--mute);letter-spacing:.06em;margin-top:8px}
+
+/* ========== 滚动入场 + 图表生长动效 ========== */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+/* 竖条：靠 height 生长；横条：靠 width 生长（两套变量，互不干扰） */
+.vbar{transition:height 1s cubic-bezier(.3,.8,.3,1)}
+.hbar{transition:width 1.1s cubic-bezier(.3,.8,.3,1)}
+.reveal .vbar{height:0}
+.reveal.in .vbar{height:var(--h)}
+.reveal .hbar{width:0}
+.reveal.in .hbar{width:var(--w)}
+.ring{transition:stroke-dasharray 1.2s ease}
+.reveal .ring{stroke-dasharray:0 500}
+.reveal.in .ring{stroke-dasharray:var(--len) 500}
+.spark{stroke-dasharray:1400}
+.reveal .spark{stroke-dashoffset:1400;opacity:.2}
+.reveal.in .spark{stroke-dashoffset:0;opacity:1;transition:stroke-dashoffset 1.8s ease,opacity .5s}
+.reveal .are{opacity:0}
+.reveal.in .are{opacity:1;transition:opacity .9s ease .6s}
+.pop{transform-box:fill-box;transform-origin:center}
+.reveal .pop{transform:scale(0)}
+.reveal.in .pop{transform:scale(1);transition:transform .5s cubic-bezier(.2,1.5,.4,1) 1.3s}
+
+/* ========== 卡片 ========== */
+.card{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:linear-gradient(160deg,var(--panel),var(--panel-2))}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:16px 10px;text-align:center;background:rgba(45,212,191,.03)}
+.tile .v{font-family:var(--disp);font-weight:800;font-size:30px;color:var(--teal);line-height:1}
+.tile:nth-child(even) .v{color:var(--indigo)}
+.tile .k{font-family:var(--mono);font-size:10.5px;color:var(--mute);margin-top:7px;letter-spacing:.06em}
+.card h4{font-family:var(--disp);font-size:15.5px;font-weight:700;margin:8px 0 6px}
+.card p{font-size:13.5px;color:var(--dim);line-height:1.8}
+.card p b{color:var(--text)}
+.card .tg{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+.card.warn{border-top:3px solid var(--amber)}.card.warn .tg{color:var(--amber)}
+.card.ind{border-top:3px solid var(--indigo)}.card.ind .tg{color:var(--indigo)}
+.card.red{border-top:3px solid var(--red)}.card.red .tg{color:var(--red)}
+.card.grn{border-top:3px solid var(--green)}.card.grn .tg{color:var(--green)}
+.card.tea{border-top:3px solid var(--teal)}
+ul.pl{list-style:none;margin-top:8px}
+ul.pl li{font-size:13.5px;color:var(--dim);padding-left:16px;position:relative;line-height:2}
+ul.pl li::before{content:"▹";position:absolute;left:0;color:var(--teal)}
+ul.pl li b{color:var(--text)}
+.card.warn ul.pl li::before{color:var(--amber)}
+.card.red ul.pl li::before{color:var(--red)}
+.card.ind ul.pl li::before{color:var(--indigo)}
+.card.grn ul.pl li::before{color:var(--green)}
+
+/* ========== 双栏对比 ========== */
+.vs{display:grid;grid-template-columns:1fr 44px 1fr;gap:14px;align-items:stretch}
+.vs .mid{display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-size:24px;color:var(--mute)}
+.callout{margin-top:20px;border-left:3px solid var(--amber);border-radius:0 14px 14px 0;padding:15px 20px;
+  background:linear-gradient(120deg,rgba(251,191,36,.09),transparent);font-size:14.5px;color:var(--dim);line-height:1.9}
+.callout b{color:var(--text)}
+
+/* ========== 11 站时间线 ========== */
+.tl{position:relative;display:grid;grid-template-columns:repeat(11,1fr);gap:6px;margin-top:56px}
+.tl::before{content:"";position:absolute;left:1%;right:1%;top:9px;height:2px;background:linear-gradient(90deg,var(--teal) 55%,var(--red))}
+.st{position:relative;padding-top:34px;text-align:center}
+.st i{position:absolute;top:3px;left:50%;transform:translateX(-50%);width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--teal);box-shadow:0 0 12px rgba(45,212,191,.6)}
+.st.g i{border-color:var(--amber);box-shadow:0 0 15px rgba(251,191,36,.75);animation:beat 2.4s ease-in-out infinite}
+.st.b i{border-color:var(--red);box-shadow:0 0 15px rgba(251,113,133,.7);animation:beat 2.4s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.32)}}
+.st .d{display:block;font-family:var(--mono);font-size:10.5px;color:var(--mute);white-space:nowrap}
+.st b{display:block;font-size:13px;margin:5px 0 3px;font-weight:600}
+.st.g b{color:var(--amber)}.st.b b{color:var(--red)}
+.st em{display:block;font-style:normal;font-size:11px;color:var(--dim);line-height:1.45}
+.lgd{display:flex;gap:20px;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px;color:var(--mute);margin-top:22px}
+.lgd i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+
+/* ========== 技能链 ========== */
+.chain{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.chain .card{position:relative}
+.chain .card::after{content:"→";position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:17px;z-index:3}
+.chain .card:last-child::after{content:""}
+.chain .sk{font-family:var(--mono);font-size:12px;color:var(--dim);line-height:1.95}
+.chain .rl{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);font-size:12px;color:var(--amber)}
+.wave{display:flex;gap:10px;align-items:center;margin-top:22px}
+.wave span{flex:1;height:5px;border-radius:4px;background:linear-gradient(90deg,rgba(45,212,191,.1),rgba(45,212,191,.8),rgba(45,212,191,.1));
+  background-size:220% 100%;animation:sweep 2.6s linear infinite}
+@keyframes sweep{to{background-position:-220% 0}}
+.wave span:nth-child(2){animation-delay:.2s}.wave span:nth-child(3){animation-delay:.4s}
+.wave span:nth-child(4){animation-delay:.6s}.wave span:nth-child(5){animation-delay:.8s}
+
+/* ========== 闸门 ========== */
+.gates{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.gt{border:1px solid var(--line);border-radius:16px;padding:18px 16px;background:linear-gradient(160deg,var(--panel),var(--panel-2));position:relative}
+.gt .no{position:absolute;top:-16px;left:16px;width:34px;height:34px;border-radius:50%;background:var(--amber);color:#1a1206;
+  display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:800;font-size:16px;box-shadow:0 6px 18px -4px var(--amber)}
+.gt h4{font-size:15px;margin:14px 0 6px;font-family:var(--disp);font-weight:700}
+.gt p{font-size:12.5px;color:var(--dim);line-height:1.75;margin:0}
+.gt .wh{font-family:var(--mono);font-size:10.5px;color:var(--mute);margin-top:8px}
+
+/* ========== 图表 ========== */
+.chart{border:1px solid var(--line);border-radius:16px;padding:18px 20px 16px;background:rgba(15,24,48,.55)}
+.ct{font-family:var(--mono);font-size:11.5px;color:var(--dim);letter-spacing:.08em;margin-bottom:16px}
+.bars{display:flex;align-items:flex-end;gap:18px;height:200px;padding-bottom:28px;position:relative}
+.bx{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}
+.bx .vbar{width:62%;border-radius:8px 8px 0 0;background:linear-gradient(180deg,var(--teal),rgba(45,212,191,.3))}
+.bx.a .vbar{background:linear-gradient(180deg,var(--amber),rgba(251,191,36,.3))}
+.bx .val{font-family:var(--mono);font-size:13px;color:var(--text);margin-bottom:6px}
+.bx .nm{position:absolute;bottom:-26px;font-size:11.5px;color:var(--mute);white-space:nowrap}
+.hbars .row{display:grid;grid-template-columns:132px 1fr 34px;gap:12px;align-items:center;margin-bottom:11px}
+.hbars .lb{font-family:var(--mono);font-size:11.5px;color:var(--dim);text-align:right}
+.hbars .trk{height:16px;border-radius:9px;background:rgba(45,212,191,.07);overflow:hidden}
+.hbars .hbar{height:100%;border-radius:9px;background:linear-gradient(90deg,var(--indigo),var(--teal))}
+.hbars .row.max .hbar{background:linear-gradient(90deg,var(--amber),#f59e0b)}
+.hbars .n{font-family:var(--mono);font-size:12px;color:var(--text)}
+.donut{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.donut svg{width:168px;height:168px;flex:0 0 auto}
+.donut .dl{font-family:var(--mono);font-size:12.5px;color:var(--dim);line-height:2}
+.donut .dl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
+.donut .dl b{color:var(--text)}
+.stack .row{display:grid;grid-template-columns:138px 1fr 30px;gap:10px;align-items:center;margin-bottom:7px}
+.stack .lb{font-family:var(--mono);font-size:11px;color:var(--dim);text-align:right}
+.stack .trk{display:flex;height:14px;gap:3px}
+.stack .hbar{border-radius:4px}
+.stack .p0{background:var(--amber)}
+.stack .pn{background:rgba(45,212,191,.55)}
+.stack .n{font-family:var(--mono);font-size:11.5px;color:var(--text)}
+.line svg{width:100%;height:auto;display:block}
+.pbar{margin-top:14px}
+.pbar .lab{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--mute);margin-bottom:6px}
+.pbar .tr{height:10px;border-radius:999px;background:rgba(45,212,191,.08);overflow:hidden;border:1px solid var(--line)}
+.pbar .hbar{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--indigo) 60%,var(--amber))}
+.pbar .hbar.warm{background:linear-gradient(90deg,var(--amber),var(--red))}
+
+/* ========== 双泳道 ========== */
+.lanes{display:flex;flex-direction:column;gap:14px}
+.lane{border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:linear-gradient(160deg,var(--panel),var(--panel-2))}
+.lane.b{background:linear-gradient(120deg,var(--panel),rgba(129,140,248,.1))}
+.lh{display:flex;align-items:baseline;gap:10px;margin-bottom:13px;font-size:14.5px;font-weight:600}
+.badge{font-family:var(--mono);font-size:10.5px;padding:3px 9px;border-radius:999px;background:var(--teal);color:#04121a;font-weight:700}
+.lane.b .badge{background:var(--indigo);color:#0a0f1f}
+.lh em{font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--mute)}
+.nodes{display:flex;gap:6px;flex-wrap:wrap}
+.nd{flex:1;min-width:92px;border:1px solid var(--line);border-radius:10px;padding:9px 7px;text-align:center;background:rgba(8,13,24,.55);font-size:12px;line-height:1.4}
+.nd b{display:block;font-family:var(--mono);font-size:9.5px;color:var(--teal);letter-spacing:.06em}
+.lane.b .nd b{color:var(--indigo)}
+.nd.me{border-color:var(--amber)}.nd.me b{color:var(--amber)}
+.ar{align-self:center;color:var(--mute);font-size:13px}
+
+/* ========== 用例卡 ========== */
+.case{border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:0 16px 16px 0;padding:16px 18px;background:var(--panel)}
+.case.blk{border-left-color:var(--red)}
+.case .hd{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:10px}
+.case .id{font-family:var(--mono);font-weight:700;font-size:15px;color:var(--teal)}
+.case.blk .id{color:var(--red)}
+.case .pk{font-family:var(--mono);font-size:10.5px;color:var(--mute)}
+.case dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;line-height:1.75}
+.case dt{font-family:var(--mono);font-size:11px;color:var(--mute);white-space:nowrap;padding-top:2px}
+.case dd{color:var(--dim)}
+.case dd b{color:var(--text)}
+.case dd .q{color:var(--amber)}
+
+/* ========== 粗思路 → 11 站 ========== */
+.rough{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.rg{flex:1;min-width:170px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:rgba(45,212,191,.03);display:flex;gap:10px;align-items:center}
+.rg b{font-family:var(--disp);font-size:18px;color:var(--teal);line-height:1}
+.rg span{font-size:13.5px;color:var(--dim)}
+.rg-ar{color:var(--mute);font-size:18px;flex:0 0 auto}
+
+/* ========== 对抗辩论：角色 / 台账 / 判例 / 选择题 ========== */
+.roles{display:grid;grid-template-columns:1fr .85fr 1fr;gap:14px;margin-top:24px}
+.role{border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:linear-gradient(160deg,var(--panel),var(--panel-2))}
+.role .rt{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
+.role p{font-size:13px;color:var(--dim);line-height:1.8;margin-top:8px}
+.role p b{color:var(--text)}
+.role.a{border-top:3px solid var(--teal)}
+.role.b{border-top:3px solid var(--indigo)}.role.b .rt{color:var(--indigo)}
+.role.mid{border-top:3px solid var(--amber);background:linear-gradient(160deg,rgba(251,191,36,.08),var(--panel-2))}
+.role.mid .rt{color:var(--amber)}
+.lrow{display:grid;grid-template-columns:70px 70px 1fr 1fr 1fr 62px 74px 1fr 1fr;gap:6px;margin-top:14px}
+.lrow span{font-family:var(--mono);font-size:10.5px;color:var(--dim);text-align:center;padding:9px 4px;border:1px solid var(--line);border-radius:8px;background:rgba(45,212,191,.04);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow span:nth-child(5),.lrow span:nth-child(8),.lrow span:nth-child(9){color:var(--teal)}
+.tbl-wrap{border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:rgba(15,24,48,.55);overflow-x:auto}
+.dbt{width:100%;min-width:620px;border-collapse:collapse;font-size:13px}
+.dbt th{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);text-align:left;padding:0 10px 10px;border-bottom:1px solid var(--line);font-weight:500}
+.dbt td{padding:10px;border-bottom:1px solid rgba(45,212,191,.08);color:var(--dim)}
+.dbt tr:last-child td{border-bottom:none}
+.dbt td:first-child{color:var(--text);font-weight:500}
+.dbt td:nth-child(3),.dbt td:nth-child(4){font-family:var(--mono);color:var(--text)}
+.dbt .ok{color:var(--green)}.dbt .warn{color:var(--amber)}
+.tblsum{font-family:var(--mono);font-size:11.5px;color:var(--mute);margin-top:12px;letter-spacing:.03em}
+.tblsum b{color:var(--teal)}
+.pick{border:1px solid var(--amber);border-radius:16px;padding:18px 20px;background:linear-gradient(120deg,rgba(251,191,36,.08),var(--panel-2));margin-top:6px}
+.pk-h{font-family:var(--mono);font-size:11.5px;color:var(--amber);letter-spacing:.08em}
+.pk-body{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.opt{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:rgba(8,13,24,.55)}
+.opt b{font-family:var(--disp);color:var(--teal);margin-right:8px}
+.opt span{display:block;font-size:12.5px;color:var(--dim);margin-top:6px;line-height:1.7}
+.opt.chosen{border-color:var(--amber);background:rgba(251,191,36,.07)}
+.opt em{display:block;font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--amber);margin-top:7px}
+.pk-f{font-size:13.5px;color:var(--dim);margin-top:12px;padding-top:11px;border-top:1px dashed var(--line)}
+.pk-f b{color:var(--amber)}
+
+/* ========== 假绿矩阵 ========== */
+.mx{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.mx div{border:1px solid var(--line);border-radius:9px;padding:10px 6px;text-align:center;font-size:11.5px;color:var(--dim);background:rgba(251,113,133,.05)}
+.mx div b{display:block;font-family:var(--mono);font-size:9.5px;color:var(--red);margin-bottom:3px}
+.splits{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+
+/* ========== 账本行 ========== */
+.lg{display:flex;flex-direction:column;margin-top:10px}
+.lg .r{display:grid;grid-template-columns:96px 1fr;gap:20px;align-items:center;padding:15px 0;border-top:1px solid var(--line)}
+.lg .r:last-child{border-bottom:1px solid var(--line)}
+.lg .num{font-family:var(--disp);font-weight:800;font-size:25px;color:var(--red);text-align:right}
+.lg .r:nth-child(2) .num{color:var(--amber)}.lg .r:nth-child(3) .num{color:var(--indigo)}
+.lg .r:nth-child(4) .num{color:var(--teal)}.lg .r:nth-child(5) .num{color:var(--green)}
+.lg h4{font-size:15px;margin:0 0 4px;font-family:var(--disp);font-weight:700}
+.lg p{font-size:13px;color:var(--dim);margin:0}
+.lg p b{color:var(--teal)}
+
+/* ========== 认知 / 尾声 ========== */
+.motto{font-family:var(--disp);font-weight:800;font-size:clamp(26px,3.4vw,42px);letter-spacing:-1px;margin-top:30px;line-height:1.35}
+.motto .g2{background:linear-gradient(110deg,var(--teal),var(--indigo) 55%,var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+.src{font-family:var(--mono);font-size:12px;color:var(--dim);line-height:2.1;margin-top:22px}
+.src b{color:var(--text)}
+footer{border-top:1px solid var(--line);padding:32px 0 44px;position:relative;z-index:1}
+footer .fm{font-family:var(--mono);font-size:11.5px;color:var(--mute);letter-spacing:.04em;line-height:2}
+footer .fm b{color:var(--dim)}
+
+@media (max-width:1080px){
+  .g2,.g3,.g4,.vs,.chain,.gates,.mx,.splits,.roles,.pk-body{grid-template-columns:1fr}
+  .vs .mid{display:none}.mx{grid-template-columns:repeat(3,1fr)}
+  .lrow{grid-template-columns:repeat(3,1fr)}
+  .tl{grid-template-columns:repeat(4,1fr);gap:18px}.tl::before{display:none}
+  .chain .card::after{display:none}
+  .nav-links{display:none}.stats{grid-template-columns:repeat(2,1fr)}
+  .lg .r{grid-template-columns:1fr}.lg .num{text-align:left}
+  .hbars .row,.stack .row{grid-template-columns:104px 1fr 30px}
+}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+
+<nav class="top"><div class="wrap">
+  <div class="brand"><i class="dot"></i>全 Agent 开发实战<b>·</b><span>FULL-AGENT DELIVERY / 精简版</span></div>
+  <div class="nav-links">
+    <a href="#s1">01 起点</a><a href="#s2">02 技能链</a><a href="#s3">03 十一站</a>
+    <a href="#s4">04 我的五次</a><a href="#s5">05 对抗辩论</a><a href="#s7">06 页面验收</a>
+    <a href="#s8">07 账本</a><a href="#s9">08 翻车</a><a href="#s10">09 认知</a>
+  </div>
+</div></nav>
+
+<header id="hero"><div class="wrap">
+  <span class="eyebrow">Full-Agent Delivery · 报告管理全域实录</span>
+  <h1>一个我写不完的需求，<br>让 Agent 走完了全程：<span class="grad">我只出现了五次</span></h1>
+  <p class="lead">从<b>最小验证</b>到<b>真实浏览器逐条点验收</b>，几乎每个环节都由技能驱动的 Agent 完成。<br>
+  我做的是：审 PRD、裁辩论、定判据、点一遍页面、裁决要不要立规矩——<b>其余时间我不在场</b>。</p>
+  <div class="hero-cta"><a class="btn p" href="#s5">看两个重点技能 ◈</a><a class="btn g" href="#s4">直达「我的五次」</a></div>
+  <div class="stats">
+    <div class="hs"><div class="n cnt" data-to="5">0</div><div class="l">人工介入点</div></div>
+    <div class="hs"><div class="n cnt" data-to="12">0</div><div class="l">验收目标</div></div>
+    <div class="hs"><div class="n cnt" data-to="66">0</div><div class="l">页面用例</div></div>
+    <div class="hs"><div class="n cnt" data-to="14">0</div><div class="l">假绿判据</div></div>
+    <div class="hs"><div class="n cnt" data-to="195">0</div><div class="l">回归用例</div></div>
+  </div>
+</div><div class="hint"><div class="m"></div>SCROLL</div></header>
+
+<!-- ============ 01 起点 ============ -->
+<section id="s1" class="tint"><div class="wrap">
+  <span class="sec-tag">01 · 起点</span>
+  <h2>复杂度已<span class="g2">越过我自己能写的边界</span></h2>
+  <p class="sub">「报告管理」不是一个页面，是一整套地质报告编制域</p>
+  <div class="g4 reveal" style="grid-template-columns:repeat(6,1fr);margin-top:24px">
+    <div class="tile"><div class="v cnt" data-to="6">0</div><div class="k">PRD 分册</div></div>
+    <div class="tile"><div class="v cnt" data-to="6">0</div><div class="k">详细设计</div></div>
+    <div class="tile"><div class="v cnt" data-to="65">0</div><div class="k">API 接口</div></div>
+    <div class="tile"><div class="v cnt" data-to="18">0</div><div class="k">数据表</div></div>
+    <div class="tile"><div class="v cnt" data-to="7">0</div><div class="k">验收页面</div></div>
+    <div class="tile"><div class="v cnt" data-to="10">0</div><div class="k">开发批次</div></div>
+  </div>
+  <h3>难的不是代码量，是链太长</h3>
+  <div class="g2 reveal">
+    <div class="card tea"><span class="tg">口径</span><h4>四层必须同时成立</h4><p><b>PRD / 详设 / 契约 / 页面</b>——改一层就得回写其余三层</p></div>
+    <div class="card ind"><span class="tg">状态</span><h4>快照 × 活数据并存</h4><p>模板变更<b>不回溯</b>旧报告；规则删了旧引用就<b>失效</b></p></div>
+    <div class="card warn"><span class="tg">并发</span><h4>四路异步任务</h4><p>解析 · 视觉 · 生成 · 整篇装配，<b>进度与统计要自洽</b></p></div>
+    <div class="card red"><span class="tg">边界</span><h4>大量"不该发生"的分支</h4><p>被引用能不能删、上限怎么置灰、失败要不要<b>吞掉输入</b></p></div>
+  </div>
+  <p class="foot">靠我逐条口述、逐段盯——盯不完。难点不在<b>写</b>，在<b>始终一致</b>。</p>
+</div></section>
+
+<!-- ============ 02 技能链 ============ -->
+<section id="s2" class="tint2"><div class="wrap">
+  <span class="sec-tag">02 · 技能链</span>
+  <h2>我没有"编排"：每段只管产出，<span class="g2">判据交给下一段</span></h2>
+  <p class="sub">驱动源不是我的指令，是 AGENTS.md 的工作流定义 + 每个技能自带的权威依据、产出路径与红线</p>
+  <div class="chain reveal" style="margin-top:26px">
+    <div class="card tea"><span class="tg">STAGE 01 · 设计段</span><h4>需求 → 设计</h4><p class="sk">product-design<br>demo-page<br>prd-authoring<br>requirement-analysis</p><p class="rl">不凭印象 · 矛盾当场拍板</p></div>
+    <div class="card ind"><span class="tg">STAGE 02 · 互审段</span><h4>设计 vs 设计</h4><p class="sk">adversarial-debate<br>双独立上下文逐轮对抗<br>index.md 当黑板<br>最多 4 轮</p><p class="rl">只出台账 · 不许改标的</p></div>
+    <div class="card grn"><span class="tg">STAGE 03 · 契约段</span><h4>接口与数据</h4><p class="sk">api-design · 65 接口<br>database-design · 18 表<br>Alembic 首版实库往返</p><p class="rl">判据文案逐字取自契约</p></div>
+    <div class="card warn"><span class="tg">STAGE 04 · 执行段</span><h4>调度 · 开发 · 验收</h4><p class="sk">plan-runner 驱动 17 个技能<br>backend / frontend-feature<br>test-runner<br><b>page-acceptance-test</b></p><p class="rl">验收先行 · P0 未决不进入开发</p></div>
+  </div>
+  <div class="wave"><span></span><span></span><span></span><span></span><span></span></div>
+  <p class="foot">它自己知道这段完了交给谁——因为"交给谁"写在技能里，不写在我脑子里。</p>
+</div></section>
+
+<!-- ============ 03 从思路到 11 站 ============ -->
+<section id="s3"><div class="wrap">
+  <span class="sec-tag">03 · 从思路到 11 站</span>
+  <h2>我只有一个简单思路，它被<span class="g2">细化成了 11 站</span></h2>
+  <p class="sub">思路只有四段话；落到磁盘上，是 11 个能回指的站点</p>
+
+  <h3>最初的四段话</h3>
+  <div class="rough reveal">
+    <div class="rg"><b>①</b><span>先验证能不能接</span></div>
+    <div class="rg-ar">→</div>
+    <div class="rg"><b>②</b><span>出设计（PRD + 详设）</span></div>
+    <div class="rg-ar">→</div>
+    <div class="rg"><b>③</b><span>互审 · 定判据 · 排计划</span></div>
+    <div class="rg-ar">→</div>
+    <div class="rg"><b>④</b><span>开发、验收、收尾</span></div>
+  </div>
+
+  <h3>细化时只用了三条拆分规则</h3>
+  <div class="g3 reveal">
+    <div class="card tea"><span class="tg">一次技能产出 = 一站</span><p>MVP / Demo / PRD / 详设 / 契约 / 计划，各自有独立产物与时间戳</p></div>
+    <div class="card ind"><span class="tg">一次拍板 = 一站</span><p>我出现的地方单独成站，不让它混在"设计"里被平均掉</p></div>
+    <div class="card red"><span class="tg">一次被现实挡住 = 一站</span><p>阻塞也留痕、不合并不淡化——红色站点是这条链诚实的证据</p></div>
+  </div>
+
+  <h3>展开后：11 站<span style="font-family:var(--mono);font-size:11px;color:var(--mute);font-weight:400;margin-left:10px">琥珀＝我出现 · 红＝如实留痕</span></h3>
+  <div class="tl reveal">
+    <div class="st"><i></i><span class="d">10-27</span><b>MVP</b><em>能不能接进来</em></div>
+    <div class="st"><i></i><span class="d">10-28</span><b>Demo</b><em>假数据验体验</em></div>
+    <div class="st g"><i></i><span class="d">10-28</span><b>PRD ①</b><em>我审口径</em></div>
+    <div class="st"><i></i><span class="d">10-29</span><b>详设</b><em>6 篇同批</em></div>
+    <div class="st g"><i></i><span class="d">10-29</span><b>辩论 ②</b><em>5 场 18 轮</em></div>
+    <div class="st g"><i></i><span class="d">10-30</span><b>清单 ③</b><em>66 条判据</em></div>
+    <div class="st"><i></i><span class="d">10-30</span><b>计划</b><em>PROGRAM 总线</em></div>
+    <div class="st"><i></i><span class="d">10-30</span><b>本机开发</b><em>计划外切换</em></div>
+    <div class="st"><i></i><span class="d">10-31</span><b>浏览器验收</b><em>逐条点</em></div>
+    <div class="st g"><i></i><span class="d">11-01</span><b>复盘 ④⑤</b><em>我收规则</em></div>
+    <div class="st b"><i></i><span class="d">11-01</span><b>服务器接棒</b><em>诚实停在门口</em></div>
+  </div>
+  <div class="lgd reveal"><span><i style="background:var(--teal)"></i>Agent 自动执行</span><span><i style="background:var(--amber)"></i>人工闸门 · 我出现</span>
+  <span><i style="background:var(--red)"></i>被现实挡住 · 如实留痕</span><span>日期来自产物文件头与 git log</span></div>
+
+  <div class="callout reveal"><b>细化过程中只动过一次顺序：验收清单从"PRD 之后"挪到了最后。</b>因为它是唯一判据——若在互审之前写好，辩出来的 99 条修订会把它全部作废，开发就会同时对着两份互相矛盾的判据施工。</div>
+  <p class="foot">这 11 站里其余几站在别的分享中展开过；<b>本篇只挖两站</b>——<b>对抗辩论</b>（5 场 · 18 轮）与<b>真实浏览器验收</b>，对应技能 <span class="mo">adversarial-debate</span> 与 <span class="mo">page-acceptance-test</span>。</p>
+</div></section>
+
+<!-- ============ 04 我的五次 ============ -->
+<section id="s4"><div class="wrap">
+  <span class="sec-tag">04 · 我的五次</span>
+  <h2>全程只出现五次，每次都是<span class="g2">"它不能替我决定"</span>的那种</h2>
+  <div class="gates reveal" style="margin-top:36px">
+    <div class="gt"><span class="no">1</span><h4>审 PRD</h4><p>6 册定稿，矛盾当场拍板，不许留 [TBD]</p><p class="wh">10-28</p></div>
+    <div class="gt"><span class="no">2</span><h4>裁辩论</h4><p>99 议题最后只落 4 个选项：裁选项，不读论述</p><p class="wh">10-29 ~ 10-30</p></div>
+    <div class="gt"><span class="no">3</span><h4>认定判据</h4><p>66 条清单一经确认即成门禁，此后所有批次继承</p><p class="wh">10-30 14:05</p></div>
+    <div class="gt"><span class="no">4</span><h4>亲手点页面</h4><p>跑绿后仍用手点一遍，专抓"机器验得出、人看着不对"</p><p class="wh">11-01</p></div>
+    <div class="gt"><span class="no">5</span><h4>裁决规矩</h4><p>10 条候选我裁掉一半：5 落地，5 归档（防过度立法）</p><p class="wh">11-01</p></div>
+  </div>
+  <p class="foot">能<b>判真伪</b>的事交给 Agent，要<b>担后果</b>的事留给人。做完第 ③ 步，我真的就可以下场了。</p>
+
+  <div class="card tea reveal" style="margin-top:24px"><p>这两步各自值得单独展开：<b>第 ② 步——两个 Agent 在我的文档里互咬了什么</b>（下一章）；<b>第 ③ 步——那套判据凭什么能替我判</b>（再下一章）。</p></div>
+</div></section>
+
+<!-- ============ 05 对抗辩论 · 机制 ============ -->
+<section id="s5" class="tint"><div class="wrap">
+  <span class="sec-tag">05 · 重点一 · adversarial-debate</span>
+  <h2>让两个 Agent 互咬，<span class="g2">我只在最后裁选择题</span></h2>
+  <p class="sub">设计方与审核方各有独立上下文、互相看不见；全程只通过一个 Markdown 文件说话。裁判不给意见，只判"能不能停"。</p>
+
+  <div class="roles reveal">
+    <div class="role a"><span class="rt">设计方 · designer</span>
+      <p>为自己的方案辩护。<b>只准写 <code>R0N-designer.md</code></b>，不得修改任何标的源文件</p></div>
+    <div class="role mid"><span class="rt">黑板 · index.md</span>
+      <p>唯一状态源。子代理<b>没有共享记忆</b>，所有跨轮信息只走这张台账</p></div>
+    <div class="role b"><span class="rt">审核方 · reviewer</span>
+      <p>只找漏洞，<b>每条必须带 <code>§</code> 或 <code>文件:行</code></b>；R01 硬配额：≥3 🔴、≥10 条反驳、≥1 处实证偏差</p></div>
+  </div>
+
+  <h3>台账长这样：9 列，一个议题一行</h3>
+  <div class="lrow reveal">
+    <span>ID</span><span>严重度</span><span>主张</span><span>证据</span><span>验收条件</span><span>提出轮</span><span>状态</span><span>设计方立场</span><span>审核方核对</span>
+  </div>
+  <div class="g2 reveal" style="margin-top:14px;grid-template-columns:1.1fr 1fr">
+    <div class="card tea"><span class="tg">状态只有六种</span>
+      <p><code>ACCEPTED</code> 认了 · <code>REJECTED</code> 驳回 · <code>CLOSED</code> 关闭 · <code>OPEN</code> 未决 · <code>DEFERRED</code> 延后 · <code>UNRESOLVED</code> 悬空</p>
+      <p style="margin-top:8px">严重度 <b>🔴 阻断 / 🟠 重要 / 🟡 建议</b>；降级必须由带证据的立场变更触发，<b>裁判不得主动降级</b></p></div>
+    <div class="card ind"><span class="tg">ID 前缀有含义</span>
+      <p><code>ISS-</code> 主账 · <code>X-</code> 需外部裁决 · <code>W-</code> 建议扩权（要改标的外的文档） · <code>E-</code> 协议例外 · <code>D-</code> 延后记账</p>
+      <p style="margin-top:8px">看到 <code>X-1</code> 就知道：这条吵不出结果，<b>得留给人</b></p></div>
+  </div>
+
+  <h3>让它不像"两个 AI 互相恭维"的，是四条反退化规则</h3>
+  <div class="g2 reveal">
+    <div class="card red"><span class="tg">01 熵下降律</span><p>每轮结束 <code>OPEN</code> 数<b>不得净增</b>：新增议题 ≤ 关闭议题。违反就重派该轮，先清旧账</p></div>
+    <div class="card warn"><span class="tg">02 禁止修辞认同</span><p>说"同意""有道理"但没落成<b>台账状态变更 + 修订位置</b>，整轮判校验不合格</p></div>
+    <div class="card ind"><span class="tg">03 无验收条件不开议题</span><p>写不出"怎样算解决"的主张<b>属于情绪</b>，不进台账</p></div>
+    <div class="card grn"><span class="tg">04 承诺不等于修订</span><p><code>ACCEPTED</code> 但标的文档没改到那个位置 → <b>议题退回 OPEN</b>；审核方没实读改后全文，核对一律无效</p></div>
+  </div>
+  <p class="foot">收敛不是"聊到没话说"，是四条硬判据全满足：无 OPEN 的 🔴/🟠、每个 REJECTED 都带反驳证据、每个 ACCEPTED 都被实证核对、本轮无新增 🔴/🟠。<b>四条缺一，继续辩；最多 4 轮，再不行就叫醒我。</b></p>
+</div></section>
+
+<!-- ============ 06 对抗辩论 · 实战 ============ -->
+<section id="s6" class="tint2"><div class="wrap">
+  <span class="sec-tag">05 · 重点一 · 五场实况</span>
+  <h2>5 场、18 轮、99 议题：<span class="g2">挑的都是卖点</span></h2>
+  <p class="sub">标的不是代码，是 PRD 与详细设计——错别字没人管，被咬的是"你承诺了、但兑现不了"的地方</p>
+
+  <div class="tbl-wrap reveal">
+    <table class="dbt">
+      <thead><tr><th>场次</th><th>标的</th><th>轮数</th><th>议题</th><th>终态</th></tr></thead>
+      <tbody>
+        <tr><td>① 报告生成链路</td><td>PRD-05 + 详设 05 + 契约</td><td>2 / 4</td><td>16</td><td class="ok">收敛一致（关闭 14 / 16）</td></tr>
+        <tr><td>② 资料导入与解析</td><td>PRD-03 + 详设 03</td><td>4 / 4</td><td>22</td><td class="warn">触顶未决 · 95.5%</td></tr>
+        <tr><td>③ 资料目录与抽取规则</td><td>PRD-02 + 详设 02</td><td>4 / 4</td><td>20</td><td>终审后 100%</td></tr>
+        <tr><td>④ 报告模板与章节配置</td><td>PRD-01 + 详设 01</td><td>4 / 4</td><td>22</td><td class="warn">触顶未决 · 95.5%</td></tr>
+        <tr><td>⑤ 报告实例管理</td><td>PRD-04 + 详设 04</td><td>4 / 4</td><td>19</td><td>94.7% → 终局 100%</td></tr>
+      </tbody>
+    </table>
+    <p class="tblsum">合计 <b>18 轮 / 99 议题</b>　·　<b>0 越权</b>——七次 mtime 复核，双方全程没改一个源文件</p>
+  </div>
+
+  <h3>四个真实判例<span style="font-family:var(--mono);font-size:11px;color:var(--mute);font-weight:400;margin-left:10px">每条都能回指到 index.md 的行号</span></h3>
+  <div class="g2 reveal">
+    <div class="case"><div class="hd"><span class="id">④ ISS-01</span><span class="pk">🔴 · 卖点被证伪</span></div>
+      <dl>
+        <dt>原文承诺</dt><dd>"章 / 节 / 小节<b>均可配置</b>取数规则"</dd>
+        <dt>审核方</dt><dd>总纲 C-1 规定<b>只有末级可生成</b>，章级配置写了<b>永远不会被消费</b>——界面上的开关是一句空承诺</dd>
+        <dt>设计方</dt><dd>R01 改口"父级=预填"，R02 再被补刀：<b>章级节点仍不满足 C-1</b></dd>
+        <dt>落地</dt><dd>章级不提供配置区；预览接口对章级 / 非末级返回 <b>400</b></dd>
+      </dl></div>
+    <div class="case blk"><div class="hd"><span class="id">② ISS-11 → 22</span><span class="pk">🟠 · 补丁咬补丁</span></div>
+      <dl>
+        <dt>设计方</dt><dd>整请求超限返回 <b>413</b>，并定 200MB / 50 文件</dd>
+        <dt>审核方</dt><dd>基座 §6.1 的信封只枚举 200/400/401/404/409/500，<b>413 不在其中</b></dd>
+        <dt>设计方</dt><dd>撤 413 → 再撤自定义业务码 → 又冒出新的口径冲突（ISS-08→18→21→22）</dd>
+        <dt>裁判</dt><dd>判"<b>不是辩论能收敛掉的问题，是 SQL 层需要一次人工逐条走查</b>"</dd>
+      </dl></div>
+    <div class="case"><div class="hd"><span class="id">⑤ ISS-05</span><span class="pk">🔴 · 一行 SQL</span></div>
+      <dl>
+        <dt>原文写法</dt><dd><code>SELECT MAX(code)</code> 取下一个报告编号</dd>
+        <dt>审核方</dt><dd>字符串比较：<b><code>RPT-10000 &lt; RPT-9999</code></b>，第 10001 份起<b>恒撞唯一键</b></dd>
+        <dt>落地</dt><dd>改 <code>ORDER BY LENGTH(code) DESC</code>；并写死"重试=整事务重做"——<b>SAVEPOINT 在 RR 下会重取同值</b></dd>
+      </dl></div>
+    <div class="case"><div class="hd"><span class="id">⑤ N-1</span><span class="pk">🟠 · 两份改文拼一起</span></div>
+      <dl>
+        <dt>现场</dt><dd>各轮单独看都对；<b>R02 两份改文拼在一起时锁序自相矛盾</b>——§7.6 是 document→project，§7.4 是 project→document</dd>
+        <dt>裁判</dt><dd>判定为 ABBA 死锁风险，要求合并时统一</dd>
+        <dt>落地</dt><dd>终稿锁序统一为 <code>project → report_template → document → chapter</code></dd>
+      </dl></div>
+  </div>
+
+  <h3>审核方也会被驳回，辩不动就停</h3>
+  <div class="g3 reveal">
+    <div class="card ind"><span class="tg">REJECTED 真实存在</span><p>④ ISS-18：审核方指 9 项 mock 与文档不符，核对后发现是<b>mock 落后于现文、而非文档写错</b> → 驳回并转 W-3</p></div>
+    <div class="card warn"><span class="tg">边际收益 ≈ 0 就停</span><p>① 场只跑 <b>2 / 4 轮</b>：只剩人工三选一与单句级更正，判"不续跑"，主动留下 DEFERRED</p></div>
+    <div class="card red"><span class="tg">触顶不等于失败</span><p>②③④⑤ 四场都用尽 4 轮，照实写<b>"触顶未决"</b>——不把 🔴 降级成 🟡 来假装收敛</p></div>
+  </div>
+
+  <h3>最后落在我手上的，是选择题不是论述</h3>
+  <div class="pick reveal">
+    <div class="pk-h">④ 场 · X-1 / ISS-04 · 公式参数绑定</div>
+    <div class="pk-body">
+      <div class="opt"><b>A</b>实现绑定<span>扩 W-4 / W-4b，改详设 05 与基座 §5.3，波及 4 份文档</span></div>
+      <div class="opt chosen"><b>B</b>本期置灰 <code>[P1]</code><span>FR-01-07 延期，零扩权、可立即交付</span><em>裁判建议 B</em></div>
+    </div>
+    <div class="pk-f">我的裁决原文：<b>「ISS-04 选B，之后再开发公式；遗留风险，都接受」</b></div>
+  </div>
+  <p class="foot">它不是来说服我的，是把决定<b>压缩成我能答的形状</b>：A 还是 B、代价各是什么、答错了谁承担。</p>
+</div></section>
+
+<!-- ============ 06 页面自动化验收 ============ -->
+<section id="s7" class="tint"><div class="wrap">
+  <span class="sec-tag">06 · 重点二 · page-acceptance-test</span>
+  <h2>第二个重点：<span class="g2">page-acceptance-test</span></h2>
+  <p class="sub">前面所有环节回答"做出来了吗"，只有这一棒回答"它真的能用吗，你敢不敢拿这个结论去交付"</p>
+
+  <h3>先划边界</h3>
+  <div class="g3 reveal">
+    <div class="card grn"><span class="tg">管什么</span><ul class="pl">
+      <li>界面可见的<b>文案 · 状态 · 布局 · 跳转</b></li><li>预期结果禁用"正常""成功"</li><li>文案类判据<b>逐字</b>核对</li></ul></div>
+    <div class="card ind"><span class="tg">不管什么</span><ul class="pl">
+      <li>纯接口 / 单测 → <code>test-runner</code></li><li>跨服务端到端 → <code>e2e-test</code></li><li>原文：<b>接口 200 不作为验收目标</b></li></ul></div>
+    <div class="card warn"><span class="tg">不装什么</span><ul class="pl">
+      <li>不为验收强行引入测试框架</li><li>凭据不进清单、报告、证据、日志</li><li>做不到的<b>写进清单交回给人</b></li></ul></div>
+  </div>
+
+  <h3>一个技能，两种模式：A 生成判据，B 按判据跑到通过</h3>
+  <div class="lanes reveal">
+    <div class="lane"><div class="lh"><span class="badge">模式 A</span>验收设计 <em>10-30 14:05 · 产物：验收清单.md</em></div>
+      <div class="nodes">
+        <div class="nd"><b>A1</b>只提取可感知事实</div><span class="ar">›</span>
+        <div class="nd"><b>A2</b>写验收目标 AG</div><span class="ar">›</span>
+        <div class="nd"><b>A3</b>用例九字段</div><span class="ar">›</span>
+        <div class="nd"><b>A4</b>专用账号与数据</div><span class="ar">›</span>
+        <div class="nd"><b>A5</b>固定骨架成清单</div><span class="ar">›</span>
+        <div class="nd me"><b>A6</b>请我确认</div></div></div>
+    <div class="lane b"><div class="lh"><span class="badge">模式 B</span>验收执行 <em>10-31 16:25 → 11-01 03:20 · 产物：报告 + 证据</em></div>
+      <div class="nodes">
+        <div class="nd"><b>B1</b>先 P0 再 P1</div><span class="ar">›</span>
+        <div class="nd"><b>B2</b>前置 5 项</div><span class="ar">›</span>
+        <div class="nd"><b>B3</b>逐条取证</div><span class="ar">›</span>
+        <div class="nd"><b>B4</b>排 14 条假绿</div><span class="ar">›</span>
+        <div class="nd"><b>B5</b>修复 + 回归</div><span class="ar">›</span>
+        <div class="nd"><b>B6</b>上限 3 次/5 轮</div><span class="ar">›</span>
+        <div class="nd"><b>B7</b>写验收报告</div></div></div>
+  </div>
+  <p class="foot">两模式<b>共用同一份清单文件</b>（A 生成、B 回写状态），所以不存在"两份标准"。清单一经确认，就是开发完成的验收门禁。</p>
+
+  <h3>66 条用例的分布，不是拍脑袋凑出来的</h3>
+  <div class="g2 reveal" style="grid-template-columns:1fr 1.15fr">
+    <div class="chart"><div class="ct">按优先级 · 共 66 条</div>
+      <div class="donut">
+        <svg viewBox="0 0 170 170">
+          <circle cx="85" cy="85" r="66" fill="none" stroke="rgba(45,212,191,.09)" stroke-width="26"/>
+          <circle class="ring" style="--len:197.6" cx="85" cy="85" r="66" fill="none" stroke="#fb7185" stroke-width="26" stroke-dashoffset="0" transform="rotate(-90 85 85)"/>
+          <circle class="ring" style="--len:191.2" cx="85" cy="85" r="66" fill="none" stroke="#2dd4bf" stroke-width="26" stroke-dashoffset="-197.6" transform="rotate(-90 85 85)"/>
+          <circle class="ring" style="--len:31.9" cx="85" cy="85" r="66" fill="none" stroke="#5b6b85" stroke-width="26" stroke-dashoffset="-388.8" transform="rotate(-90 85 85)"/>
+          <text x="85" y="80" text-anchor="middle" fill="#e6edf6" font-family="Sora" font-size="28" font-weight="800">66</text>
+          <text x="85" y="100" text-anchor="middle" fill="#5b6b85" font-family="JetBrains Mono" font-size="9">CASES</text>
+        </svg>
+        <div class="dl">
+          <div><i style="background:#fb7185"></i>P0 核心验收 <b>31</b></div>
+          <div><i style="background:#2dd4bf"></i>P1 异常 / 边界 <b>30</b></div>
+          <div><i style="background:#5b6b85"></i>P2 观感 / 顺延 <b>5</b></div>
+          <div style="color:var(--mute);margin-top:8px">优先级不靠主观排序，<br>而是<b style="color:var(--text)">绑定验证意图</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="chart"><div class="ct">按 PRD 模块 · 用例数正比于交互面，不是代码行数</div>
+      <div class="hbars">
+        <div class="row max"><span class="lb">PRD-01 模板章节</span><span class="trk"><div class="hbar" style="--w:100%"></div></span><span class="n">20</span></div>
+        <div class="row"><span class="lb">PRD-05 生成工作台</span><span class="trk"><div class="hbar" style="--w:65%"></div></span><span class="n">13</span></div>
+        <div class="row"><span class="lb">PRD-04 列表实例</span><span class="trk"><div class="hbar" style="--w:55%"></div></span><span class="n">11</span></div>
+        <div class="row"><span class="lb">PRD-03 导入解析</span><span class="trk"><div class="hbar" style="--w:50%"></div></span><span class="n">10</span></div>
+        <div class="row"><span class="lb">PRD-02 目录规则</span><span class="trk"><div class="hbar" style="--w:40%"></div></span><span class="n">8</span></div>
+        <div class="row"><span class="lb">PRD-00 跨页一致</span><span class="trk"><div class="hbar" style="--w:20%"></div></span><span class="n">4</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g2 reveal" style="grid-template-columns:1.3fr 1fr;margin-top:16px">
+    <div class="chart"><div class="ct">12 条用户验收目标 · 琥珀段＝P0（DoD：每条目标至少一个 P0）</div>
+      <div class="stack">
+        <div class="row"><span class="lb">AG-01 模板增删保护</span><span class="trk"><i class="hbar p0" style="--w:44%"></i><i class="hbar pn" style="--w:33%"></i></span><span class="n">7</span></div>
+        <div class="row"><span class="lb">AG-02 章节三层上限</span><span class="trk"><i class="hbar p0" style="--w:22%"></i><i class="hbar pn" style="--w:44%"></i></span><span class="n">6</span></div>
+        <div class="row"><span class="lb">AG-03 配置自动生效</span><span class="trk"><i class="hbar p0" style="--w:33%"></i><i class="hbar pn" style="--w:33%"></i></span><span class="n">6</span></div>
+        <div class="row"><span class="lb">AG-04 目录规则维护</span><span class="trk"><i class="hbar p0" style="--w:44%"></i><i class="hbar pn" style="--w:33%"></i></span><span class="n">7</span></div>
+        <div class="row"><span class="lb">AG-05 上传校验判重</span><span class="trk"><i class="hbar p0" style="--w:44%"></i><i class="hbar pn" style="--w:22%"></i></span><span class="n">6</span></div>
+        <div class="row"><span class="lb">AG-06 归集文档详情</span><span class="trk"><i class="hbar p0" style="--w:11%"></i><i class="hbar pn" style="--w:33%"></i></span><span class="n">4</span></div>
+        <div class="row"><span class="lb">AG-07 实例新建编辑</span><span class="trk"><i class="hbar p0" style="--w:22%"></i><i class="hbar pn" style="--w:22%"></i></span><span class="n">4</span></div>
+        <div class="row"><span class="lb">AG-08 列表筛选统计</span><span class="trk"><i class="hbar p0" style="--w:11%"></i><i class="hbar pn" style="--w:44%"></i></span><span class="n">5</span></div>
+        <div class="row"><span class="lb">AG-09 生成前置进度</span><span class="trk"><i class="hbar p0" style="--w:44%"></i><i class="hbar pn" style="--w:55%"></i></span><span class="n">9</span></div>
+        <div class="row"><span class="lb">AG-10 工作台导出</span><span class="trk"><i class="hbar p0" style="--w:33%"></i><i class="hbar pn" style="--w:11%"></i></span><span class="n">4</span></div>
+        <div class="row"><span class="lb">AG-11 异常空态诚实</span><span class="trk"><i class="hbar p0" style="--w:11%"></i><i class="hbar pn" style="--w:33%"></i></span><span class="n">4</span></div>
+        <div class="row"><span class="lb">AG-12 快照统计口径</span><span class="trk"><i class="hbar p0" style="--w:22%"></i><i class="hbar pn" style="--w:22%"></i></span><span class="n">4</span></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card tea"><span class="tg">判据粒度</span><p>一条用例只验证<b>一个</b>可判定结果：步骤可以合并，<b>判据不可以合并</b></p></div>
+      <div class="card warn"><span class="tg">易假绿必有用例</span><p>技能点名五类：登录态、菜单权限、空态、失败提示、重复提交——<b>全部有对应用例</b></p></div>
+      <div class="card ind"><span class="tg">取证方式</span><p>截图 <b>60</b> · 录屏/网络摘要 <b>4</b> · 双页签对照 <b>2</b>；文案类判据<b>码点级</b>逐字核对</p></div>
+      <div class="card red"><span class="tg">非范围也要写</span><p>i18n、细粒度权限、PDF 导出、达梦实库——<b>逐条写明不验收的理由</b></p></div>
+    </div>
+  </div>
+
+  <h3>一条用例长什么样：正例 与 诚实的阻塞例</h3>
+  <div class="g2 reveal">
+    <div class="case"><div class="hd"><span class="id">AT-RPT-007</span><span class="pk">P0 · 关联 AG-01 删除保护</span></div>
+      <dl><dt>前置</dt><dd>模板 A 已被 1 份报告引用；另备未引用模板对照</dd>
+        <dt>步骤</dt><dd>对 A 点删除 → 悬浮看提示 → 转删对照模板</dd>
+        <dt>预期</dt><dd>按钮置灰且逐字显示<span class="q">「已有 1 份报告引用，无法删除」</span>；对照模板删除成功、目录级联消失</dd>
+        <dt>证据</dt><dd>置灰态 + 悬浮文案 + 级联后目录</dd>
+        <dt>判读</dt><dd><b>不看接口返回码</b>，只看用户删不删得成、有没有被告知原因</dd></dl></div>
+    <div class="case blk"><div class="hd"><span class="id">AT-RPT-037</span><span class="pk">P1 · 关联 AG-05 进度可感知</span></div>
+      <dl><dt>子判据</dt><dd>排队态须显示<span class="q">「排队中，前面还有 N 个任务」</span></dd>
+        <dt>现场</dt><dd>本机无积压，该状态构造不出来</dd>
+        <dt>处置</dt><dd><b>标 阻塞</b>（不是"通过"，也不是"失败"）；文案改走源码静态复核留痕</dd>
+        <dt>其余</dt><dd>本条其余判据点全部通过，逐点记录</dd>
+        <dt>纪律</dt><dd>禁止写成"环境问题"糊过去；无法复现的失败<b>不记为通过</b></dd></dl></div>
+  </div>
+
+  <h3>判绿之前：先排 14 条假绿，再归因成三类</h3>
+  <div class="mx reveal">
+    <div><b>01</b>登录态失效</div><div><b>02</b>动态路由 404</div><div><b>03</b>代理缺失 403</div><div><b>04</b>防重放 400</div>
+    <div><b>05</b>遮罩吃点击</div><div><b>06</b>offsetParent</div><div><b>07</b>懒加载空表</div><div><b>08</b>直连 vs 网关</div>
+    <div><b>09</b>SSE 未结束</div><div><b>10</b>RBAC 换角色</div><div><b>11</b>profile 残留</div><div><b>12</b>动画未定</div>
+    <div><b>13</b>依赖没起</div><div><b>14</b>热更新端口</div>
+  </div>
+  <p class="sub">任一现象未排除 → <span style="color:var(--red)">不许下结论</span></p>
+  <div class="splits">
+    <div class="card red"><span class="tg">产品缺陷 → 改代码</span><p>复现 → 定位根因 → <b>只改必要代码</b>，不顺手重构；回归＝失败用例 + 同功能 P0/P1 + 受影响页面。本轮 <b>16 项全闭环</b></p></div>
+    <div class="card warn"><span class="tg">判据坑 → 改用例留痕</span><p>属于"测法写歪了"：调整选择器、等待策略、入口表述。本轮 §8 <b>17 条变更全留痕</b>，都不改"测什么"</p></div>
+    <div class="card ind"><span class="tg">环境 / 数据 → 停下上报</span><p>依赖不可用、根因跨服务、需设计变更、要动验收目标——<b>立即停止并标阻塞</b>，给出根因与下一步</p></div>
+  </div>
+
+  <h3>人机分权：什么叫"轻微调整"，什么必须叫我</h3>
+  <div class="g2 reveal">
+    <div class="card grn"><span class="tg">允许自行调整</span><ul class="pl">
+      <li>选择器、等待策略、滚动展开方式</li><li>合并 / 拆分步骤，预期结果不变</li>
+      <li>修正入口路径、按钮文案的表述</li><li>换测试数据，权限边界不变</li><li>补充证据采集方式</li></ul></div>
+    <div class="card red"><span class="tg">禁止 · 必须停下</span><ul class="pl">
+      <li>删除或降级 P0 / P1 用例</li><li>修改预期结果、验收目标或判定标准</li>
+      <li>去掉角色、权限、数据边界、异常分支</li><li>用"暂时跳过"掩盖失败</li>
+      <li>把"产品与 PRD 不一致"当成改用例的理由</li></ul></div>
+  </div>
+  <p class="foot">技能只给了判定口径：<b>改"怎么测"可以微调；改"测什么 / 算不算通过"必须经我确认</b>。这就是为什么我敢让它独自跑一整晚。</p>
+
+  <h3>为了让浏览器进得去，专门改了执行环境</h3>
+  <div class="g4 reveal">
+    <div class="tile"><div class="v" style="font-size:13px;font-family:var(--mono)">report-console</div><div class="k">免登录入口</div></div>
+    <div class="tile"><div class="v" style="font-size:13px;font-family:var(--mono)">AUTH_MODE=off</div><div class="k">鉴权</div></div>
+    <div class="tile"><div class="v" style="font-size:13px;font-family:var(--mono)">1280×720</div><div class="k">固定视口</div></div>
+    <div class="tile"><div class="v" style="font-size:13px;font-family:var(--mono)">串行派发</div><div class="k">浏览器子代理</div></div>
+  </div>
+  <p class="foot">执行基座用固定种子数据 <b>T-ACC-F</b>（4 章 / 15 节点 / 8 末级、2 资料模板 / 6 规则、1 份已整篇生成的报告），保证<b>"同一用例两次跑的是同一个世界"</b>。串行是踩坑后立的规则 <span class="mo">R-05</span>。</p>
+
+  <h3>自动化的边界，交回给人</h3>
+  <div class="card tea reveal"><p>模式 B 跑完后生成<b>《人工验收清单》</b>承接机器做不到的部分：完整用户旅程的手感、8 个页面逐页观感与措辞、"403 可能属设计"这类防误报判断、5 条 P2 顺延项、批次 G 收尾时机。</p>
+  <p style="margin-top:10px">一句话介绍它：不是"能自动点浏览器"，而是把验收<b>变成一本能对账的账</b>——每条判据有出处，每次判定有证据，每次改动有留痕，每次停下有理由。<b>正因为它是账，我才敢不在场。</b></p></div>
+</div></section>
+
+<!-- ============ 07 数字账本 ============ -->
+<section id="s8" class="tint2"><div class="wrap">
+  <span class="sec-tag">07 · 数字账本</span>
+  <h2>把整趟路摊开，就是<span class="g2">一张可对账的表</span></h2>
+  <div class="g2 reveal" style="grid-template-columns:1.4fr 1fr;align-items:stretch;margin-top:24px">
+    <div class="chart line"><div class="ct">回归用例数随批次增长（pytest · 每批退出条件都写"全绿"，只增不减）</div>
+      <svg viewBox="0 0 620 260">
+        <g stroke="rgba(45,212,191,.13)" stroke-width="1">
+          <line x1="40" y1="30" x2="600" y2="30"/><line x1="40" y1="82" x2="600" y2="82"/>
+          <line x1="40" y1="134" x2="600" y2="134"/><line x1="40" y1="186" x2="600" y2="186"/><line x1="40" y1="238" x2="600" y2="238"/></g>
+        <text x="32" y="34" text-anchor="end" fill="#5b6b85" font-family="JetBrains Mono" font-size="9">200</text>
+        <text x="32" y="138" text-anchor="end" fill="#5b6b85" font-family="JetBrains Mono" font-size="9">100</text>
+        <text x="32" y="242" text-anchor="end" fill="#5b6b85" font-family="JetBrains Mono" font-size="9">0</text>
+        <path class="are" d="M60,171.8 L160,165.5 L260,149.7 L360,145.5 L460,145.5 L560,35.3 L560,238 L60,238 Z" fill="rgba(45,212,191,.14)"/>
+        <polyline class="spark" points="60,171.8 160,165.5 260,149.7 360,145.5 460,145.5 560,35.3" fill="none" stroke="#2dd4bf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="#080d18" stroke="#2dd4bf" stroke-width="3">
+          <circle cx="60" cy="171.8" r="5"/><circle cx="160" cy="165.5" r="5"/><circle cx="260" cy="149.7" r="5"/>
+          <circle cx="360" cy="145.5" r="5"/><circle cx="460" cy="145.5" r="5"/></g>
+        <circle class="pop" cx="560" cy="35.3" r="8" fill="#fbbf24" stroke="#080d18" stroke-width="3"/>
+        <g fill="#93a4bd" font-family="JetBrains Mono" font-size="10" text-anchor="middle">
+          <text x="62" y="255">B 骨架</text><text x="162" y="255">C 配置</text><text x="262" y="255">D 使用</text>
+          <text x="362" y="255">E 换源</text><text x="462" y="255">F 验收</text><text x="558" y="255">H.1 真生成</text></g>
+        <g fill="#e6edf6" font-family="JetBrains Mono" font-size="11" text-anchor="middle">
+          <text x="62" y="163">65</text><text x="162" y="157">71</text><text x="262" y="141">86</text>
+          <text x="362" y="137">90</text><text x="462" y="137">90</text><text x="558" y="20" fill="#fbbf24" font-weight="700">195</text></g>
+      </svg>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="g2" style="gap:10px">
+        <div class="tile"><div class="v cnt" style="color:var(--green)" data-to="60">0</div><div class="k">通过（P0 31/31）</div></div>
+        <div class="tile"><div class="v cnt" data-to="16">0</div><div class="k">缺陷当场闭环</div></div>
+        <div class="tile"><div class="v" style="color:var(--red)">0</div><div class="k">失败</div></div>
+        <div class="tile"><div class="v" style="color:var(--amber)">1</div><div class="k">阻塞 + 3 子点</div></div>
+      </div>
+      <div class="card tea"><span class="tg">整体完成度 · 按批次退出条件</span>
+        <div class="pbar"><div class="lab"><span>设计与自动化开发验收</span><span>8 批达成</span></div><div class="tr"><div class="hbar" style="--w:80%"></div></div></div>
+        <div class="pbar"><div class="lab"><span>收尾与服务器接棒</span><span style="color:var(--amber)">2 批半收口</span></div><div class="tr"><div class="hbar warm" style="--w:20%"></div></div></div>
+        <p style="margin-top:12px">合计口径约 <b>80%+</b>：功能主体已全绿，剩余集中在<b>环境依赖与人工手感</b></p></div>
+    </div>
+  </div>
+  <div class="g2 reveal" style="margin-top:16px">
+    <div class="card grn"><span class="tg">已经真跑通</span><ul class="pl">
+      <li>7 个页面零 mock，直连 <code>biz-report</code>；19 个 <code>.vue</code></li>
+      <li>主链路：建报告 → 上传 → 解析 → 引用配置 → 单节生成 → 工作台 → 导出</li>
+      <li>真模型生成：pin <code>qwen3.8-flash</code>，角标 <code>^[n]</code> 与来源序号对齐</li>
+      <li>PRD 六册状态全部回写<b>「已实现」</b></li></ul></div>
+    <div class="card red"><span class="tg">还没有关账</span><ul class="pl">
+      <li>服务器侧 P8 全程阻塞：dsh 不在 PATH、MCP <code>:8899</code> 未监听、profile 目录不存在</li>
+      <li><code>H.2 / H.3b / H.4 / H.5</code> 等 dsh 与 MCP 就位</li>
+      <li><code>t_rpt_extract</code> 全库 0 行——Excel 表格文本命不中正则适配器</li>
+      <li>批次 G 的人工抽验还在我这儿</li></ul></div>
+  </div>
+</div></section>
+
+<!-- ============ 08 翻车速记 ============ -->
+<section id="s9" class="tint3"><div class="wrap">
+  <span class="sec-tag">08 · 翻车速记</span>
+  <h2>它翻过的车，都变成我<span class="g2">下次不用盯</span>的理由</h2>
+  <div class="lg reveal">
+    <div class="r"><div class="num">×4</div><div><h4>子代理回报"已完成"，磁盘上零改动</h4><p>E 批次 · <b>R-03</b> 已落地 → 交付以磁盘与实测为准，不信回报（看磁盘状态、逐条对台账、独立浏览器实测）</p></div></div>
+    <div class="r"><div class="num">×2</div><div><h4>只验"不再报错"，两轮根因误判</h4><p>D-F02 / D-F13 · <b>R-02</b> 已落地 → 修复验证必须观察到预期变化本身（阳性回归）</p></div></div>
+    <div class="r"><div class="num">×4</div><div><h4>长会话交错读不可见，任务统计算错</h4><p>DB-as-Queue 下旧快照读不到别的事务写入 · <b>R-01</b> 已落地 → 轮询与收口统计每轮新会话读取</p></div></div>
+    <div class="r"><div class="num">11</div><div><h4>清单在 mock 期写文案，与契约差 11 处</h4><p>F-05/06/09/15 · <b>R-04</b> 已落地 → 预期文案逐字取自契约，mock 期不落具体串</p></div></div>
+    <div class="r"><div class="num">串行</div><div><h4>两个浏览器子代理互抢页面、误读对方截图</h4><p>F-14 / F.10 · <b>R-05</b> 已落地 → 验收子代理一律串行派发，此后零复发</p></div></div>
+  </div>
+  <p class="foot">共同点：全都是<b class="amb">"过程看起来没问题、结果其实不对"</b>。所以我不问"有没有写报告"，只问<b>"下次还会不会踩同一个坑"</b>——判据能不能被执行、结果能不能被反驳。</p>
+</div></section>
+
+<!-- ============ 09 认知突破 ============ -->
+<section id="s10"><div class="wrap">
+  <span class="sec-tag">09 · 认知突破</span>
+  <h2>真正学到的，不是<span class="g2">"怎么用 AI 写代码"</span></h2>
+  <div class="g3 reveal" style="margin-top:26px">
+    <div class="card tea"><span class="tg">据</span><h4>把"做完了"翻译成"可反驳"</h4>
+      <p>如果它是假的，我能在哪儿看出来？答不上来，就等于没验收。</p><p style="color:var(--teal);margin-top:8px"><b>可证伪 = 可托付</b></p></div>
+    <div class="card warn"><span class="tg">界</span><h4>看不懂细节没关系，看得懂闸门就行</h4>
+      <p>把"我看不看得懂"换成"还剩几道选择题"：99 条议题，最后落到我手上的只有 4 个选项。</p><p style="color:var(--amber);margin-top:8px"><b>我裁选择题，不读论述</b></p></div>
+    <div class="card red"><span class="tg">止</span><h4>知道在哪里停下，比多跑两轮值钱</h4>
+      <p>边际收益≈0 主动不续跑；辩不动时明写需要人工逐条走查；环境不具备时标阻塞而不是造个通过。</p><p style="color:var(--red);margin-top:8px"><b>阻塞也是合格交付</b></p></div>
+  </div>
+  <div class="motto reveal">我这次没有指挥它做具体的事，我指挥的是<span class="g2">标准</span>。<br>标准即杠杆。</div>
+  <p class="foot">至于没关账的那 20%（服务器、dsh、MCP、人工抽验），我一点不觉得它失败——<b>它把做不到的部分写成阻塞、写明原因、留好回指</b>。下一个接手的人或 Agent，读那份 <span class="mo">PLAN-H</span> 就能自己站起来接着跑。</p>
+  <div class="src reveal">
+    <b>可回指的现场（本仓库路径）</b><br>
+    · 技能定义：<a href="file:///d:/code/SmartEnergy/geo-thermo/.trae/skills/adversarial-debate/SKILL.md">adversarial-debate/SKILL.md</a>（两角色 · 黑板 index.md · 收敛四条 + 反退化八条）<br>
+    · 技能定义：<a href="file:///d:/code/SmartEnergy/geo-thermo/.trae/skills/page-acceptance-test/SKILL.md">page-acceptance-test/SKILL.md</a>（模式 A/B · 假绿 14 条 · DoD）<br>
+    · 对抗评审台账：<a href="file:///d:/code/SmartEnergy/geo-thermo/doc/对抗评审文档">doc/对抗评审文档</a>（5 场 · 99 议题 · 每场 index.md 即黑板）<br>
+    · 验收三件套：<a href="file:///d:/code/SmartEnergy/geo-thermo/doc/验收测试/报告管理/验收清单.md">验收清单（66 条）</a> · <a href="file:///d:/code/SmartEnergy/geo-thermo/doc/验收测试/报告管理/验收报告.md">验收报告</a> · <a href="file:///d:/code/SmartEnergy/geo-thermo/doc/验收测试/报告管理/人工验收清单.md">人工验收清单</a><br>
+    · 完整版长文：<a href="file:///d:/code/SmartEnergy/geo-thermo/doc/需求设计文档/07-全agent开发实战.html">07-全agent开发实战.html</a> · 键盘演示版：<a href="file:///d:/code/SmartEnergy/geo-thermo/doc/需求设计文档/07-全agent开发实战-演示版/07-全agent开发实战-演示版.html">07-全agent开发实战-演示版</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="fm">全 Agent 开发实战 · 精简版 · <b>MVP → Demo → PRD → 详设 → 对抗评审 → 验收清单 → 计划 → 开发 → 浏览器验收 → 复盘</b></div>
+  <div class="fm">5 次人工介入 · 99 议题 · 66 用例 · 14 假绿判据 · 195 回归 · <b>标准即杠杆</b></div>
+</div></footer>
+
+<div class="pager"><button id="pu" title="上一节（Alt+↑）">▲</button><button id="pd" title="下一节（Alt+↓）">▼</button></div>
+
+<script>
+/* 1) 滚动入场（沿用原版 IntersectionObserver 机制） */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* 2) 数字滚动计数 */
+function cnt(el){
+  if(el.dataset.done)return;el.dataset.done='1';
+  const to=parseFloat(el.dataset.to||el.textContent),t0=performance.now();
+  (function tick(n){const p=Math.min(1,(n-t0)/1100);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(tick)})(t0);
+}
+const io2=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){cnt(e.target);io2.unobserve(e.target)}}),{threshold:.6});
+document.querySelectorAll('.cnt').forEach(el=>io2.observe(el));
+
+/* 3) 滚动进度条 + 导航高亮 + 上下翻页 */
+const secs=[...document.querySelectorAll('section')],links=[...document.querySelectorAll('.nav-links a')],prog=document.getElementById('prog');
+let cur=0;
+addEventListener('scroll',()=>{
+  const h=document.documentElement,mx=h.scrollHeight-h.clientHeight;
+  prog.style.width=(mx?h.scrollTop/mx*100:0)+'%';
+  const mid=scrollY+innerHeight*.42;
+  cur=0;secs.forEach((s,i)=>{if(s.offsetTop<=mid)cur=i});
+  /* 链接数可能少于章节数（如"对抗辩论"横跨两节）：无对应链接时沿用最近的前一节 */
+  let target=secs[cur].id;
+  if(!links.some(a=>a.getAttribute('href')==='#'+target)){
+    for(let i=cur;i>=0;i--){if(links.some(a=>a.getAttribute('href')==='#'+secs[i].id)){target=secs[i].id;break}}
+  }
+  links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+target));
+},{passive:true});
+function jump(d){cur=Math.min(secs.length-1,Math.max(0,cur+d));secs[cur].scrollIntoView({behavior:'smooth',block:'start'})}
+document.getElementById('pu').onclick=()=>jump(-1);
+document.getElementById('pd').onclick=()=>jump(1);
+addEventListener('keydown',e=>{
+  if(e.altKey&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();jump(e.key==='ArrowDown'?1:-1)}
+});
+</script>
+</body>
+</html>

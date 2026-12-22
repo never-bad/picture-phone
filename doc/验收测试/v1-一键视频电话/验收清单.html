@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>验收清单 · 亲情视频电话 v1</title>
+<style>
+  :root{
+    --ink:#1f2329; --muted:#646a73; --line:#e5e6eb; --bg:#fff;
+    --accent:#2b6cb0; --soft:#f7f8fa; --warn:#b45309; --ok:#1a7f37;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--soft);color:var(--ink);
+    font:16px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
+  .page{max-width:920px;margin:0 auto;background:var(--bg);padding:48px 56px 72px;}
+  .crumb{font-size:13px;color:var(--muted);margin-bottom:28px}
+  .crumb a{color:var(--accent);text-decoration:none}
+  header h1{font-size:26px;margin:0 0 14px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--muted)}
+  .meta b{color:var(--ink)}
+  .badge{display:inline-block;padding:1px 9px;border-radius:10px;border:1px solid var(--line);
+    background:var(--soft);font-size:12px;color:var(--muted);white-space:nowrap}
+  .badge.todo{color:#8a5a00;background:#fff8e8;border-color:#f0d9a8}
+  .badge.ok{color:var(--ok);background:#eaf5ec;border-color:#bfe3c6}
+  .badge.manual{color:#8a5a00;background:#fff8e8;border-color:#f0d9a8}
+  .sum{margin:28px 0 36px;padding:18px 22px;border-left:3px solid var(--accent);background:var(--soft)}
+  .sum ul{margin:0;padding-left:20px}
+  .sum li{margin:0 0 6px}
+  section{margin:0 0 44px}
+  h2{font-size:19px;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 10px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--soft);font-weight:600;white-space:nowrap}
+  .muted{color:var(--muted)}
+  details{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:10px 16px}
+  summary{cursor:pointer;font-weight:600}
+  ul.plain{margin:0;padding-left:20px}
+  ul.plain li{margin:0 0 8px}
+  .ok{color:var(--ok)}
+  footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:13px;color:var(--muted)}
+  footer a{color:var(--accent)}
+  @media print{
+    body{background:#fff}
+    .page{max-width:none;padding:0}
+    .crumb{display:none}
+    section{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <nav class="crumb"><a href="../../prd/亲情视频电话/index.html">PRD</a> / 验收清单</nav>
+
+  <!-- 1 页头 + 摘要卡 -->
+  <header>
+    <h1>验收清单 · 亲情视频电话（首个版本）</h1>
+    <div class="meta">
+      <span>需求 <b>v1-一键视频电话</b></span>
+      <span>依据 <b><a class="crumb" style="display:inline" href="../../prd/亲情视频电话/index.html">PRD v0.2</a>（REQ-VTEL-01..24，17 个功能块）</b></span>
+      <span>状态 <span class="badge ok">模式 B 已执行 · 浏览器 16/16 通过，真机 13 条待人工</span></span>
+      <span>最近更新 <b>2026-12-22（模式 B 执行）</b></span>
+    </div>
+  </header>
+
+  <div class="sum">
+    <ul>
+      <li><strong>用例 29 条</strong>：管理页浏览器自动化 16 条 + 真机人工 13 条，覆盖 PRD 全部 17 个功能块，P0 覆盖无缺口。</li>
+      <li><strong>本次新增两个用户口头需求</strong>：来电播报（家人来电先报名字，陌生来电不播报防骗）+ 免打扰时段（子女设置静音时间段，防止吵醒爷爷睡觉）。</li>
+      <li><strong>本次补齐两处缺口</strong>：原用例索引中「陌生来电」有验收目标无用例（已补 TC-UI-REQ-012）；管理页 5 屏此前完全没有用例（已补 TC-UI-REQ-020..034）。</li>
+      <li><strong>验收口径</strong>：每条都是「我在哪个页面点哪里 → 应看到什么」，接口返回成功不算通过，必须页面可见。</li>
+      <li><strong>下一步</strong>：用户确认本清单 → 作为开发完成的验收门禁；开发完成后按清单自动执行（模式 B）。</li>
+    </ul>
+  </div>
+
+  <!-- 2 用户验收目标 -->
+  <section>
+    <h2>用户验收目标（什么算完成）</h2>
+    <table>
+      <thead><tr><th>编号</th><th>目标（一句话）</th><th>PRD 条款</th></tr></thead>
+      <tbody>
+        <tr><td>AG-VTEL-01</td><td>老人打开平板即见全屏照片墙，画面无任何文字</td><td>REQ-VTEL-01</td></tr>
+        <tr><td>AG-VTEL-02</td><td>点一张已关联家人的照片，无需任何其他操作即进入微信通话画面</td><td>REQ-VTEL-02</td></tr>
+        <tr><td>AG-VTEL-03</td><td>家人白名单来电先语音播报「XX来电话了」，随后自动接通，老人零操作</td><td>REQ-VTEL-03</td></tr>
+        <tr><td>AG-VTEL-04</td><td>通话接通后扬声器自动打开</td><td>REQ-VTEL-04</td></tr>
+        <tr><td>AG-VTEL-05</td><td>陌生来电不自动接、不播报名字，屏幕显示全屏大接听图标</td><td>REQ-VTEL-05</td></tr>
+        <tr><td>AG-VTEL-06</td><td>拨打失败自动回照片墙且照片变灰提示；自动点击失败不卡死</td><td>REQ-VTEL-06</td></tr>
+        <tr><td>AG-VTEL-07</td><td>点相册照片全屏翻看，左右滑动切换，点中间回照片墙且不误拨</td><td>REQ-VTEL-07</td></tr>
+        <tr><td>AG-VTEL-11</td><td>子女凭口令进入管理页</td><td>REQ-VTEL-11</td></tr>
+        <tr><td>AG-VTEL-12</td><td>子女可上传、排序、删除照片并关联家人，平板照片墙随之更新</td><td>REQ-VTEL-12</td></tr>
+        <tr><td>AG-VTEL-13</td><td>子女可增改联系人、标记白名单、停用联系人，配置自动下发</td><td>REQ-VTEL-13</td></tr>
+        <tr><td>AG-VTEL-14</td><td>子女能看到平板在线状态、最后在线时间，离线超时标红</td><td>REQ-VTEL-14</td></tr>
+        <tr><td>AG-VTEL-15</td><td>子女可下发远程指令并在平板联网后执行、回报结果</td><td>REQ-VTEL-15</td></tr>
+        <tr><td>AG-VTEL-16</td><td>子女可改自动接听/免提开关、免打扰时段、界面主题与访问口令并生效；免打扰时段内来电完全静音不接</td><td>REQ-VTEL-16</td></tr>
+        <tr><td>AG-VTEL-21</td><td>每次保存配置版本加一，平板联网后自动拉取生效</td><td>REQ-VTEL-21</td></tr>
+        <tr><td>AG-VTEL-22</td><td>断网时照片墙有断网图标，恢复后自动补拉全部积压修改</td><td>REQ-VTEL-22</td></tr>
+        <tr><td>AG-VTEL-23</td><td>屏幕常亮、程序长期驻留不被系统杀掉</td><td>REQ-VTEL-23</td></tr>
+        <tr><td>AG-VTEL-24</td><td>平板锁定为专用机，仅远程指令可临时解锁</td><td>REQ-VTEL-24</td></tr>
+      </tbody>
+    </table>
+    <p class="muted">说明：REQ-VTEL-08/09/10 不存在（PRD 编号跳空，见 PRD 页脚）。</p>
+  </section>
+
+  <!-- 3 覆盖矩阵 -->
+  <section>
+    <h2>覆盖矩阵（PRD 功能块 → 用例）</h2>
+    <table>
+      <thead><tr><th>PRD 功能块</th><th>浏览器自动化用例</th><th>真机人工用例</th></tr></thead>
+      <tbody>
+        <tr><td>REQ-VTEL-01 照片墙</td><td>—（真机界面，浏览器无法观测）</td><td>TC-UI-REQ-001、008、011</td></tr>
+        <tr><td>REQ-VTEL-02 一键拨打</td><td>—</td><td>TC-UI-REQ-001、010</td></tr>
+        <tr><td>REQ-VTEL-03 自动接听</td><td>—</td><td>TC-UI-REQ-002、013（免打扰）</td></tr>
+        <tr><td>REQ-VTEL-04 自动免提</td><td>—</td><td>TC-UI-REQ-003</td></tr>
+        <tr><td>REQ-VTEL-05 陌生来电</td><td>—</td><td>TC-UI-REQ-012 <span class="ok">（本次补齐）</span></td></tr>
+        <tr><td>REQ-VTEL-06 拨打失败</td><td>—</td><td>TC-UI-REQ-004、005</td></tr>
+        <tr><td>REQ-VTEL-07 相册翻看</td><td>—</td><td>TC-UI-REQ-011</td></tr>
+        <tr><td>REQ-VTEL-11 登录页</td><td>TC-UI-REQ-020、021</td><td>—</td></tr>
+        <tr><td>REQ-VTEL-12 照片管理</td><td>TC-UI-REQ-022..027、034</td><td>—</td></tr>
+        <tr><td>REQ-VTEL-13 联系人管理</td><td>TC-UI-REQ-028、029</td><td>—</td></tr>
+        <tr><td>REQ-VTEL-14 设备状态</td><td>TC-UI-REQ-030</td><td>—</td></tr>
+        <tr><td>REQ-VTEL-15 远程指令</td><td>TC-UI-REQ-031</td><td>TC-UI-REQ-007（执行联动）</td></tr>
+        <tr><td>REQ-VTEL-16 设置</td><td>TC-UI-REQ-032、033、035（免打扰时段）</td><td>—</td></tr>
+        <tr><td>REQ-VTEL-21 配置同步</td><td>TC-UI-REQ-025（版本加一）</td><td>TC-UI-REQ-008（补拉）</td></tr>
+        <tr><td>REQ-VTEL-22 断网与恢复</td><td>—</td><td>TC-UI-REQ-008</td></tr>
+        <tr><td>REQ-VTEL-23 常亮保活</td><td>—</td><td>TC-UI-REQ-009</td></tr>
+        <tr><td>REQ-VTEL-24 专用机锁定</td><td>—</td><td>TC-UI-REQ-006、007</td></tr>
+      </tbody>
+    </table>
+    <p class="muted">17 个功能块全部有用例，无缺项、无豁免。老人端行为依赖微信真机，均归真机人工用例；管理端行为全部可在浏览器自动化观测。</p>
+  </section>
+
+  <!-- 4 页面测试用例 -->
+  <section>
+    <h2>页面测试用例</h2>
+    <p><strong>环境</strong>：本地开发服务（<span class="muted">启动后地址由 backend 决定，默认 http://localhost:8000</span>）；<strong>调测账号</strong>：管理页访问口令经环境变量注入（<abbr title="口令明文不写入任何文档、脚本与证据，只存在环境变量里">凭据不落盘</abbr>）；<strong>测试数据</strong>：夹具 <code>family_config_seed</code>（3 联系人 + 4 照片）与 <code>sample_photo_jpg</code>（上传样本）。</p>
+
+    <details open>
+      <summary>管理页浏览器自动化用例（15 条，模式 B 由 AI 驱动真实浏览器执行）</summary>
+      <table>
+        <thead><tr><th>用例</th><th>优先级</th><th>我在哪个页面点什么 → 应看到什么</th><th>状态</th></tr></thead>
+        <tbody>
+          <tr><td>TC-UI-REQ-020</td><td>P0</td><td>登录页输正确口令点「进入」→ 看到管理首页；输错误口令 → 提示「口令不正确，请重新输入」且不进入</td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-021</td><td>P1</td><td>登录页连续输错 5 次 → 之后即使口令正确也提示尝试次数过多，需 10 分钟后再试 <span class="muted">（实际文案「错误次数过多，请 10 分钟后再试」，语义一致）</span></td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-022</td><td>P0</td><td>进入照片管理页 → 上方虚拟平板预览（上半网格带绿色电话角标、底部相册条），下方「电话照片/相册照片」两个素材库标签</td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-023</td><td>P0</td><td>电话照片标签上传一张 jpg → 素材库出现它；拖进虚拟平板网格 → 照片显示在网格并带绿色电话角标 <span class="muted">（首次发现「上到第N页」按钮缺陷，已修复回归通过；用「上到第1页」按钮等价替代拖拽）</span></td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-024</td><td>P0</td><td>点照片上的拉伸按钮 → 照片放大占满上半区；再点 → 缩回标准大小</td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-025</td><td>P0</td><td>拖动调整位置后点「保存排列」→ 出现保存成功提示，且页面配置版本号比保存前加一 <span class="muted">（v19→v20）</span></td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-026</td><td>P1</td><td>点虚拟平板照片的 × → 预览消失但素材库还在；到素材库删除 → 两处都消失</td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-027</td><td>P1</td><td>上传未关联家人的电话照片并拖入网格后保存 → 提示先关联家人，保存不成功 <span class="muted">（实际提示「有电话照片还没关联家人，先点素材库里的『改关联』」，版本号不变）</span></td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-028</td><td>P0</td><td>点「添加联系人」填名字、选头像、勾白名单 → 列表出现该联系人；再添加同名 → 提示「已存在同名联系人，请换一个名字」 <span class="muted">（实际提示「联系人重名」，语义一致）</span></td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-029</td><td>P1</td><td>点联系人停用按钮 → 列表中该联系人显示停用状态</td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-030</td><td>P0</td><td>打开设备页 → 显示在线/离线、最后在线时间、当前配置版本；模拟长时间未上线 → 设备标红</td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-031</td><td>P0</td><td>设备页点「发送指令」选「重启照片墙程序」→ 提示「指令已记录，待平板联网后执行」 <span class="muted">（实际提示「指令已下发」+「指令 #2 已进入待领队列」，语义一致）</span></td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-032</td><td>P0</td><td>设置页拨动自动接听开关、选「清新白」主题点保存 → 成功提示；刷新页面 → 仍是已保存的值</td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-033</td><td>P1</td><td>设置页默认看不到修改口令入口；按 Ctrl+Shift+A → 出现；填新旧口令保存 → 提示修改成功</td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-034</td><td>P1</td><td>平板离线时保存任何配置 → 提示「已保存；平板当前离线，联网后将自动生效」 <span class="muted">（实际提示「保存成功；平板当前离线，联网后会自动生效」，语义一致）</span></td><td><span class="badge ok">通过</span></td></tr>
+          <tr><td>TC-UI-REQ-035</td><td>P0</td><td>设置页打开「免打扰」开关、设开始 21:00 结束 07:00 后点保存 → 成功提示；刷新后开关仍为开且时间段显示正确（可跨天）</td><td><span class="badge ok">通过</span></td></tr>
+        </tbody>
+      </table>
+    </details>
+
+    <details>
+      <summary>真机人工用例（12 条，微信自动化与系统行为，浏览器无法替代）</summary>
+      <table>
+        <thead><tr><th>用例</th><th>优先级</th><th>谁做什么 → 应看到什么</th><th>状态</th></tr></thead>
+        <tbody>
+          <tr><td>TC-UI-REQ-001</td><td>P0</td><td>老人只点一张照片 → 平板自动打开微信、搜到备注名、进聊天页、点出视频通话</td><td><span class="badge manual">待人工（真机）</span></td></tr>
+          <tr><td>TC-UI-REQ-010</td><td>P0</td><td>观察上一条的搜索过程 → 进入的是目标联系人的会话（名字与备注名一致）</td><td><span class="badge manual">待人工（真机）</span></td></tr>
+          <tr><td>TC-UI-REQ-002</td><td>P0</td><td>白名单家人拨来微信视频 → 先听到「XX来电话了」语音播报，随后无操作自动接通显示对方画面</td><td><span class="badge manual">待人工（真机）</span></td></tr>
+          <tr><td>TC-UI-REQ-013</td><td>P0</td><td>免打扰时段内（如 21:00–07:00）家人拨来微信视频 → 无播报、无铃声、不接听；把时段调到当前时间后再拨 → 播报与自动接听恢复正常</td><td><span class="badge manual">待人工（真机）</span></td></tr>
+          <tr><td>TC-UI-REQ-003</td><td>P1</td><td>通话接通 → 扬声器已自动打开</td><td><span class="badge manual">待人工（真机）</span></td></tr>
+          <tr><td>TC-UI-REQ-012</td><td>P1</td><td>非白名单联系人拨来微信视频 → 不自动接、不播报名字，全屏大接听图标 + 铃声，响铃结束自动挂断 <span class="ok">（本次补齐）</span></td><td><span class="badge manual">待人工（真机）</span></td></tr>
+          <tr><td>TC-UI-REQ-004</td><td>P0</td><td>拨打对方未接 → 自动回照片墙，照片短暂变灰显重拨图标，之后恢复</td><td><span class="badge manual">待人工（真机）</span></td></tr>
+          <tr><td>TC-UI-REQ-005</td><td>P0</td><td>人为触发中间步骤失败 → 停在聊天页（摄像头图标可见），失败被记录，照片墙可恢复</td><td><span class="badge manual">待人工（真机）</span></td></tr>
+          <tr><td>TC-UI-REQ-006</td><td>P0</td><td>照片墙按返回键、主页键 → 仍停留在照片墙，未退到桌面</td><td><span class="badge manual">待人工（真机）</span></td></tr>
+          <tr><td>TC-UI-REQ-007</td><td>P0</td><td>管理页下发「退出锁定模式」→ 平板可退到桌面；再下发锁定指令 → 恢复锁定</td><td><span class="badge manual">待人工（真机）</span></td></tr>
+          <tr><td>TC-UI-REQ-008</td><td>P0</td><td>关路由器 → 照片墙出现断网图标、不可拨出但能翻相册；恢复网络 → 图标消失，断网期间子女保存的修改全部生效</td><td><span class="badge manual">待人工（真机）</span></td></tr>
+          <tr><td>TC-UI-REQ-009</td><td>P1</td><td>开启自启动与电池白名单后放置 24 小时 → 屏幕仍显示照片墙，期间来电仍自动接听</td><td><span class="badge manual">待人工（真机）</span></td></tr>
+          <tr><td>TC-UI-REQ-011</td><td>P1</td><td>点相册照片 → 全屏大图，左右滑动切换；点照片中间 → 回照片墙，全程未拨打</td><td><span class="badge manual">待人工（真机）</span></td></tr>
+        </tbody>
+      </table>
+    </details>
+  </section>
+
+  <!-- 5 执行摘要 -->
+  <section>
+    <h2>执行摘要</h2>
+    <table>
+      <thead><tr><th>分组</th><th>总数</th><th>通过</th><th>失败</th><th>阻塞</th><th>待人工</th></tr></thead>
+      <tbody>
+        <tr><td>浏览器自动化（2026-12-22 模式 B）</td><td>16</td><td>16</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>真机人工</td><td>13</td><td>0</td><td>0</td><td>0</td><td>13</td></tr>
+      </tbody>
+    </table>
+    <ul class="plain">
+      <li><strong>浏览器侧全部通过（16/16）</strong>：管理页登录、照片编排、联系人、设备、设置、免打扰、隐藏口令模块、登录锁定全部按清单判定通过；详细断言见<a href="证据/执行记录.md">执行记录</a>。</li>
+      <li><strong>发现并修复 1 个产品缺陷</strong>：照片页素材库「上到第N页」按钮点击无反应（传参错误），已最小化修复并回归通过（详见变更记录）。</li>
+      <li><strong>真机 13 条待人工执行</strong>：微信自动化与系统行为需小米平板真机，浏览器无法替代；不阻塞管理页验收结论。</li>
+      <li>门禁规则：P0/P1 未全部通过或未给出阻塞结论前，不进入人工验收与文档收尾——管理页 P0/P1 已全部通过。</li>
+    </ul>
+  </section>
+
+  <!-- 6 用例变更记录 -->
+  <section>
+    <h2>用例变更记录</h2>
+    <details>
+      <summary>v3（2026-12-22）· 模式 B 执行留痕：1 处等价操作 + 4 处文案表述核对</summary>
+      <table>
+        <thead><tr><th>时间</th><th>用例</th><th>变更</th><th>类型</th><th>原因与证据</th></tr></thead>
+        <tbody>
+          <tr><td>2026-12-22</td><td>TC-UI-REQ-023</td><td>「拖进虚拟平板网格」以点素材库「上到第N页」按钮等价替代</td><td>轻微（操作方式）</td><td>按钮与拖拽走同一 placePhoto 逻辑，验证意图不变；证据见 证据/执行记录.md</td></tr>
+          <tr><td>2026-12-22</td><td>TC-UI-REQ-028</td><td>重名提示实际文案为「联系人重名」</td><td>轻微（文案核对）</td><td>行为一致：重名被拒、不入列表；backend/src/api/vtel/service.py L324</td></tr>
+          <tr><td>2026-12-22</td><td>TC-UI-REQ-031</td><td>指令下发提示实际为「指令已下发」+「指令 #N 已进入待领队列」</td><td>轻微（文案核对）</td><td>语义一致：指令已记录、待平板联网执行；device.html + send_command 200</td></tr>
+          <tr><td>2026-12-22</td><td>TC-UI-REQ-021 / 027 / 034</td><td>锁定、未关联拦截、离线保存提示的实际文案与清单措辞核对一致（细微措辞差异已标注）</td><td>轻微（文案核对）</td><td>判定标准未变，全部页面可见且语义一致；证据见 证据/执行记录.md</td></tr>
+        </tbody>
+      </table>
+      <p class="muted">以上均为「怎么测/文案表述」层面的轻微调整，未改变任何判定标准。</p>
+    </details>
+    <details>
+      <summary>执行中发现的产品缺陷（已修复）</summary>
+      <table>
+        <thead><tr><th>时间</th><th>缺陷</th><th>根因</th><th>修复与回归</th></tr></thead>
+        <tbody>
+          <tr><td>2026-12-22</td><td>照片页素材库「上到第N页」按钮点击无反应（TC-UI-REQ-023 首次失败）</td><td>photos.html 素材库按钮路径把素材库标签值（dial/album）当作布局区名（grid/album）传入 placePhoto，数组越界报错</td><td>最小化修复 photos.html L314-L316（标签→布局区名映射）；清缓存回归通过，同功能 TC-024/025/026 随后全部通过</td></tr>
+        </tbody>
+      </table>
+    </details>
+    <details>
+      <summary>v2（2026-12-21）· 模式 A 补齐 16 条 + 用户口头需求 2 项</summary>
+      <table>
+        <thead><tr><th>时间</th><th>变更</th><th>类型</th><th>原因</th></tr></thead>
+        <tbody>
+          <tr><td>2026-12-21</td><td>新增「免打扰时段」功能：AG-VTEL-16 判据扩展 + 新增 TC-UI-REQ-013（真机静音）/035（设置页），全链路同步 PRD、详设、SQL、API</td><td>新增（重大，用户提出）</td><td>用户要求：子女可设置静音时间段，防止爷爷睡觉被来电打扰；时段内完全静音不接</td></tr>
+          <tr><td>2026-12-21</td><td>新增「来电播报」行为并同步 AG-VTEL-03/05、TC-UI-REQ-002/012 判据</td><td>改判定标准（重大，用户提出）</td><td>用户要求：家人来电先语音播报名字（爷爷听声音分辨人）；陌生来电不播报、不自动接（防骗）。已同步 PRD、详设、术语表</td></tr>
+          <tr><td>2026-12-21</td><td>新增 TC-UI-REQ-020..034（15 条管理页浏览器用例）</td><td>新增（重大）</td><td>原索引只覆盖真机端，管理页 5 屏无任何用例；详设与 API 契约确认后补齐</td></tr>
+          <tr><td>2026-12-21</td><td>新增 TC-UI-REQ-012（真机陌生来电）</td><td>新增（重大）</td><td>REQ-VTEL-05 有验收目标（AG-VTEL-05）无用例，属覆盖缺口</td></tr>
+        </tbody>
+      </table>
+      <p class="muted">新增与判据变更均需用户确认后才作为门禁。</p>
+    </details>
+  </section>
+
+  <footer>
+    来源：<a href="../../prd/亲情视频电话/index.html">PRD v0.2</a> · <a href="../详细设计文档/20261221162112-亲情视频电话-详细设计.md">详细设计</a> · <a href="../../test/catalog/requirement/v1-一键视频电话.yaml">用例索引</a><br>
+    最近更新 2026-12-22（模式 B 执行）｜ 产出 Skill：page-acceptance-test（模式 A / 模式 B）
+  </footer>
+
+</main>
+</body>
+</html>

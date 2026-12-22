@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理页 · 联系人</title>
+<link rel="stylesheet" href="assets/style.css?v=7">
+</head>
+<body>
+<div class="admin">
+  <div class="admin-head"><h1>联系人管理</h1><button class="btn-ghost" onclick="location.href='index.html'">退出</button></div>
+  <nav class="admin-nav">
+    <a href="admin-photos.html">照片</a>
+    <a class="on" href="admin-contacts.html">联系人</a>
+    <a href="admin-device.html">设备</a>
+    <a href="admin-settings.html">设置</a>
+  </nav>
+  <div class="card">
+    <h2>联系人</h2>
+    <div id="list"></div>
+  </div>
+  <div class="card">
+    <h2>添加联系人</h2>
+    <div class="field"><label>名字（必须与老人微信里的备注名一字不差）</label>
+      <input type="text" id="nName" placeholder="如：大孙子"></div>
+    <div class="field"><label>头像（从手机/电脑相册选择一张照片，会自动压缩）</label>
+      <div style="display:flex;align-items:center;gap:12px">
+        <img id="avatarThumb" src="assets/photos/grandson.jpg" alt=""
+             style="width:64px;height:64px;object-fit:cover;border-radius:8px">
+        <button class="btn sm" id="pickAvatar">上传头像照片</button>
+      </div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:14.5px;margin:0 0 12px">
+      <input type="checkbox" id="nWl"> 设为「家人白名单」（来电自动接听）
+    </label>
+    <button class="btn" id="addBtn">添加</button>
+  </div>
+</div>
+<script src="assets/app.js?v=7"></script>
+<script>
+function render(){
+  const l=document.getElementById('list');l.innerHTML='';
+  Demo.S.contacts.forEach(c=>{
+    const r=document.createElement('div');r.className='row';
+    r.innerHTML=`
+      <img class="avatar" src="${c.photo}" alt="">
+      <div class="grow">
+        <div>${c.name}
+          ${c.whitelist?'<span class="tag ok">家人白名单</span>':''}
+          ${c.enabled?'':'<span class="tag fail">已停用</span>'}
+        </div>
+        <div class="sub">微信备注名：${c.name}</div>
+      </div>
+      <button class="btn sm ${c.enabled?'gray':''}" data-a="toggle" data-id="${c.id}">
+        ${c.enabled?'停用':'启用'}</button>
+      <button class="btn sm gray" data-a="wl" data-id="${c.id}">
+        ${c.whitelist?'取消家人':'设为家人'}</button>`;
+    l.appendChild(r);
+  });
+}
+document.getElementById('list').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const c=Demo.contactById(b.dataset.id);
+  if(b.dataset.a==='toggle')c.enabled=!c.enabled;
+  if(b.dataset.a==='wl')c.whitelist=!c.whitelist;
+  Demo.bumpVersion();Demo.save();render();
+});
+document.getElementById('addBtn').onclick=()=>{
+  const name=document.getElementById('nName').value.trim();
+  if(!name){Demo.toast('请填写名字');return}
+  if(Demo.S.contacts.some(c=>c.name===name)){
+    Demo.toast('已存在同名联系人，请换一个名字（需与微信备注名一致且唯一）');return;
+  }
+  Demo.S.contacts.push({id:'c'+Date.now(),name,
+    whitelist:document.getElementById('nWl').checked,enabled:true,
+    photo:avatarSrc});
+  document.getElementById('nName').value='';
+  avatarSrc='assets/photos/grandson.jpg';
+  document.getElementById('avatarThumb').src=avatarSrc;
+  Demo.bumpVersion();Demo.save();render();Demo.toast('已添加，照片墙将自动更新');
+};
+let avatarSrc='assets/photos/grandson.jpg';
+document.getElementById('pickAvatar').onclick=()=>{
+  Demo.pickImage(url=>{avatarSrc=url;document.getElementById('avatarThumb').src=url;
+    Demo.toast('头像已就绪，填写名字后点「添加」');});
+};
+render();
+</script>
+</body>
+</html>

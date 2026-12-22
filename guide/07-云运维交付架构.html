@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>云运维架构 · 中心管控与边缘交付的两级智能体</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============ 设计令牌（与 05 学习力文档同级） ============ */
+:root{
+  --bg:#080d18;
+  --bg-2:#0b1222;
+  --panel:#0f1830;
+  --panel-2:#0c1428;
+  --line:rgba(45,212,191,.16);
+  --line-strong:rgba(45,212,191,.4);
+  --teal:#2dd4bf;
+  --teal-dim:#14b8a6;
+  --amber:#fbbf24;
+  --indigo:#818cf8;
+  --pink:#f472b6;
+  --green:#34d399;
+  --red:#fb7185;
+  --text:#e6edf6;
+  --text-dim:#93a4bd;
+  --text-mute:#5b6b85;
+  --maxw:1180px;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --display:'Sora',sans-serif;
+  --body:'Noto Sans SC','Sora',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--body);
+  line-height:1.7;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(45,212,191,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(45,212,191,.035) 1px,transparent 1px);
+  background-size:46px 46px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 40%,#000 30%,transparent 90%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(circle at 18% 12%,rgba(129,140,248,.10),transparent 40%),
+             radial-gradient(circle at 85% 80%,rgba(45,212,191,.10),transparent 42%),
+             radial-gradient(circle at 60% 50%,rgba(251,191,36,.05),transparent 50%);
+}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px;position:relative;z-index:1}
+a{color:var(--teal);text-decoration:none}
+::selection{background:var(--teal);color:#04121a}
+code{font-family:var(--mono)}
+
+/* ============ 导航 ============ */
+nav.top{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  backdrop-filter:blur(14px);
+  background:rgba(8,13,24,.74);
+  border-bottom:1px solid var(--line);
+}
+nav.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;max-width:1320px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.3px;white-space:nowrap}
+.brand .dot{width:10px;height:10px;border-radius:2px;background:var(--amber);box-shadow:0 0 12px var(--amber);transform:rotate(45deg);animation:spin 6s linear infinite}
+.brand span{color:var(--text-dim);font-weight:400;font-family:var(--mono);font-size:11px}
+.nav-links{display:flex;gap:2px;flex-wrap:wrap}
+.nav-links a{
+  color:var(--text-dim);font-size:13px;padding:7px 10px;border-radius:8px;
+  font-family:var(--mono);transition:.25s;border:1px solid transparent;white-space:nowrap;
+}
+.nav-links a:hover,.nav-links a.on{color:var(--amber);background:rgba(251,191,36,.07);border-color:var(--line)}
+
+/* ============ Hero ============ */
+#hero{min-height:100vh;display:flex;align-items:center;position:relative;padding:96px 0 70px}
+#hero .wrap{max-width:1000px;margin:0 auto;text-align:center}
+#hero h1{
+  font-family:var(--display);font-weight:800;font-size:clamp(36px,5.6vw,68px);
+  line-height:1.12;letter-spacing:-1px;
+  animation:fadeUp .9s .2s both;
+}
+#hero h1 .grad{
+  background:linear-gradient(110deg,var(--amber),var(--pink) 55%,var(--teal));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+#hero .lead{
+  margin-top:26px;color:var(--text-dim);font-size:16px;line-height:1.9;
+  animation:fadeUp .9s .45s both;
+}
+#hero .lead b{color:var(--text)}
+.scroll-hint{
+  position:absolute;left:50%;bottom:26px;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  color:var(--text-mute);font-family:var(--mono);font-size:12px;letter-spacing:2px;
+  animation:fadeUp 1s 1s both;
+}
+.scroll-hint .mouse{width:22px;height:36px;border:1.5px solid var(--text-mute);border-radius:12px;position:relative}
+.scroll-hint .mouse::after{content:"";position:absolute;left:50%;top:7px;width:3px;height:8px;background:var(--amber);border-radius:2px;transform:translateX(-50%);animation:scrollLine 1.6s ease-in-out infinite}
+
+/* ============ 通用章节 ============ */
+section{position:relative;padding:86px 0}
+.sec-head{margin-bottom:42px}
+.sec-tag{
+  display:inline-block;font-family:var(--mono);font-size:13px;color:var(--amber);
+  border-top:2px solid var(--amber);padding-top:8px;letter-spacing:3px;
+}
+.sec-head h2{
+  font-family:var(--display);font-weight:800;font-size:clamp(25px,3.2vw,38px);
+  margin-top:14px;letter-spacing:-.5px;line-height:1.25;
+}
+.sec-head h2 .g2{background:linear-gradient(110deg,var(--amber),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sec-head p{color:var(--text-dim);font-size:15px;max-width:860px;margin-top:12px}
+.sec-head p b{color:var(--text)}
+.subhead{font-family:var(--display);font-weight:700;font-size:19px;margin:38px 0 16px;letter-spacing:-.2px}
+.subhead .g2{background:linear-gradient(110deg,var(--teal),var(--indigo));-webkit-background-clip:text;background-clip:text;color:transparent}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* ============ 01 起点 ============ */
+.mismatch{display:grid;grid-template-columns:1fr 88px 1fr;gap:0;align-items:stretch;margin-top:8px}
+.mm-side{
+  background:linear-gradient(180deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);border-radius:16px;padding:24px;
+}
+.mm-side .k{font-family:var(--mono);font-size:11.5px;letter-spacing:1.6px;color:var(--teal)}
+.mm-side h3{font-family:var(--display);font-size:18px;margin:8px 0 12px}
+.mm-side p{font-size:13.8px;color:var(--text-dim)}
+.mm-side p + p{margin-top:8px}
+.mm-side b{color:var(--text)}
+.mm-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--text-mute);font-family:var(--mono);font-size:11px;text-align:center}
+.mm-mid .ar{font-size:24px;color:var(--amber)}
+
+.verdict{
+  margin-top:22px;padding:24px 28px;border-radius:16px;
+  border:1px solid var(--line-strong);
+  background:linear-gradient(120deg,rgba(45,212,191,.10),rgba(15,24,48,.4));
+}
+.verdict .vh{font-family:var(--mono);font-size:12px;letter-spacing:2px;color:var(--teal);margin-bottom:8px}
+.verdict p{font-size:14.5px;color:#cfdaea}
+.verdict p b{color:var(--amber)}
+
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+.quad{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+.tri{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 22px 20px}
+.tri .no{font-family:var(--display);font-size:26px;font-weight:800;color:rgba(45,212,191,.35);line-height:1}
+.tri h4{font-size:15px;margin:10px 0 6px}
+.tri p{font-size:13.2px;color:var(--text-dim)}
+.tri p b{color:var(--text)}
+
+.quote-band{
+  margin-top:26px;padding:26px 30px;border-left:3px solid var(--amber);
+  background:linear-gradient(90deg,rgba(251,191,36,.06),transparent);
+  border-radius:0 14px 14px 0;
+}
+.quote-band .qt{font-size:15px;line-height:1.95;color:#cfdaea}
+.quote-band .qt b{color:var(--amber)}
+.quote-band .src{margin-top:10px;font-family:var(--mono);font-size:11.5px;color:var(--text-mute);letter-spacing:1px}
+
+/* ============ 02 架构图（HTML 版，避免缩放糊字） ============ */
+.arch-map{display:grid;grid-template-columns:minmax(0,1fr) 210px minmax(0,1fr);gap:16px;align-items:stretch}
+.lane{
+  background:linear-gradient(180deg,rgba(15,24,48,.95),rgba(12,20,40,.9));
+  border:1px solid var(--line);border-radius:18px;padding:20px;
+}
+.lane.edge{border-color:rgba(129,140,248,.32)}
+.lane-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.lane-h span{font-family:var(--mono);font-size:10.5px;letter-spacing:1.8px;color:var(--text-mute)}
+.lane-h b{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--teal)}
+.lane.edge .lane-h b{color:var(--indigo)}
+.node{
+  background:rgba(8,13,24,.55);border:1px solid var(--line);
+  border-radius:12px;padding:13px 15px;margin-bottom:9px;transition:.25s;
+}
+.node:last-child{margin-bottom:0}
+.node h4{font-size:13.8px;font-weight:500;letter-spacing:.1px}
+.node p{font-size:12px;color:var(--text-dim);margin-top:3px;line-height:1.65}
+.node.focal{
+  border-color:rgba(45,212,191,.62);
+  background:linear-gradient(135deg,rgba(45,212,191,.12),rgba(15,24,48,.55));
+  box-shadow:0 0 0 1px rgba(45,212,191,.12),0 10px 34px rgba(45,212,191,.08);
+}
+.node.focal h4{color:var(--teal)}
+.lane.edge .node.focal{
+  border-color:rgba(129,140,248,.66);
+  background:linear-gradient(135deg,rgba(129,140,248,.13),rgba(15,24,48,.55));
+  box-shadow:0 0 0 1px rgba(129,140,248,.12),0 10px 34px rgba(129,140,248,.08);
+}
+.lane.edge .node.focal h4{color:var(--indigo)}
+.mid{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:10px}
+.proto-card{
+  border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+  background:rgba(8,13,24,.6);
+}
+.proto-card .pk{font-family:var(--mono);font-size:10px;letter-spacing:1.6px;color:var(--amber)}
+.proto-card b{display:block;font-family:var(--mono);font-size:11.5px;color:var(--text);margin:3px 0 2px;font-weight:500}
+.proto-card p{font-size:11.5px;color:var(--text-dim);line-height:1.6}
+.proto-card.alt{border-color:rgba(244,114,182,.24)}
+.proto-card.alt .pk{color:var(--pink)}
+.flowmark{text-align:center;color:var(--text-mute);font-size:18px;line-height:1}
+.outbound{
+  text-align:center;font-family:var(--mono);font-size:10.5px;letter-spacing:1px;
+  color:var(--teal);border:1px dashed rgba(45,212,191,.35);border-radius:10px;padding:8px 6px;
+}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:24px}
+.metric{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.metric .big{font-family:var(--display);font-size:34px;font-weight:800;line-height:1;color:var(--teal)}
+.metric.amber .big{color:var(--amber)}
+.metric.pink .big{color:var(--pink)}
+.metric.indigo .big{color:var(--indigo)}
+.metric .lab{font-size:12.8px;color:var(--text-dim);margin-top:8px}
+.metric .lab b{color:var(--text)}
+
+.bound-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
+.bound{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.bound .bk{font-family:var(--mono);font-size:10.5px;letter-spacing:1.8px;color:var(--amber)}
+.bound h4{font-size:15px;margin:7px 0 6px}
+.bound p{font-size:13.2px;color:var(--text-dim)}
+
+/* ============ 03/04 代码与表格 ============ */
+.code{
+  background:#060b14;border:1px solid var(--line);border-left:3px solid var(--teal);
+  border-radius:10px;padding:18px 20px;font-family:var(--mono);font-size:12.4px;
+  line-height:1.85;color:#b8c7dc;overflow-x:auto;white-space:pre;margin-top:8px;
+}
+.code .c{color:var(--text-mute)}
+.code .k{color:var(--indigo)}
+.code .s{color:var(--teal)}
+.code .n{color:var(--amber)}
+
+.tbl-wrap{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(15,24,48,.55)}
+.tbl{width:100%;border-collapse:collapse;font-size:13.2px}
+.tbl th{
+  text-align:left;padding:12px 16px;background:rgba(45,212,191,.06);
+  color:var(--text-dim);font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:1px;
+}
+.tbl td{padding:12px 16px;border-top:1px solid rgba(255,255,255,.05);color:var(--text-dim);vertical-align:top}
+.tbl td:first-child{color:var(--text);font-weight:500;white-space:nowrap}
+.tbl tr:hover td{background:rgba(45,212,191,.035)}
+.tbl code{font-size:11.5px;color:var(--teal);background:rgba(45,212,191,.07);padding:1px 5px;border-radius:4px;white-space:nowrap}
+.tbl .hi{color:var(--amber)}
+.tbl .ok{color:var(--green)}
+.tbl .warn{color:var(--amber)}
+.tbl .bad{color:var(--red)}
+
+.tree{
+  background:#060b14;border:1px solid var(--line);border-radius:12px;
+  padding:18px 22px;font-family:var(--mono);font-size:12.3px;line-height:1.95;
+  color:#b8c7dc;white-space:pre;overflow-x:auto;
+}
+.tree .d{color:var(--teal)}
+.tree .cmt{color:var(--text-mute)}
+
+.note-band{
+  margin-top:22px;padding:18px 22px;border-radius:12px;
+  border:1px solid rgba(129,140,248,.28);background:rgba(129,140,248,.06);
+  font-size:13.6px;color:#cfdaea;
+}
+.note-band b{color:var(--indigo)}
+
+/* ============ 05 协议 ============ */
+.dual{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dual-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+.dual-card .dh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.dual-card .dh span{font-family:var(--mono);font-size:10.5px;letter-spacing:1.6px;color:var(--teal);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.dual-card h4{font-size:16px}
+.dual-card p{font-size:13.4px;color:var(--text-dim)}
+.dual-card p b{color:var(--text)}
+.dual-card.file .dh span{color:var(--pink);border-color:rgba(244,114,182,.3)}
+
+.state-flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.st{
+  padding:6px 13px;border-radius:999px;border:1px solid var(--line);
+  font-family:var(--mono);font-size:11.5px;color:var(--text-dim);background:rgba(8,13,24,.5);
+}
+.st.ok{border-color:rgba(52,211,153,.5);color:var(--green);background:rgba(52,211,153,.07)}
+.st.bad{border-color:rgba(251,113,133,.5);color:var(--red);background:rgba(251,113,133,.07)}
+.st.wait{border-color:rgba(251,191,36,.5);color:var(--amber);background:rgba(251,191,36,.07)}
+.state-flow .ar{color:var(--text-mute);font-family:var(--mono);font-size:12px}
+
+.rule-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:22px}
+.rule{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 16px 15px}
+.rule .rn{font-family:var(--mono);font-size:10px;letter-spacing:1.4px;color:var(--amber)}
+.rule h5{font-size:13.5px;margin:6px 0 5px;font-weight:500}
+.rule p{font-size:12.2px;color:var(--text-dim);line-height:1.65}
+
+/* ============ 06 链路 ============ */
+.chain-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chain{
+  background:linear-gradient(180deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);border-radius:16px;padding:22px 24px;
+}
+.chain.focal{border-color:rgba(45,212,191,.5);box-shadow:0 0 0 1px rgba(45,212,191,.1),0 12px 40px rgba(45,212,191,.07)}
+.chain.wide{grid-column:1/-1}
+.chain .ch{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.chain .ch .no{font-family:var(--display);font-size:24px;font-weight:800;color:rgba(45,212,191,.4);line-height:1}
+.chain .ch h4{font-size:16px}
+.chain .ch .tag{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--text-mute);border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin-left:auto}
+.chain ol{margin:10px 0 0 18px;color:var(--text-dim);font-size:13.2px;line-height:1.9}
+.chain ol li::marker{color:var(--teal);font-family:var(--mono);font-size:11px}
+.chain ol b{color:var(--text)}
+.chain .foot{margin-top:12px;font-size:12.2px;color:var(--text-mute);border-top:1px solid rgba(255,255,255,.05);padding-top:10px}
+
+.diag{margin-top:28px;border-left:1px solid var(--line);padding-left:26px}
+.dstep{position:relative;padding:0 0 22px}
+.dstep:last-child{padding-bottom:0}
+.dstep::before{
+  content:"";position:absolute;left:-30px;top:6px;width:9px;height:9px;border-radius:2px;
+  background:var(--teal);transform:rotate(45deg);box-shadow:0 0 10px rgba(45,212,191,.45);
+}
+.dstep.edge::before{background:var(--indigo);box-shadow:0 0 10px rgba(129,140,248,.45)}
+.dstep.human::before{background:var(--amber);box-shadow:0 0 10px rgba(251,191,36,.45)}
+.dstep .who{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;color:var(--amber)}
+.dstep.edge .who{color:var(--indigo)}
+.dstep h4{font-size:14.5px;margin:4px 0 3px;font-weight:500}
+.dstep p{font-size:13.2px;color:var(--text-dim)}
+.dstep p b{color:var(--text)}
+
+.accept{
+  margin-top:24px;border:1px solid rgba(251,191,36,.32);border-radius:16px;
+  background:linear-gradient(120deg,rgba(251,191,36,.07),rgba(15,24,48,.4));padding:22px 26px;
+}
+.accept .ah{font-family:var(--mono);font-size:11.5px;letter-spacing:1.6px;color:var(--amber);margin-bottom:8px}
+.accept p{font-size:13.8px;color:#cfdaea}
+.accept p b{color:var(--text)}
+.accept ul{margin:10px 0 0 18px;font-size:13.2px;color:var(--text-dim);line-height:1.9}
+.accept ul li::marker{color:var(--amber)}
+
+/* ============ 07 选型 ============ */
+.why-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+.why{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.why .wq{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--pink)}
+.why h4{font-size:14.5px;margin:7px 0 5px}
+.why p{font-size:12.8px;color:var(--text-dim)}
+
+/* ============ 08 风险与落地 ============ */
+.dec-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:4px}
+.dec{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px}
+.dec .dk{font-family:var(--mono);font-size:10px;letter-spacing:1.4px;color:var(--text-mute)}
+.dec h4{font-size:14px;margin:6px 0 4px;color:var(--teal)}
+.dec p{font-size:12.2px;color:var(--text-dim)}
+
+.phase-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:6px}
+.phase{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+.phase .pn{font-family:var(--mono);font-size:11px;letter-spacing:1.6px;color:var(--amber)}
+.phase h4{font-size:16px;margin:6px 0 8px}
+.phase p{font-size:12.8px;color:var(--text-dim)}
+.phase ul{margin:10px 0 0 17px;font-size:12.8px;color:var(--text-dim);line-height:1.85}
+.phase ul li::marker{color:var(--teal)}
+
+.check-list{display:grid;gap:9px;margin-top:18px}
+.check{
+  display:flex;gap:11px;align-items:flex-start;background:rgba(15,24,48,.6);
+  border:1px solid var(--line);border-radius:11px;padding:12px 15px;font-size:13.2px;color:var(--text-dim);
+}
+.check .ck{color:var(--green);font-family:var(--mono);font-size:12px;line-height:1.6;flex:0 0 auto}
+.check b{color:var(--text)}
+
+.warn-band{
+  margin-top:24px;border:1px solid rgba(251,113,133,.3);border-radius:16px;
+  background:rgba(251,113,133,.06);padding:22px 26px;
+}
+.warn-band .wh{font-family:var(--mono);font-size:11.5px;letter-spacing:1.6px;color:var(--red);margin-bottom:8px}
+.warn-band p{font-size:13.8px;color:#cfdaea}
+.warn-band p b{color:var(--red)}
+
+/* ============ 尾声 ============ */
+.epi-card{
+  border:1px solid var(--line);border-radius:22px;padding:48px 36px 42px;text-align:center;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 0%,rgba(45,212,191,.10),transparent 70%),
+    linear-gradient(180deg,var(--panel),var(--panel-2));
+  position:relative;overflow:hidden;
+}
+.epi-card::before{
+  content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:180px;height:2px;background:linear-gradient(90deg,transparent,var(--amber),transparent);
+}
+.epi-paras{max-width:860px;margin:0 auto;text-align:left}
+.epi-paras p{font-size:14.6px;color:var(--text-dim);line-height:2;margin-bottom:14px}
+.epi-paras p:last-child{margin-bottom:0}
+.epi-paras b{color:var(--text)}
+.epi-paras .hl{color:var(--amber)}
+.epi-motto{
+  font-family:var(--display);font-size:clamp(28px,4.6vw,46px);font-weight:800;letter-spacing:-1px;
+  margin-top:34px;line-height:1.15;
+  background:linear-gradient(110deg,var(--teal),var(--indigo));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.epi-motto2{
+  font-family:var(--display);font-size:clamp(28px,4.6vw,46px);font-weight:800;letter-spacing:-1px;
+  line-height:1.15;
+  background:linear-gradient(110deg,var(--amber),var(--pink));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.epi-divider{width:80px;height:1px;background:var(--line-strong);margin:26px auto}
+.epi-sub{font-size:13.6px;color:var(--text-dim);line-height:1.95}
+.epi-sub b{color:var(--text)}
+
+footer{border-top:1px solid var(--line);padding:34px 0 44px;position:relative;z-index:1}
+footer .fm{font-family:var(--mono);font-size:11.5px;color:var(--text-mute);line-height:2;text-align:center}
+footer .fm b{color:var(--text-dim);font-weight:500}
+
+/* ============ 动画 ============ */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes scrollLine{0%{opacity:0;transform:translate(-50%,0)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,12px)}}
+
+/* ============ 响应式 ============ */
+@media(max-width:1024px){
+  .arch-map{grid-template-columns:1fr}
+  .mid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .flowmark{display:none}
+  .outbound{grid-column:1/-1}
+  .rule-grid{grid-template-columns:repeat(3,1fr)}
+  .dec-grid{grid-template-columns:repeat(2,1fr)}
+  .quad{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:820px){
+  .mismatch{grid-template-columns:1fr}
+  .mm-mid{flex-direction:row;padding:10px 0}
+  .three,.quad,.bound-grid,.dual,.chain-grid,.why-grid,.phase-grid{grid-template-columns:1fr}
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .rule-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:620px){
+  .nav-links{display:none}
+  section{padding:64px 0}
+  .metrics,.dec-grid,.rule-grid{grid-template-columns:1fr}
+  .arch-map{gap:12px}
+  .lane{padding:16px}
+  .quote-band,.verdict,.accept,.warn-band{padding:18px 20px}
+  .tbl-wrap{overflow-x:auto}
+  .tbl{min-width:660px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ 导航 ============ -->
+<nav class="top">
+  <div class="wrap">
+    <div class="brand"><i class="dot"></i>云运维架构<b>·</b><span>CLOUD-EDGE OPS AGENT</span></div>
+    <div class="nav-links">
+      <a href="#judge">01 判断</a>
+      <a href="#arch">02 架构</a>
+      <a href="#center">03 中心</a>
+      <a href="#edge">04 边缘</a>
+      <a href="#protocol">05 协议</a>
+      <a href="#chains">06 链路</a>
+      <a href="#stack">07 选型</a>
+      <a href="#risk">08 风险</a>
+      <a href="#epilogue">尾声</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header id="hero">
+  <div class="wrap">
+    <h1>把运维智能体<br>铺到<span class="grad">每一个交付现场</span></h1>
+    <p class="lead">
+      云端一个中心管控智能体，现场 N 个边缘交付智能体；现场可能是一台机器，也可能是一组服务器。<br>
+      <b>版本在中心锁定，部署按资源算方案，问题在两边取证。</b>
+    </p>
+  </div>
+  <div class="scroll-hint"><div class="mouse"></div>SCROLL</div>
+</header>
+
+<!-- ============ 01 判断 ============ -->
+<section id="judge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">01 · 起点与判断</span>
+      <h2>公司的交付方式，决定了运维<span class="g2">必须分两级</span></h2>
+      <p>
+        公司以<b>项目交付</b>为主，多套产品线并行，交付时还要按客户做定制分支、裁剪微服务、组合成项目交付包。
+        客户现场可能是一台机器，也可能是一组微服务集群——同一套产品，在不同资源上要出不同的部署方案。
+        总部锁版、现场部署、客户现场出问题——<b>问题发生在现场，根因却可能在代码、配置、依赖或环境里</b>。
+      </p>
+    </div>
+
+    <div class="mismatch reveal">
+      <div class="mm-side">
+        <div class="k">总部视角</div>
+        <h3>看得到代码，看不到现场</h3>
+        <p>知道每个产品线的最新版本、分支和构建结果，但<b>不知道客户机器上到底跑的是哪个包</b>。</p>
+        <p>出了问题只能等现场截图、导出日志、远程连线，信息一层层传上来已经失真。</p>
+      </div>
+      <div class="mm-mid">
+        <span class="ar">⇄</span>
+        <span>靠人传话</span>
+      </div>
+      <div class="mm-side">
+        <div class="k">现场视角</div>
+        <h3>看得到机器，说不清版本</h3>
+        <p>能看到容器、端口、日志和报错，但<b>说不清这套包对应哪次构建、哪个 commit、哪份配置</b>。</p>
+        <p>升级靠人工传包，回滚靠记忆，同一个问题在不同项目反复排查。</p>
+      </div>
+    </div>
+
+    <div class="verdict reveal">
+      <div class="vh">结论 · 可行</div>
+      <p>
+        这套架构成立的前提，不是模型有多强，而是三件事：<b>发布物不可变、边缘只出站、远程执行被约束</b>。
+        把这三点钉住，AI 才有资格被放到客户现场；钉不住，能力越强，放大事故的速度越快。
+      </p>
+    </div>
+
+    <div class="three reveal">
+      <div class="tri">
+        <div class="no">01</div>
+        <h4>发布物不可变</h4>
+        <p>一次发布 = 一份签名的 BOM。<b>改了就新建版本</b>，不允许"同一个版本号重新打一次包"。</p>
+      </div>
+      <div class="tri">
+        <div class="no">02</div>
+        <h4>边缘只出站</h4>
+        <p>现场没有固定 IP、不允许被访问。<b>所有连接由边缘发起</b>，中心永远不主动连现场。</p>
+      </div>
+      <div class="tri">
+        <div class="no">03</div>
+        <h4>远程执行被约束</h4>
+        <p>只读自动跑，<b>写操作必须人工审批</b>。中心下发的是任务，不是一段可以任意执行的 shell。</p>
+      </div>
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        真正的难点，从来不是"让 AI 看懂代码"，<br>
+        而是让<b>「版本事实」</b>与<b>「现场证据」</b>第一次能对上。
+      </div>
+      <div class="src">这套架构的全部设计，都围绕这一句话展开</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 架构 ============ -->
+<section id="arch">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">02 · 全局架构</span>
+      <h2>三个平面：<span class="g2">控制面、执行面、交付物</span></h2>
+      <p>
+        中心不是"一个大 Agent"，而是<b>智能体 + 一组确定性服务</b>；边缘也不是"一个聊天窗口"，而是<b>DSH + 工作区 + 一个负责连接与执行的 bridge</b>。
+        两边只通过两种通道交互：MQTT 传信令，对象存储传大文件。
+      </p>
+    </div>
+
+    <div class="arch-map reveal">
+      <div class="lane cloud">
+        <div class="lane-h"><span>CONTROL PLANE</span><b>云端 · 现有 Git 仓库 / 华为云</b></div>
+        <div class="node">
+          <h4>现有 Git 仓库 + Harbor</h4>
+          <p>公司仓库映射公网；中心智能体只读接入，分析建议只作参考</p>
+        </div>
+        <div class="node">
+          <h4>OBS 对象存储</h4>
+          <p>交付包与日志证据；预签名 URL，支持 Range 断点续传</p>
+        </div>
+        <div class="node focal">
+          <h4>中心管控智能体</h4>
+          <p>锁版 · 调度 · 诊断 · 舰队体检；每个动作都落任务、留审计</p>
+        </div>
+        <div class="node">
+          <h4>发布台账 + 任务中心</h4>
+          <p>BOM / 兼容矩阵 / 命令状态机 / 审批记录 / 健康趋势</p>
+        </div>
+      </div>
+
+      <div class="mid">
+        <div class="proto-card">
+          <span class="pk">SIGNAL</span>
+          <b>MQTT/TLS · 8883</b>
+          <p>任务下发 · 状态回执 · 心跳与遗嘱</p>
+        </div>
+        <div class="flowmark">⇄</div>
+        <div class="proto-card alt">
+          <span class="pk">FILE</span>
+          <b>OBS 预签名 · 443</b>
+          <p>交付包下载 · 日志证据上传</p>
+        </div>
+        <div class="outbound">边缘仅出站 · 0 个入站端口</div>
+      </div>
+
+      <div class="lane edge">
+        <div class="lane-h"><span>EXECUTION PLANE</span><b>客户现场 · 单机 / 多机集群</b></div>
+        <div class="node">
+          <h4>边缘 Bridge</h4>
+          <p>Go 单二进制：MQTT、断点下载、白名单执行、离线队列、本地审计</p>
+        </div>
+        <div class="node focal">
+          <h4>DSH + 运维工作区</h4>
+          <p>调公司大模型网关；按技能执行，动手前读台账、动手后回写台账</p>
+        </div>
+        <div class="node">
+          <h4>产品部署单元</h4>
+          <p>按手册与资源生成：Compose 单机 / 多机、k3s 或原生</p>
+        </div>
+        <div class="node">
+          <h4>服务器台账 + 证据</h4>
+          <p>多机资源、端口、中间件；断网先落盘，恢复后重传</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="metrics reveal">
+      <div class="metric">
+        <div class="big">2</div>
+        <div class="lab"><b>级智能体</b><br>中心管控 + 边缘交付</div>
+      </div>
+      <div class="metric amber">
+        <div class="big">5</div>
+        <div class="lab"><b>条核心链路</b><br>部署 / 锁版 / 升级 / 体检 / 定位</div>
+      </div>
+      <div class="metric pink">
+        <div class="big">0</div>
+        <div class="lab"><b>个入站端口</b><br>现场不需要被访问</div>
+      </div>
+      <div class="metric indigo">
+        <div class="big">1</div>
+        <div class="lab"><b>条红线</b><br>写操作必须人工审批</div>
+      </div>
+    </div>
+
+    <div class="bound-grid reveal">
+      <div class="bound">
+        <span class="bk">NETWORK</span>
+        <h4>网络边界</h4>
+        <p>边缘只发起出站连接；中心永远不主动连现场。没有固定 IP，也不需要 VPN 和端口映射。</p>
+      </div>
+      <div class="bound">
+        <span class="bk">DATA</span>
+        <h4>数据边界</h4>
+        <p>源码只在中心；现场只保留运行证据。日志上传前按白名单过滤与脱敏，客户数据不出授权范围。</p>
+      </div>
+      <div class="bound">
+        <span class="bk">ACTION</span>
+        <h4>权限边界</h4>
+        <p>采集、巡检等读操作自动执行；升级、重启、改配置必须人工审批，审批人随任务一起落库。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 中心 ============ -->
+<section id="center">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">03 · 中心控制面</span>
+      <h2>中心不是一个大 Agent，<span class="g2">而是智能体 + 确定性服务</span></h2>
+      <p>
+        让模型负责"理解和建议"，让服务负责"记录和执行"。这样即使模型判断错了，<b>版本事实和审计链也不会错</b>。
+      </p>
+    </div>
+
+    <div class="subhead reveal">发布 = <span class="g2">一份不可变清单</span></div>
+    <p class="reveal" style="font-size:14px;color:var(--text-dim);max-width:860px">
+      总部开发者把测试通过的版本包在中心"锁定"，本质是生成并签名一份 BOM。之后所有边缘、所有讨论、所有日志，
+      都以这份清单里的 commit 与 digest 为准——<b>不是以某个分支的"最新代码"为准</b>。
+    </p>
+    <div class="code reveal"><span class="k">release:</span>    rel-20261123-001
+<span class="k">project:</span>    xx-video-project
+<span class="k">locked_by:</span>  release-manager
+<span class="k">components:</span>
+  - <span class="k">product:</span> video-ai
+    <span class="k">commit:</span> 9f2c41e
+    <span class="k">image:</span>  harbor/video-ai@sha256:4b1d...
+  - <span class="k">product:</span> api-gateway
+    <span class="k">commit:</span> 71ad0c3
+    <span class="k">image:</span>  harbor/api-gateway@sha256:9e02...
+<span class="k">config_template:</span> v12
+<span class="k">db_migration:</span>    20261120_add_index
+<span class="k">compat:</span>
+  <span class="k">docker:</span>      &gt;=24
+  <span class="k">gpu_driver:</span>  &gt;=12.2
+<span class="k">signature:</span> minisign:RWT4...
+<span class="c"># 锁定后不可修改；要改只能新建 rel-20261123-002</span></div>
+
+    <div class="subhead reveal">中心智能体的<span class="g2">五个技能</span></div>
+    <div class="tbl-wrap reveal">
+      <table class="tbl">
+        <thead><tr><th>技能</th><th>何时用</th><th>产出</th></tr></thead>
+        <tbody>
+          <tr><td>release-lock</td><td>测试通过，准备对外发布</td><td>不可变 BOM + 签名 + 发布台账记录</td></tr>
+          <tr><td>dispatch-task</td><td>升级、采集、巡检、通知</td><td>带状态机的任务单，指定边缘与截止时间</td></tr>
+          <tr><td>diagnose</td><td>现场反馈问题，需要定位</td><td>假设清单 + 有边界的采集任务 + 根因报告</td></tr>
+          <tr><td>fleet-health</td><td>定期体检、发布后巡检</td><td>舰队健康矩阵 + Top3 风险 + 整改建议</td></tr>
+          <tr><td>incident-review</td><td>事故后复盘</td><td>时间线 + 根因 + 新增检查项，沉淀进技能与台账</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="subhead reveal">交付项目台账：<span class="g2">宽进，但要人证</span></div>
+    <div class="dual reveal">
+      <div class="dual-card">
+        <div class="dh"><span>OPEN</span><h4>宽进：边缘上报即登记</h4></div>
+        <p>边缘智能体上报项目、版本、服务器与健康状态时，<b>自动登记进交付项目台账</b>；不需要总部提前给每个现场建档。</p>
+      </div>
+      <div class="dual-card file">
+        <div class="dh"><span>VERIFY</span><h4>严出：取包必须过人证</h4></div>
+        <p>下载项目包前，必须由公司员工用 <b>LDAP 统一认证</b> 登录确认身份；中心校验"人 → 项目 → 边缘"的授权关系，签发<b>短时预签名 URL</b>，全程留痕。</p>
+      </div>
+    </div>
+
+    <div class="note-band reveal" style="margin-top:14px">
+      <b>设备证 + 人证，两道门</b> — 设备证书证明"这台机器是谁"，LDAP 证明"这个人是不是公司的人"。
+      宽进只放宽登记，不放宽取包；<b>两者都过，才给项目包。</b>
+    </div>
+
+    <div class="note-band reveal">
+      <b>只读代码的边界</b> — 公司现有 Git 仓库映射到公网，中心智能体拿到的是<b>只读镜像与搜索索引</b>，用来定位问题、解释行为，<b>不给 push 权限</b>。
+      它给出的分析、定位和建议<b>都只作为参考</b>，最终由研发人员判断、分析并修改代码。它的价值是"看懂并解释"，不是"替人改生产代码"。
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        中心侧最重要的不是模型，而是那份<b>谁都改不了的发布清单</b>。<br>
+        版本一旦锁定，后面所有的定位、升级、回滚，才有共同的语言。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 边缘 ============ -->
+<section id="edge">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">04 · 边缘执行面</span>
+      <h2>边缘做四件事：<span class="g2">连上、规划、执行、留痕</span></h2>
+      <p>
+        边缘不存源码，也不跑本地大模型。模型在公司提供的大模型网关后面（已映射公网），
+        <b>DSH 负责理解、规划与编排，Bridge 负责连接与执行，工作区负责记忆</b>。
+      </p>
+    </div>
+
+    <div class="quad reveal">
+      <div class="tri">
+        <div class="no">01</div>
+        <h4>连上</h4>
+        <p>Go 单二进制 Bridge，MQTT over TLS 出站，心跳 + 遗嘱消息，断线重连，离线指令队列。<b>不需要固定 IP</b>。</p>
+      </div>
+      <div class="tri">
+        <div class="no">02</div>
+        <h4>规划</h4>
+        <p>读现场服务器台账、盘资源、匹配产品部署手册，<b>先出方案再动手</b>；多机集群也按这个流程走。</p>
+      </div>
+      <div class="tri">
+        <div class="no">03</div>
+        <h4>执行</h4>
+        <p>DSH 调公司大模型网关；只执行白名单动作，按方案用 Compose / 多机编排管产品。<b>拒绝任意 shell</b>。</p>
+      </div>
+      <div class="tri">
+        <div class="no">04</div>
+        <h4>留痕</h4>
+        <p>本地台账记录收到什么、做了什么、结果如何；证据打包落盘，<b>断网先存，恢复后重传</b>。</p>
+      </div>
+    </div>
+
+    <div class="subhead reveal">先盘资源，再出部署方案</div>
+    <p class="reveal" style="font-size:14px;color:var(--text-dim);max-width:880px">
+      客户现场可能是一台机器，也可能是一组微服务集群。边缘智能体管的是<b>这一现场的所有服务器</b>，
+      不是"一台机器"。部署前先读台账、盘资源，再结合产品部署手册生成方案——这是它最先能让人感知到的价值。
+      以前这类复杂部署最依赖老运维的经验；现在把它变成一套可复用、可检查的流程。
+    </p>
+    <div class="diag reveal">
+      <div class="dstep edge">
+        <div class="who">边缘 · 台账</div>
+        <h4>读取现场服务器台账</h4>
+        <p>现场有几台机器、各自配置、端口占用、已装中间件——<b>先读台账，不靠猜</b>。</p>
+      </div>
+      <div class="dstep edge">
+        <div class="who">边缘 · 盘点</div>
+        <h4>实时核对资源</h4>
+        <p>CPU / 内存 / 磁盘 / GPU / 内核 / Docker 版本，和台账对一遍，发现差异先修台账。</p>
+      </div>
+      <div class="dstep">
+        <div class="who">边缘 · 匹配</div>
+        <h4>匹配产品部署手册</h4>
+        <p>找到该产品的拓扑、依赖矩阵、资源下限与端口段，确认这套产品在这个现场能不能落。</p>
+      </div>
+      <div class="dstep">
+        <div class="who">边缘 · 出方案</div>
+        <h4>生成部署拓扑与资源分配</h4>
+        <p>哪台机器放哪个服务、端口怎么分、中间件复用哪一套，并标出<b>端口冲突、磁盘不足、单点风险</b>。</p>
+      </div>
+      <div class="dstep human">
+        <div class="who">人 · 确认</div>
+        <h4>确认后执行，结果回写台账</h4>
+        <p>方案由人确认再执行；执行完把实际拓扑、版本、端口回写台账，下次部署直接复用。</p>
+      </div>
+    </div>
+
+    <div class="subhead reveal">边缘工作区：<span class="g2">一份现场可读的长期记忆</span></div>
+    <div class="tree reveal"><span class="d">edge-workspace/</span>
+├─ AGENTS.md                 <span class="cmt">身份、红线、收尾约定（每轮加载）</span>
+├─ <span class="d">.dsh/skills/</span>              <span class="cmt">部署、排查、体检等按需技能</span>
+├─ <span class="d">inventory/servers/</span>         <span class="cmt">现场机器台账：SSH / 磁盘 / 端口</span>
+├─ <span class="d">projects/&lt;项目&gt;/</span>          <span class="cmt">DEPLOY.md + ops.json（机器可读事实）</span>
+├─ <span class="d">releases/&lt;release_id&gt;/</span>    <span class="cmt">已下载的交付清单与校验和</span>
+└─ <span class="d">evidence/&lt;task_id&gt;/</span>       <span class="cmt">日志、配置快照、断言结果</span></div>
+
+    <div class="note-band reveal">
+      <b>为什么边缘也要有台账</b> — 中心知道"应该是什么"，边缘知道"实际是什么"。两边冲突时以现实为准，
+      并把差异作为证据回传。<b>这正好复用了现有工作区"动手前读台账、动手后回写台账"的第一原则。</b>
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        边缘智能体不是"中心的遥控器"，而是<b>一个有本地记忆、能独立完成确定性动作的现场员工</b>。<br>
+        断网时它照样能巡检、能留证；联网后再把账对回来。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 协议 ============ -->
+<section id="protocol">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">05 · 信令与文件协议</span>
+      <h2>信令走 MQTT，大文件走对象存储，<span class="g2">两条通道互不拖累</span></h2>
+      <p>
+        现场网络最常见的故障不是"完全断网"，而是<b>带宽被大包占满、连接抖动、代理超时</b>。
+        把信令和文件分开，才能保证"升级包下载卡住"时，心跳和告警仍然通畅。
+      </p>
+    </div>
+
+    <div class="dual reveal">
+      <div class="dual-card">
+        <div class="dh"><span>SIGNAL</span><h4>MQTT / TLS · 8883</h4></div>
+        <p>只传<b>小而关键</b>的消息：任务信封、状态回执、心跳、遗嘱。QoS 1，至少一次投递，靠 <b>task_id 幂等</b>兜住重复。</p>
+      </div>
+      <div class="dual-card file">
+        <div class="dh"><span>FILE</span><h4>OBS 预签名 · 443</h4></div>
+        <p>只传<b>大而慢</b>的东西：交付包、日志包、证据包。预签名 URL + Range 断点续传，MQTT 里只出现 object_key 与 sha256。</p>
+      </div>
+    </div>
+
+    <div class="subhead reveal">主题设计：<span class="g2">一个边缘只能碰自己的主题</span></div>
+    <div class="tbl-wrap reveal">
+      <table class="tbl">
+        <thead><tr><th>主题</th><th>方向</th><th>QoS</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td><code>dsh/{project}/{edge}/cmd</code></td><td>中心 → 边缘</td><td>1</td><td>任务信封：升级、采集、巡检、通知</td></tr>
+          <tr><td><code>dsh/{project}/{edge}/evt</code></td><td>边缘 → 中心</td><td>1</td><td>状态变化、执行结果、断言摘要</td></tr>
+          <tr><td><code>dsh/{project}/{edge}/status</code></td><td>边缘 → 中心</td><td>1 + retained</td><td>在线状态；断线由 LWT 自动标记</td></tr>
+          <tr><td><code>dsh/{project}/{edge}/file</code></td><td>双向</td><td>1</td><td>只传 object_key、sha256、大小，不传内容</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="subhead reveal">任务信封：<span class="g2">中心下发的是任务，不是聊天</span></div>
+    <div class="code reveal">{
+  <span class="k">"v"</span>: 1,
+  <span class="k">"task_id"</span>: <span class="s">"uuid"</span>,
+  <span class="k">"type"</span>: <span class="s">"deploy | health | collect | diagnose | notify"</span>,
+  <span class="k">"project"</span>: <span class="s">"xx-video-project"</span>,
+  <span class="k">"edge_id"</span>: <span class="s">"edge-hz-001"</span>,
+  <span class="k">"release_id"</span>: <span class="s">"rel-20261123-001"</span>,
+  <span class="k">"params"</span>: { <span class="k">"services"</span>: [<span class="s">"api"</span>, <span class="s">"worker"</span>], <span class="k">"since"</span>: <span class="s">"30m"</span> },
+  <span class="k">"deadline"</span>: <span class="s">"2026-11-23T12:00:00Z"</span>,
+  <span class="k">"signature"</span>: <span class="s">"..."</span>
+}</div>
+
+    <div class="subhead reveal">状态机：<span class="g2">中心只认状态，不认"它说完成了"</span></div>
+    <div class="state-flow reveal">
+      <span class="st wait">issued</span><span class="ar">→</span>
+      <span class="st wait">acked</span><span class="ar">→</span>
+      <span class="st wait">running</span><span class="ar">→</span>
+      <span class="st ok">succeeded</span>
+      <span class="ar">/</span>
+      <span class="st bad">failed</span>
+      <span class="ar">/</span>
+      <span class="st bad">expired</span>
+    </div>
+
+    <div class="rule-grid reveal">
+      <div class="rule"><div class="rn">RULE 01</div><h5>幂等执行</h5><p>边缘按 task_id 去重，重复消息直接返回上次结果，不重复升级。</p></div>
+      <div class="rule"><div class="rn">RULE 02</div><h5>指令可过期</h5><p>超过 deadline 的指令拒绝执行，避免断网三天后连上补跑旧升级。</p></div>
+      <div class="rule"><div class="rn">RULE 03</div><h5>只传引用</h5><p>MQTT 不传大包；文件走预签名 URL，失败可断点续传。</p></div>
+      <div class="rule"><div class="rn">RULE 04</div><h5>双向不对称</h5><p>中心可下发任务；边缘只能上报状态与证据，不能反向调用中心管理接口。</p></div>
+      <div class="rule"><div class="rn">RULE 05</div><h5>设备级 ACL</h5><p>每个边缘证书只能订阅自己的 cmd、发布自己的 evt/status。</p></div>
+    </div>
+
+    <div class="note-band reveal">
+      <b>文件通道的鉴权不只看设备</b> — 预签名 URL 的签发以 <b>LDAP 认证的人</b> 为准，设备证书只负责通道身份。
+      这样即使边缘设备被克隆，也拿不到它没有授权的项目包。
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 链路 ============ -->
+<section id="chains">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">06 · 五条核心链路</span>
+      <h2>从部署到定位，<span class="g2">五条链路撑起日常运维</span></h2>
+      <p>
+        不用一上来做"全自动运维"。先把五条最常走的链路跑通，中心与边缘的配合就有了骨架。
+      </p>
+    </div>
+
+    <div class="chain-grid reveal">
+      <div class="chain wide focal">
+        <div class="ch"><span class="no">01</span><h4>部署规划</h4><span class="tag">边缘</span></div>
+        <ol>
+          <li>读取现场所有服务器台账，盘点 CPU / 内存 / 磁盘 / GPU / 端口 / 已有中间件</li>
+          <li>匹配该产品的部署手册、依赖矩阵与资源下限</li>
+          <li>生成部署拓扑与资源分配，标出端口冲突、磁盘不足、单点风险</li>
+          <li>人工确认后执行，实际拓扑与版本回写台账</li>
+        </ol>
+        <div class="foot">多机集群不是例外。复杂部署从"凭经验"变成"先算资源、再出方案"。</div>
+      </div>
+
+      <div class="chain">
+        <div class="ch"><span class="no">02</span><h4>锁版发布</h4><span class="tag">中心</span></div>
+        <ol>
+          <li>开发在测试环境验证通过</li>
+          <li>中心生成 BOM 草案，人确认兼容性</li>
+          <li>签名（镜像 cosign / 包 minisign）</li>
+          <li>写入发布台账，对边缘可见</li>
+        </ol>
+        <div class="foot">锁定后不可修改，只能新建版本。</div>
+      </div>
+
+      <div class="chain">
+        <div class="ch"><span class="no">03</span><h4>升级 / 回滚</h4><span class="tag">中心 + 边缘</span></div>
+        <ol>
+          <li>中心下发 deploy_release（人工审批）</li>
+          <li>边缘预签名下载，校验 SHA256 与签名</li>
+          <li>预检磁盘、端口、依赖、DB 版本</li>
+          <li>备份 → 应用 → 健康检查 → 上报断言</li>
+          <li>任一步失败，自动回滚到上一版本</li>
+        </ol>
+        <div class="foot">验收看断言与版本号，不看"命令返回 0"。</div>
+      </div>
+
+      <div class="chain">
+        <div class="ch"><span class="no">04</span><h4>健康检查</h4><span class="tag">边缘</span></div>
+        <ol>
+          <li>检查包版本化，跟发布一起锁定</li>
+          <li>边缘按包执行 HTTP / SQL / 进程 / GPU 检查</li>
+          <li>回传结构化 JSON + 原始证据</li>
+          <li>中心做趋势、阈值、告警</li>
+        </ol>
+        <div class="foot">检查包也锁版本，避免同项不同现场跑出不同结果。</div>
+      </div>
+
+      <div class="chain focal">
+        <div class="ch"><span class="no">05</span><h4>协同定位</h4><span class="tag">中心 + 边缘</span></div>
+        <ol>
+          <li>现场反馈问题，例如"视频无法算法分析"</li>
+          <li>中心按项目与已锁版本定位到 commit</li>
+          <li>读代码形成假设，下发有边界的采集任务</li>
+          <li>边缘采集日志 / 配置 / GPU / 网络证据</li>
+          <li>中心关联分析，输出根因与建议动作</li>
+        </ol>
+        <div class="foot">采集范围白名单、时间窗、上传前脱敏。</div>
+      </div>
+    </div>
+
+    <div class="subhead reveal">协同定位：<span class="g2">一次真实问题怎么走完</span></div>
+    <div class="diag reveal">
+      <div class="dstep human">
+        <div class="who">现场 · 人</div>
+        <h4>反馈问题</h4>
+        <p>"XX 项目的视频接入了，但算法分析不出结果。" 附带现象与发生时间，不要求现场先做判断。</p>
+      </div>
+      <div class="dstep">
+        <div class="who">中心 · 智能体</div>
+        <h4>定位项目与版本 SHA</h4>
+        <p>根据项目台账与已锁 BOM，确认现场跑的是 <b>rel-20261123-001</b>，对应 <b>video-ai@9f2c41e</b>，而不是某个分支的最新代码。</p>
+      </div>
+      <div class="dstep">
+        <div class="who">中心 · 智能体</div>
+        <h4>读代码，形成假设</h4>
+        <p>检查拉流、解码、模型加载、GPU 显存、许可证与配置项，列出<b>按可能性排序的假设清单</b>，每条假设对应需要什么证据。</p>
+      </div>
+      <div class="dstep">
+        <div class="who">中心 · 智能体</div>
+        <h4>下发有边界的采集任务</h4>
+        <p>指定服务、时间窗、日志级别、配置键、GPU 指标；<b>不做全盘打包</b>，避免把客户数据整包带走。</p>
+      </div>
+      <div class="dstep edge">
+        <div class="who">边缘 · DSH</div>
+        <h4>执行并上传证据</h4>
+        <p>按任务采集，断言结果与原始输出一起打包，sha256 校验后上传 OBS，MQTT 只回传 object_key 与摘要。</p>
+      </div>
+      <div class="dstep">
+        <div class="who">中心 · 智能体</div>
+        <h4>关联分析，输出根因</h4>
+        <p>把代码事实、配置事实、运行事实对齐，给出<b>根因 + 证据链 + 建议动作</b>；不确定的地方明确标注"待验证"。</p>
+      </div>
+      <div class="dstep human">
+        <div class="who">人 · 审批</div>
+        <h4>修复或开单</h4>
+        <p>配置类问题走审批后下发修复；代码缺陷带证据开单给研发。<b>AI 只提议，人签字。</b></p>
+      </div>
+    </div>
+
+    <div class="accept reveal">
+      <div class="ah">验收标准 · 可证伪</div>
+      <p>发布成功 ≠ 命令返回 0。中心验收必须同时满足：</p>
+      <ul>
+        <li>边缘断言 <b>PASS = N / FAIL = 0</b></li>
+        <li>实际版本号就是本次 <b>release_id</b></li>
+        <li>产物时间戳是本次构建，不是上次残留</li>
+        <li>关键服务 <b>PID 已变化</b>，不是"重启显示成功却没生效"</li>
+        <li>证据已上传，sha256 与边缘回执一致</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 选型 ============ -->
+<section id="stack">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">07 · 技术选型</span>
+      <h2>推荐一套<span class="g2">能落地、不过度设计</span>的组合</h2>
+      <p>
+        选型的原则只有一条：<b>现场越简单，中心越可控</b>。能在中心做的事不下放到边缘，能在边缘确定性执行的事不交给模型临场发挥。
+      </p>
+    </div>
+
+    <div class="tbl-wrap reveal">
+      <table class="tbl">
+        <thead><tr><th>能力</th><th>首选</th><th>备选</th><th>理由</th></tr></thead>
+        <tbody>
+          <tr><td>代码托管</td><td class="hi">公司现有 Git 仓库（映射公网）</td><td>GitLab CE / CodeArts</td><td>不重复建仓；中心智能体只读镜像，分析建议只作参考</td></tr>
+          <tr><td>镜像 / 制品</td><td class="hi">Harbor + OBS</td><td>华为 SWR</td><td>镜像与交付包分开管；OBS 预签名下载最省事</td></tr>
+          <tr><td>中心运行时</td><td class="hi">DSH + 本工作区模板</td><td>自研 Agent 框架</td><td>直接复用台账、技能、断言体系</td></tr>
+          <tr><td>中心服务</td><td class="hi">NestJS / Fastify + PostgreSQL + Redis</td><td>Python FastAPI</td><td>任务、设备、发布、审计都是常规后端能力</td></tr>
+          <tr><td>消息</td><td class="hi">EMQX 5</td><td>Mosquitto / 华为 IoTDA</td><td>TLS、设备级 ACL、共享订阅、遗嘱消息齐全</td></tr>
+          <tr><td>文件</td><td class="hi">OBS 预签名 + 断点续传</td><td>MinIO</td><td>MQTT 只传引用，大包不堵信令</td></tr>
+          <tr><td>边缘 Bridge</td><td class="hi">Go 单二进制</td><td>Rust / Node</td><td>Windows 客户机也能装，升级只换一个文件</td></tr>
+          <tr><td>边缘编排</td><td class="hi">Docker Compose（单机 / 多机）</td><td>k3s / systemd</td><td>按产品手册与现场资源选择，不强制单一形态</td></tr>
+          <tr><td>边缘模型</td><td class="hi">公司大模型网关</td><td>本地小模型</td><td>已映射公网，边缘 DSH 直接调用；不在现场堆 GPU</td></tr>
+          <tr><td>身份认证</td><td class="hi">公司 LDAP + 设备证书</td><td>OIDC / 本地账号</td><td>人证与设备证分离；取包必须人证，设备证只管通道</td></tr>
+          <tr><td>部署规划</td><td class="hi">部署手册 + 资源模板</td><td>人工经验</td><td>把复杂部署变成可复用方案，先盘资源再执行</td></tr>
+          <tr><td>签名校验</td><td class="hi">cosign + minisign</td><td>仅 SHA256</td><td>防中间人、防拿错包、防同版本重打包</td></tr>
+          <tr><td>观测</td><td class="hi">PostgreSQL + OBS + Prometheus/Grafana</td><td>Loki / ClickHouse</td><td>先满足健康趋势与证据检索，不追全套</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="why-grid reveal">
+      <div class="why">
+        <div class="wq">WHY NOT K8S</div>
+        <h4>不把 K8s 作为唯一形态</h4>
+        <p>不是每个现场都需要 K8s。边缘智能体按产品手册与资源判断：Compose 单机 / 多机、k3s 或原生，够用就好。</p>
+      </div>
+      <div class="why">
+        <div class="wq">WHY NOT LOCAL LLM</div>
+        <h4>不让边缘跑本地大模型</h4>
+        <p>模型能力、硬件成本、升级维护三笔账都不划算。公司网关已公网可达，边缘只负责编排与执行。</p>
+      </div>
+      <div class="why">
+        <div class="wq">WHY NOT MQTT FILES</div>
+        <h4>不用 MQTT 传文件</h4>
+        <p>大包会堵住信令通道，网络抖动时最容易出问题。文件走对象存储，失败可续传、可重试、可审计。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 08 风险与落地 ============ -->
+<section id="risk">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">08 · 风险与落地</span>
+      <h2>先把<span class="g2">一条链路</span>跑通，再谈规模化</h2>
+      <p>
+        这套架构最大的风险不是技术选型，而是<b>远程执行本身</b>：中心一旦被攻破，等于拿到所有客户现场。
+        所以安全与审批不是后加的功能，而是第一版就必须有的地基。
+      </p>
+    </div>
+
+    <div class="subhead reveal">已经确定的四个选择</div>
+    <div class="dec-grid reveal">
+      <div class="dec">
+        <div class="dk">INFERENCE</div>
+        <h4>公司大模型网关</h4>
+        <p>已映射公网，边缘 DSH 直接调用；依托 DSH 的编排能力与本地台账。</p>
+      </div>
+      <div class="dec">
+        <div class="dk">CODE</div>
+        <h4>现有 Git 仓库 + 只读镜像</h4>
+        <p>公司仓库映射公网；中心智能体只读分析，最终由研发判断与修改。</p>
+      </div>
+      <div class="dec">
+        <div class="dk">RUNTIME</div>
+        <h4>按手册与资源部署</h4>
+        <p>Compose 为主，多机集群按产品手册选择；部署前先盘资源、出方案。</p>
+      </div>
+      <div class="dec">
+        <div class="dk">AUTOMATION</div>
+        <h4>读自动 · 写审批</h4>
+        <p>LDAP 统一认证；采集与巡检自动跑，升级、重启、改配置必须人工确认。</p>
+      </div>
+    </div>
+
+    <div class="subhead reveal">主要风险与应对</div>
+    <div class="tbl-wrap reveal">
+      <table class="tbl">
+        <thead><tr><th>风险</th><th>说明</th><th>缓解</th></tr></thead>
+        <tbody>
+          <tr><td class="bad">远程执行 = 远程 RCE</td><td>中心被攻破，等于所有客户现场失守</td><td>mTLS 设备证书、设备级 ACL、动作白名单、双人审批、签名包、最小权限系统账号</td></tr>
+          <tr><td class="warn">客户网络策略变化</td><td>封 8883、强制代理、流量审计</td><td>MQTT over WebSocket 443、代理配置、HTTPS 长轮询降级</td></tr>
+          <tr><td class="warn">弱网与断网</td><td>下载中断、指令丢失、重复执行</td><td>断点续传、task_id 幂等、指令 TTL、本地队列</td></tr>
+          <tr><td class="bad">发布"假成功"</td><td>命令返回 0，但服务没起来</td><td>边缘断言 + 证据回传 + 版本号 / 时间戳校验</td></tr>
+          <tr><td class="warn">多产品线分支爆炸</td><td>每个客户一个长期分支，最后合不回去</td><td>主干 + 发布分支 + 客户 overlay；BOM 记录每个组件 SHA</td></tr>
+          <tr><td class="bad">项目包越权获取</td><td>宽进登记后，非公司人员也可能尝试取包</td><td>LDAP 统一认证；校验"人 → 项目 → 边缘"授权；短时预签名；全程审计</td></tr>
+          <tr><td class="warn">多机部署资源不足</td><td>端口冲突、磁盘不够、依赖缺失导致部署失败</td><td>部署前资源评估与预检；方案人工确认；失败可回滚</td></tr>
+          <tr><td class="warn">模型网关不可用</td><td>诊断能力下降，现场操作受影响</td><td>确定性动作不依赖模型；中心降级为人工模式</td></tr>
+          <tr><td class="warn">数据合规</td><td>日志可能含客户敏感数据</td><td>采集白名单、字段脱敏、保留期、客户授权</td></tr>
+          <tr><td class="warn">平台单点</td><td>Git 仓库 / MQTT / DB 故障导致全部失联</td><td>边缘可独立运行；中心服务备份与故障演练</td></tr>
+          <tr><td class="warn">边缘 Agent 自升级失败</td><td>升级后连不上，现场失联</td><td>双槽、看门狗、失败自动回退、保留上一可用版本</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="subhead reveal">落地顺序：<span class="g2">先闭环，再铺量</span></div>
+    <div class="phase-grid reveal">
+      <div class="phase">
+        <div class="pn">PHASE 0 · 证明闭环</div>
+        <h4>一个项目 + 2~3 个边缘</h4>
+        <ul>
+          <li>部署规划：盘资源 → 出方案 → 执行</li>
+          <li>发布清单、签名与校验</li>
+          <li>升级 / 回滚 / 断言验收</li>
+          <li>健康上报与日志采集</li>
+          <li>LDAP 取包鉴权 + 审批后下发</li>
+        </ul>
+        <p style="margin-top:10px">只验证一件事：<b>盘资源 → 部署 → 锁版 → 执行 → 证据回传 → 验收</b>。</p>
+      </div>
+      <div class="phase">
+        <div class="pn">PHASE 1 · 可交付</div>
+        <h4>多项目 / 多产品线</h4>
+        <ul>
+          <li>BOM 组合与兼容矩阵</li>
+          <li>多机集群产品的部署手册与资源模板</li>
+          <li>RBAC、审批流、审计查询</li>
+          <li>舰队看板与健康趋势</li>
+          <li>金丝雀边缘：先升一个，再全量</li>
+        </ul>
+        <p style="margin-top:10px">开始有"交付标准动作"，而不是每个项目重新发明一遍。</p>
+      </div>
+      <div class="phase">
+        <div class="pn">PHASE 2 · 规模化</div>
+        <h4>多租户与自动化</h4>
+        <ul>
+          <li>MQTT 集群与容量规划</li>
+          <li>增量包、离线 / 隔离模式</li>
+          <li>策略自动化与自愈</li>
+          <li>跨区域与容灾</li>
+        </ul>
+        <p style="margin-top:10px">只有在 P0/P1 的链路稳定后，自动化才值得放开。</p>
+      </div>
+    </div>
+
+    <div class="subhead reveal">上线前必须能回答的<span class="g2">七个问题</span></div>
+    <div class="check-list reveal">
+      <div class="check"><span class="ck">[ ]</span><span>边缘是否<b>没有任何入站端口</b>？断网 24 小时后重连，会不会补跑过期指令？</span></div>
+      <div class="check"><span class="ck">[ ]</span><span>发布包是否<b>签名与 SHA256 校验通过</b>，且版本号不可被覆盖？</span></div>
+      <div class="check"><span class="ck">[ ]</span><span>升级失败是否<b>自动回滚</b>，证据是否可查、可追溯？</span></div>
+      <div class="check"><span class="ck">[ ]</span><span>每条写操作是否都有<b>审批人与审计记录</b>，能回答"谁在什么时候动了哪台机器"？</span></div>
+      <div class="check"><span class="ck">[ ]</span><span>中心验收是否只看<b>断言与证据</b>，而不是"命令返回 0"？</span></div>
+      <div class="check"><span class="ck">[ ]</span><span>多机部署是否<b>先盘资源、再出方案</b>，端口 / 磁盘 / 依赖预检通过？</span></div>
+      <div class="check"><span class="ck">[ ]</span><span>取包人是否经过 <b>LDAP 认证</b>，且"人 → 项目 → 边缘"的授权有留痕？</span></div>
+    </div>
+
+    <div class="warn-band reveal">
+      <div class="wh">四条不可逾越的红线</div>
+      <p>
+        <b>发布不可变</b>——改了就新建版本；<b>边缘不存源码</b>——只留运行证据；
+        <b>写操作必须审批</b>——AI 提议、人签字；<b>指令必须可过期</b>——断网三天后连上，不许补跑旧升级。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 尾声 ============ -->
+<section id="epilogue">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">尾声</span>
+      <h2>这套架构真正交付的，<span class="g2">不是 AI，是确定性</span></h2>
+    </div>
+    <div class="epi-card reveal">
+      <div class="epi-paras">
+        <p>
+          中心锁版，给的是<b>版本确定性</b>：所有人讨论的是同一份 BOM，而不是"我这边最新代码"。
+          边缘断言，给的是<b>执行确定性</b>：升级成功不是"命令跑完了"，而是端口、健康点、PID、时间戳都对得上。
+          人工审批，给的是<b>权限确定性</b>：每一次写操作都能回答"谁批准的、为什么批"。
+        </p>
+        <p>
+          AI 在这套架构里的位置，是<b>降低理解成本</b>：把代码、日志、配置和现场证据串起来，让定位从"翻半天"变成"有假设、有证据、有结论"。
+          它不负责保证确定性——<span class="hl">确定性由台账、签名、断言和审批来保证</span>。
+        </p>
+        <p>
+          所以如果只能先做一件事，我建议是：<b>用一个真实项目，把"盘资源 → 部署 → 锁版 → 升级 → 断言 → 回传 → 验收"跑通</b>。
+          跑通之后，多产品线、多项目、多机集群都是在这条链路上加维度；跑不通，加再多 Agent 也只是把不确定性放大。
+        </p>
+      </div>
+      <div class="epi-motto">中心锁版</div>
+      <div class="epi-motto2">边缘断言</div>
+      <div class="epi-divider"></div>
+      <p class="epi-sub">
+        让 AI 去理解，让系统去证明。<br/>
+        <b>能被证明的运维，才敢放到客户现场。</b>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 页脚 ============ -->
+<footer>
+  <div class="wrap">
+    <div class="fm">架构构思 · <b>云运维架构 · 中心管控与边缘交付的两级智能体</b></div>
+    <div class="fm">现有 Git 仓库 · 资源评估 · MQTT / OBS · LDAP + 写审批 · <b>先把一条链路跑通</b></div>
+  </div>
+</footer>
+
+<script>
+/* 入场观察 */
+const io=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}});
+},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* 导航高亮 */
+const secs=[...document.querySelectorAll('section[id]')];
+const navA=[...document.querySelectorAll('.nav-links a')];
+const io4=new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(e.isIntersecting){
+      navA.forEach(a=>a.classList.toggle('on', a.getAttribute('href')==='#'+e.target.id));
+    }
+  });
+},{threshold:0,rootMargin:'-45% 0px -50% 0px'});
+secs.forEach(s=>io4.observe(s));
+</script>
+</body>
+</html>

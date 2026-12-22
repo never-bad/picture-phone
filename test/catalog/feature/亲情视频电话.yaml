@@ -1,0 +1,119 @@
+# 功能专项用例 · 亲情视频电话
+# 规范：rule/test_rule.md
+# 改到对应功能时跑（T1 相关子集）。
+
+version: 1
+scope: FEAT
+
+cases:
+  - id: TC-UI-FEAT-001
+    title: 照片拖动排序后照片墙顺序一致
+    layer: UI
+    scope: FEAT
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-12
+    mode: ai
+    script: "-"
+    data: [family_config_seed, sample_photo_jpg]
+    roles: [admin]
+    asserts: 在管理页把「家人照片 3」拖到第一位保存后，照片墙第一张即为该照片
+    status: active
+    owner: frontend
+
+  - id: TC-UI-FEAT-001
+    title: 管理端虚拟平板编排后照片墙一致
+    layer: UI
+    scope: FEAT
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-12
+    mode: ai
+    script: "-"
+    data: [family_config_seed, sample_photo_jpg]
+    roles: [admin]
+    asserts: 管理页把照片拖到虚拟平板、拉伸为大图并点保存后，照片墙排列与大小和虚拟平板预览一致；未保存时照片墙不变化
+    status: active
+    owner: frontend
+
+  - id: TC-UI-FEAT-002
+    title: 点击无绿色角标的相册照片进入翻看而非拨号
+    layer: UI
+    scope: FEAT
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/老人使用.html#REQ-VTEL-07
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 点击底部相册条中无角标照片后进入全屏翻看，不进入拨打流程
+    status: active
+    owner: frontend
+
+  - id: TC-UI-FEAT-003
+    title: 关闭自动接听开关后来电不自动接
+    layer: UI
+    scope: FEAT
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-16
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 设置页关闭自动接听并保存后，模拟白名单来电不自动接、显示大接听图标
+    status: active
+    owner: frontend
+
+  - id: TC-UI-FEAT-004
+    title: 界面主题远程切换后照片墙外观更新
+    layer: UI
+    scope: FEAT
+    priority: P2
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-16
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 设置页选择「清新白」保存后，照片墙以清新白主题显示；改回「暖色暗底」同样生效
+    status: active
+    owner: frontend
+
+  - id: TC-API-FEAT-001
+    title: 上传非图片或超大文件被拒
+    layer: API
+    scope: FEAT
+    priority: P2
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-12
+    mode: ai
+    script: "-"
+    data: [invalid_upload_txt]
+    roles: [admin]
+    asserts: 上传非图片文件返回失败提示「上传失败」，照片墙无变化
+    status: active
+    owner: backend
+
+  - id: TC-API-FEAT-002
+    title: 自动免提开关关闭后下发的配置状态正确
+    layer: API
+    scope: FEAT
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-16
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 关闭自动免提保存后，设备拉取的配置中自动免提状态为关闭
+    status: active
+    owner: backend
+
+  - id: TC-API-FEAT-004
+    title: 退出锁定模式指令执行后设备回报结果
+    layer: API
+    scope: FEAT
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/设备与同步.html#REQ-VTEL-24
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 下发「退出锁定模式」并在设备回报后，设备状态页显示该指令已执行
+    status: active
+    owner: backend

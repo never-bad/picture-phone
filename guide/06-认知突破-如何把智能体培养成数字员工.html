@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>认知突破 · 如何把智能体培养成数字员工 —— DevOps 工作区实战详解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============ 设计令牌（与「实战详解」系列保持一致） ============ */
+:root{
+  --bg:#080d18;
+  --bg-2:#0b1222;
+  --panel:#0f1830;
+  --panel-2:#0c1428;
+  --line:rgba(45,212,191,.16);
+  --line-strong:rgba(45,212,191,.4);
+  --teal:#2dd4bf;
+  --teal-dim:#14b8a6;
+  --amber:#fbbf24;
+  --indigo:#818cf8;
+  --pink:#f472b6;
+  --green:#34d399;
+  --red:#fb7185;
+  --text:#e6edf6;
+  --text-dim:#93a4bd;
+  --text-mute:#5b6b85;
+  --maxw:1240px;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --display:'Sora',sans-serif;
+  --body:'Noto Sans SC','Sora',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--body);
+  line-height:1.7;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(45,212,191,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(45,212,191,.035) 1px,transparent 1px);
+  background-size:46px 46px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 40%,#000 30%,transparent 90%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(circle at 18% 12%,rgba(129,140,248,.10),transparent 40%),
+             radial-gradient(circle at 85% 80%,rgba(45,212,191,.10),transparent 42%),
+             radial-gradient(circle at 60% 50%,rgba(251,191,36,.05),transparent 50%);
+}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px;position:relative;z-index:1}
+a{color:var(--teal);text-decoration:none}
+::selection{background:var(--teal);color:#04121a}
+
+/* ============ 导航 ============ */
+nav.top{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  backdrop-filter:blur(14px);
+  background:rgba(8,13,24,.74);
+  border-bottom:1px solid var(--line);
+}
+nav.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;max-width:1340px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.3px;white-space:nowrap}
+.brand .dot{width:10px;height:10px;border-radius:2px;background:var(--teal);box-shadow:0 0 12px var(--teal);transform:rotate(45deg);animation:spin 6s linear infinite}
+.brand span{color:var(--text-dim);font-weight:400;font-family:var(--mono);font-size:11px}
+.nav-links{display:flex;gap:3px;flex-wrap:wrap}
+.nav-links a{
+  color:var(--text-dim);font-size:13px;padding:7px 11px;border-radius:8px;
+  font-family:var(--mono);transition:.25s;border:1px solid transparent;white-space:nowrap;
+}
+.nav-links a:hover{color:var(--teal);background:rgba(45,212,191,.07);border-color:var(--line)}
+
+/* ============ Hero ============ */
+#hero{min-height:100vh;display:flex;align-items:center;position:relative;padding:92px 0 64px}
+#hero .wrap{max-width:900px;margin:0 auto;text-align:center}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;
+  color:var(--teal);letter-spacing:2px;text-transform:uppercase;
+  border:1px solid var(--line);padding:6px 14px;border-radius:40px;background:rgba(45,212,191,.05);
+  animation:fadeUp .8s .1s both;
+}
+.eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal);animation:pulse 2s infinite}
+#hero h1{
+  font-family:var(--display);font-weight:800;font-size:clamp(34px,5vw,62px);
+  line-height:1.1;margin:22px 0 0;letter-spacing:-1px;
+  animation:fadeUp .9s .2s both;
+}
+#hero h1 .grad{
+  background:linear-gradient(110deg,var(--teal),var(--indigo) 60%,var(--pink));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+#hero p.lead{
+  color:var(--text-dim);font-size:16px;max-width:640px;margin:20px auto 0;
+  animation:fadeUp 1s .35s both;
+}
+#hero p.lead b{color:var(--teal);font-weight:500}
+.hero-cta{display:flex;gap:14px;margin-top:32px;justify-content:center;animation:fadeUp 1s .5s both;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:10px;
+  font-family:var(--mono);font-size:14px;font-weight:500;transition:.25s;cursor:pointer;border:1px solid transparent;
+}
+.btn.primary{background:var(--teal);color:#04121a;box-shadow:0 8px 30px -8px var(--teal)}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 14px 36px -8px var(--teal)}
+.btn.ghost{border-color:var(--line-strong);color:var(--text);background:rgba(45,212,191,.04)}
+.btn.ghost:hover{border-color:var(--teal);color:var(--teal);background:rgba(45,212,191,.1)}
+.scroll-hint{
+  position:absolute;left:50%;bottom:26px;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  color:var(--text-mute);font-family:var(--mono);font-size:11px;letter-spacing:2px;
+  animation:fadeUp 1s 1s both;
+}
+.scroll-hint .mouse{width:22px;height:36px;border:1.5px solid var(--text-mute);border-radius:12px;position:relative}
+.scroll-hint .mouse::after{content:"";position:absolute;left:50%;top:7px;width:3px;height:8px;background:var(--teal);border-radius:2px;transform:translateX(-50%);animation:scrollLine 1.6s ease-in-out infinite}
+
+/* ============ 通用章节 ============ */
+section{position:relative;padding:90px 0}
+.sec-head{margin-bottom:44px}
+.sec-tag{
+  display:inline-block;font-family:var(--mono);font-size:12px;color:var(--teal);
+  border-top:2px solid var(--teal);padding-top:8px;letter-spacing:3px;
+}
+.sec-head h2{
+  font-family:var(--display);font-weight:800;font-size:clamp(26px,3.4vw,40px);
+  margin-top:14px;letter-spacing:-.5px;line-height:1.2;
+}
+.sec-head h2 .g2{background:linear-gradient(110deg,var(--teal),var(--indigo));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sec-head p{color:var(--text-dim);font-size:14.5px;max-width:820px;margin-top:12px}
+.sec-head p b{color:var(--text)}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* ============ 起点：错配对比 ============ */
+.mismatch{display:grid;grid-template-columns:1fr 78px 1fr;gap:14px;align-items:stretch}
+.side{
+  border-radius:18px;padding:26px 24px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));position:relative;overflow:hidden;
+}
+.side::after{content:"";position:absolute;top:-90px;right:-60px;width:220px;height:220px;border-radius:50%;filter:blur(72px);opacity:.16;pointer-events:none}
+.side.a::after{background:var(--indigo)}
+.side.b::after{background:var(--teal)}
+.side .k{font-family:var(--mono);font-size:12px;letter-spacing:2px}
+.side.a .k{color:var(--indigo)}
+.side.b .k{color:var(--teal)}
+.side h3{font-family:var(--display);font-weight:700;font-size:19px;margin-top:12px}
+.side.a h3{color:var(--indigo)}
+.side.b h3{color:var(--teal)}
+.side .svc-list{margin-top:14px;font-size:14px;color:var(--text-dim);line-height:1.95}
+.side .svc-list b{color:var(--text)}
+.side .svc-list span{display:block;position:relative;padding-left:16px}
+.side .svc-list span::before{content:"▹";position:absolute;left:0;color:var(--teal)}
+.side.a .svc-list span::before{color:var(--indigo)}
+.mmid{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--text-mute);font-family:var(--mono);font-size:12px;text-align:center;line-height:1.7}
+.mmid .ar{font-size:22px;color:var(--teal)}
+
+/* 运维四特质 */
+.traits{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+.tr{
+  border-radius:14px;padding:18px 16px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s;
+}
+.tr:hover{transform:translateY(-3px);border-color:var(--line-strong)}
+.tr .ic{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(45,212,191,.12);color:var(--teal);margin-bottom:10px}
+.tr h4{font-family:var(--display);font-weight:600;font-size:14.5px}
+.tr p{font-size:12.5px;color:var(--text-dim);margin-top:6px}
+
+/* ============ 大脑：记忆结构 ============ */
+#brain .brain-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:stretch}
+.tree-panel{
+  border-radius:18px;padding:22px 22px 20px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+}
+.tree-panel .tp-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tree-panel .tp-h b{font-family:var(--display);font-weight:700;font-size:15px}
+.tree-panel .tp-h code{font-family:var(--mono);font-size:11.5px;color:var(--text-mute)}
+.tree{font-family:var(--mono);font-size:12.5px;line-height:2;color:var(--text-dim)}
+.tree .row{display:flex;align-items:baseline;gap:8px;border-radius:7px;padding:1px 6px;transition:.25s}
+.tree .row:hover{background:rgba(45,212,191,.06)}
+.tree .row.is-dir{color:var(--text)}
+.tree .br{color:var(--text-mute)}
+.tree .nm{color:var(--text)}
+.tree .cmt{color:var(--text-mute);font-size:11px}
+.tree .row.root .nm{color:var(--teal);font-weight:700}
+.badge-load{
+  margin-left:auto;font-family:var(--mono);font-size:10.5px;padding:1px 8px;border-radius:20px;white-space:nowrap;
+}
+.badge-load.always{color:var(--amber);border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
+.badge-load.ondemand{color:var(--indigo);border:1px solid rgba(129,140,248,.4);background:rgba(129,140,248,.08)}
+.badge-load.write{color:var(--green);border:1px solid rgba(52,211,153,.4);background:rgba(52,211,153,.08)}
+.badge-load.read{color:var(--teal);border:1px solid rgba(45,212,191,.4);background:rgba(45,212,191,.08)}
+
+.role-panel{display:flex;flex-direction:column;gap:12px}
+.role{
+  border-radius:14px;padding:16px 18px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));border-left:2px solid var(--teal);
+}
+.role:nth-child(2){border-left-color:var(--indigo)}
+.role:nth-child(3){border-left-color:var(--pink)}
+.role:nth-child(4){border-left-color:var(--amber)}
+.role:nth-child(5){border-left-color:var(--green)}
+.role .rh{display:flex;align-items:center;gap:9px}
+.role .rh b{font-family:var(--display);font-weight:600;font-size:14px}
+.role .rh code{font-family:var(--mono);font-size:11px;color:var(--text-mute)}
+.role p{font-size:12.5px;color:var(--text-dim);margin-top:6px}
+
+/* ============ 五支柱 ============ */
+#pillars{background:linear-gradient(180deg,transparent,rgba(45,212,191,.03) 50%,transparent)}
+.pillar{
+  border-radius:20px;border:1px solid var(--line);overflow:hidden;margin-bottom:20px;
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s;
+}
+.pillar:hover{border-color:var(--line-strong)}
+.pillar .ph{display:flex;align-items:center;gap:16px;padding:22px 26px;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.pillar .pn{
+  font-family:var(--display);font-weight:800;font-size:16px;color:#04121a;
+  width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.pillar.p1 .pn{background:var(--teal)}
+.pillar.p2 .pn{background:var(--indigo)}
+.pillar.p3 .pn{background:var(--pink)}
+.pillar.p4 .pn{background:var(--amber)}
+.pillar.p5 .pn{background:var(--green)}
+.pillar .ph h3{font-family:var(--display);font-weight:700;font-size:clamp(18px,2.3vw,23px)}
+.pillar .ph .sub{font-family:var(--mono);font-size:12px;color:var(--text-mute);width:100%;margin-left:60px;margin-top:-14px}
+.pillar .pbody{padding:20px 26px 24px}
+.pillar .prow{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pillar .block h5{font-family:var(--display);font-weight:600;font-size:14px;color:var(--text);display:flex;align-items:center;gap:8px}
+.pillar .block h5 .bd{width:6px;height:6px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal)}
+.pillar.p2 .block h5 .bd{background:var(--indigo);box-shadow:0 0 8px var(--indigo)}
+.pillar.p3 .block h5 .bd{background:var(--pink);box-shadow:0 0 8px var(--pink)}
+.pillar.p4 .block h5 .bd{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.pillar.p5 .block h5 .bd{background:var(--green);box-shadow:0 0 8px var(--green)}
+.pillar .block p{font-size:13.5px;color:var(--text-dim);margin-top:9px;line-height:1.85}
+.pillar .block p b{color:var(--text)}
+.pillar .block code{font-family:var(--mono);font-size:12px;color:var(--teal);background:rgba(45,212,191,.07);padding:1px 6px;border-radius:5px}
+.pillar.p2 .block code{color:var(--indigo);background:rgba(129,140,248,.08)}
+.pillar.p3 .block code{color:var(--pink);background:rgba(244,114,182,.08)}
+.pillar.p4 .block code{color:var(--amber);background:rgba(251,191,36,.08)}
+.pillar.p5 .block code{color:var(--green);background:rgba(52,211,153,.08)}
+.pillar .block ul{margin-top:9px;list-style:none}
+.pillar .block li{font-size:13px;color:var(--text-dim);padding-left:16px;position:relative;line-height:1.9}
+.pillar .block li::before{content:"▹";position:absolute;left:0;color:var(--teal)}
+.pillar.p2 .block li::before{color:var(--indigo)}
+.pillar.p3 .block li::before{color:var(--pink)}
+.pillar.p4 .block li::before{color:var(--amber)}
+.pillar.p5 .block li::before{color:var(--green)}
+.pillar .pit{
+  margin-top:16px;padding:12px 14px;border-radius:10px;font-size:12.5px;line-height:1.8;
+  border:1px dashed var(--line-strong);background:rgba(251,191,36,.05);color:var(--text-dim);
+}
+.pillar .pit b{color:var(--amber);font-family:var(--mono);font-size:11.5px}
+
+/* 技能分工表 */
+.skill-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.sk{
+  border-radius:12px;padding:14px 16px;border:1px solid var(--line);
+  background:rgba(45,212,191,.03);transition:.3s;
+}
+.sk:hover{border-color:var(--line-strong);transform:translateY(-2px)}
+.sk .sn{font-family:var(--mono);font-size:12.5px;font-weight:700;color:var(--teal)}
+.sk.entry{grid-column:span 3;background:rgba(45,212,191,.07);border-color:var(--line-strong)}
+.sk.entry .sn{font-size:13.5px}
+.sk .sd{font-size:12.5px;color:var(--text-dim);margin-top:7px;line-height:1.75}
+.sk .sd b{color:var(--text)}
+.sk.entry .sd{color:var(--text-dim)}
+
+/* 台账体量上限表 */
+.limit-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:14px}
+.limit-table th{
+  text-align:left;font-family:var(--mono);font-size:11.5px;color:var(--text-dim);
+  border-bottom:1px solid var(--line-strong);padding:9px 12px;letter-spacing:1px;
+}
+.limit-table td{border-bottom:1px solid var(--line);padding:9px 12px;color:var(--text-dim);vertical-align:top}
+.limit-table td b{color:var(--text)}
+.limit-table code{font-family:var(--mono);font-size:11.5px;color:var(--amber)}
+.limit-table tr:hover td{background:rgba(45,212,191,.03)}
+
+/* ============ 训练闭环 ============ */
+#loop .loop-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
+.loop-svg-wrap{
+  border-radius:20px;padding:16px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+}
+.loop-svg-wrap svg{display:block;width:100%;height:auto}
+.loop-node-circle{fill:url(#loopGrad);stroke:var(--line-strong);filter:drop-shadow(0 4px 14px rgba(45,212,191,.2))}
+.loop-node-name{font-family:var(--display);font-weight:700;font-size:14px;fill:var(--text)}
+.loop-node-idx{font-family:var(--mono);font-size:11px;fill:var(--text-mute)}
+.loop-ring{fill:none;stroke:var(--teal);stroke-width:1.6;stroke-dasharray:6 10;opacity:.55;animation:dashMove 2.4s linear infinite}
+.loop-center{font-family:var(--display);font-weight:800;font-size:15px;fill:var(--text)}
+.loop-center-sub{font-family:var(--mono);font-size:11px;fill:var(--text-mute)}
+.step-list{display:flex;flex-direction:column;gap:10px}
+.step-item{display:flex;gap:14px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s}
+.step-item:hover{transform:translateX(4px);border-color:var(--line-strong)}
+.step-item .si{
+  font-family:var(--mono);font-weight:700;font-size:12px;color:#04121a;width:26px;height:26px;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--teal);
+}
+.step-item:nth-child(2) .si{background:var(--indigo)}
+.step-item:nth-child(3) .si{background:var(--pink)}
+.step-item:nth-child(4) .si{background:var(--amber)}
+.step-item:nth-child(5) .si{background:var(--green)}
+.step-item:nth-child(6) .si{background:var(--teal-dim)}
+.step-item .sc h4{font-family:var(--display);font-weight:600;font-size:14px}
+.step-item .sc p{font-size:12.5px;color:var(--text-dim);margin-top:4px;line-height:1.8}
+.step-item .sc code{font-family:var(--mono);font-size:11.5px;color:var(--teal)}
+
+/* ============ 设计原则 ============ */
+#principle{background:linear-gradient(180deg,transparent,rgba(129,140,248,.04) 45%,transparent)}
+.duel2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dd{
+  border-radius:18px;padding:24px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));position:relative;overflow:hidden;
+}
+.dd.fish{border-top:2px solid var(--text-mute)}
+.dd.fisher{border-top:2px solid var(--teal)}
+.dd .dt{font-family:var(--mono);font-size:12px;letter-spacing:2px}
+.dd.fish .dt{color:var(--text-mute)}
+.dd.fisher .dt{color:var(--teal)}
+.dd h4{font-family:var(--display);font-weight:700;font-size:18px;margin-top:10px}
+.dd.fish h4{color:var(--text-dim)}
+.dd.fisher h4{color:var(--teal)}
+.dd p{font-size:13.5px;color:var(--text-dim);margin-top:10px;line-height:1.9}
+.dd p b{color:var(--text)}
+.dd ul{margin-top:12px;list-style:none}
+.dd li{font-size:13px;color:var(--text-dim);padding-left:16px;position:relative;line-height:1.9}
+.dd li::before{content:"▹";position:absolute;left:0;color:var(--text-mute)}
+.dd.fisher li::before{color:var(--teal)}
+.principle-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
+.pc{
+  border-radius:16px;padding:20px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s;border-top:2px solid var(--teal);
+}
+.pc:nth-child(2){border-top-color:var(--indigo)}
+.pc:nth-child(3){border-top-color:var(--pink)}
+.pc:hover{transform:translateY(-4px)}
+.pc .pc-no{font-family:var(--mono);font-weight:700;font-size:13px}
+.pc:nth-child(1) .pc-no{color:var(--teal)}
+.pc:nth-child(2) .pc-no{color:var(--indigo)}
+.pc:nth-child(3) .pc-no{color:var(--pink)}
+.pc h4{font-family:var(--display);font-weight:700;font-size:15.5px;margin-top:8px}
+.pc p{font-size:13px;color:var(--text-dim);margin-top:8px;line-height:1.85}
+.pc p b{color:var(--text)}
+
+/* ============ 实战沉淀（事故 → 规则） ============ */
+.case-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.case-table th{
+  text-align:left;font-family:var(--mono);font-size:11.5px;color:var(--text-dim);
+  border-bottom:1px solid var(--line-strong);padding:10px 12px;letter-spacing:1px;white-space:nowrap;
+}
+.case-table td{border-bottom:1px solid var(--line);padding:11px 12px;color:var(--text-dim);vertical-align:top;line-height:1.75}
+.case-table td b{color:var(--text)}
+.case-table tr:hover td{background:rgba(45,212,191,.03)}
+.case-table .dt2{font-family:var(--mono);font-size:11.5px;color:var(--amber);white-space:nowrap}
+.case-table .to{font-family:var(--mono);font-size:11.5px;color:var(--teal)}
+.case-table .chk{font-family:var(--mono);font-size:11.5px;color:var(--green)}
+.case-wrap{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(160deg,var(--panel),var(--panel-2))}
+.case-note{margin-top:14px;font-size:12.5px;color:var(--text-mute);line-height:1.85}
+.case-note b{color:var(--teal)}
+
+/* ============ 认知突破 ============ */
+#breakthrough{background:linear-gradient(180deg,transparent,rgba(244,114,182,.05) 50%,rgba(129,140,248,.05) 100%)}
+.bt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.bt{
+  border-radius:18px;padding:30px 26px;text-align:center;position:relative;overflow:hidden;
+  border:1px solid var(--line);background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s;
+}
+.bt:hover{transform:translateY(-5px)}
+.bt::after{content:"";position:absolute;top:-80px;left:50%;transform:translateX(-50%);width:200px;height:200px;border-radius:50%;filter:blur(70px);opacity:.2}
+.bt.b1::after{background:var(--teal)}
+.bt.b2::after{background:var(--indigo)}
+.bt.b3::after{background:var(--pink)}
+.bt .bi{width:54px;height:54px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;position:relative}
+.bt.b1 .bi{color:var(--teal);border:2px solid var(--teal)}
+.bt.b2 .bi{color:var(--indigo);border:2px solid var(--indigo)}
+.bt.b3 .bi{color:var(--pink);border:2px solid var(--pink)}
+.bt .bi::before{content:"";position:absolute;inset:-8px;border-radius:50%;border:1.5px dashed;opacity:.45;animation:spin 16s linear infinite}
+.bt.b1 .bi::before{border-color:var(--teal)}
+.bt.b2 .bi::before{border-color:var(--indigo)}
+.bt.b3 .bi::before{border-color:var(--pink)}
+.bt h4{font-family:var(--display);font-weight:700;font-size:17px;margin-top:18px}
+.bt.b1 h4{color:var(--teal)}
+.bt.b2 h4{color:var(--indigo)}
+.bt.b3 h4{color:var(--pink)}
+.bt p{font-size:13.5px;color:var(--text-dim);margin-top:10px;line-height:1.9;text-align:left}
+.bt p b{color:var(--text)}
+.bt .verdict{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-family:var(--mono);font-size:12.5px}
+.bt.b1 .verdict{color:var(--teal)}
+.bt.b2 .verdict{color:var(--indigo)}
+.bt.b3 .verdict{color:var(--pink)}
+
+/* ============ 尾声 ============ */
+#epilogue{background:linear-gradient(180deg,transparent,rgba(45,212,191,.05) 45%,rgba(129,140,248,.06) 100%);position:relative;overflow:hidden}
+#epilogue::before{content:"";position:absolute;left:-20%;right:-20%;bottom:-40%;height:70%;background:radial-gradient(ellipse at center,rgba(45,212,191,.16),transparent 70%);filter:blur(70px);pointer-events:none}
+.epi-card{
+  max-width:840px;margin:0 auto;text-align:center;position:relative;
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);border-radius:24px;padding:60px 48px 56px;
+}
+.epi-paras{font-size:15.5px;line-height:2.15;color:var(--text-dim);text-align:left}
+.epi-paras p+p{margin-top:18px}
+.epi-paras b{color:var(--teal)}
+.epi-paras .hl{color:var(--text);font-weight:600}
+.epi-motto{
+  font-family:var(--display);font-weight:800;font-size:76px;line-height:1;
+  letter-spacing:.16em;text-indent:.16em;margin-top:50px;
+  background:linear-gradient(110deg,var(--teal),var(--indigo) 55%,var(--pink));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:fadeUp .9s .2s both;
+}
+.epi-divider{width:44px;height:3px;margin:44px auto 24px;border-radius:4px;background:linear-gradient(90deg,var(--teal),var(--indigo));opacity:.7}
+.epi-sub{max-width:620px;margin:0 auto;color:var(--text-mute);font-size:13px;line-height:2}
+.epi-sub b{color:var(--teal)}
+
+/* ============ 页脚 ============ */
+footer{padding:50px 0 40px;border-top:1px solid var(--line);position:relative}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+footer .fm{color:var(--text-mute);font-size:12px}
+footer .fm b{color:var(--teal)}
+
+/* ============ 动画 ============ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes scrollLine{0%{opacity:0;transform:translate(-50%,0)}40%{opacity:1}80%{opacity:0;transform:translate(-50%,10px)}100%{opacity:0}}
+@keyframes dashMove{to{stroke-dashoffset:-32}}
+
+/* ============ 响应式 ============ */
+@media(max-width:1080px){
+  .brain-grid{grid-template-columns:1fr}
+  .mismatch{grid-template-columns:1fr}
+  .mmid{flex-direction:row;padding:6px 0}
+  .mmid .ar{transform:rotate(90deg)}
+  .traits{grid-template-columns:repeat(2,1fr)}
+  .skill-grid{grid-template-columns:repeat(2,1fr)}
+  .sk.entry{grid-column:span 2}
+  .loop-grid{grid-template-columns:1fr}
+  .bt-grid{grid-template-columns:1fr}
+  .principle-cards{grid-template-columns:1fr}
+  .pillar .prow{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  .traits,.skill-grid{grid-template-columns:1fr}
+  .sk.entry{grid-column:span 1}
+  .duel2{grid-template-columns:1fr}
+  .nav-links{display:none}
+  .epi-card{padding:42px 22px 40px}
+  .epi-motto{font-size:46px;letter-spacing:.1em;text-indent:.1em}
+  .pillar .ph .sub{margin-left:0;margin-top:-6px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ 导航 ============ -->
+<nav class="top">
+  <div class="wrap">
+    <div class="brand"><i class="dot"></i>数字员工养成<b>·</b><span>DIGITAL EMPLOYEE / 教学篇</span></div>
+    <div class="nav-links">
+      <a href="#origin">01 起点</a>
+      <a href="#brain">02 大脑</a>
+      <a href="#pillars">03 五支柱</a>
+      <a href="#loop">04 训练闭环</a>
+      <a href="#principle">05 设计原则</a>
+      <a href="#cases">06 实战沉淀</a>
+      <a href="#breakthrough">07 认知突破</a>
+      <a href="#epilogue">08 尾声</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header id="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Cognitive Breakthrough · 数字员工养成实录</span>
+      <h1>我把一个「开发 Agent」<br>养成了一名<span class="grad">运维数字员工</span></h1>
+      <p class="lead">
+        不是写几条运维脚本、也不是把流程写死，而是用 <b>工作区 · 技能 · 台账 · 常驻约定 · 插件</b> 这套教学法，
+        教 dsh 如何自己干好运维这件事——<b>授之以渔，而非授之以鱼</b>。
+      </p>
+      <div class="hero-cta">
+        <a class="btn primary" href="#origin">开始拆解 ◈</a>
+        <a class="btn ghost" href="#pillars">直达五支柱</a>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-hint"><div class="mouse"></div>SCROLL</div>
+</header>
+
+<!-- ============ 01 起点 ============ -->
+<section id="origin">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">01 · 起点</span>
+      <h2>问题不是「用 AI 干运维」，<span class="g2">而是「教它干好运维」</span></h2>
+      <p>
+        <b>DeepSeek Harness（dsh）</b> 是一个能直接部署在服务器上、与机器同处一个环境的智能体——这给了它干运维的先天条件：
+        看得见端口、摸得到容器、跑得动命令。但它本质上是一个<b>开发 Agent</b>：写代码、跑迭代、做交付是它的本能；
+        而运维这件事，恰恰是另一套完全不同的性格。
+      </p>
+    </div>
+
+    <div class="mismatch reveal">
+      <div class="side a">
+        <div class="k">D S H · 开发者的本能</div>
+        <h3>在「代码世界」里如鱼得水</h3>
+        <div class="svc-list">
+          <span>读需求 → 设计 → 写代码 → 测试 → 交付</span>
+          <span>上下文集中在<b>单个项目</b>的源码里</span>
+          <span>错了可以改、可以跑，<b>试错成本低</b></span>
+          <span>目标明确：把功能做出来</span>
+        </div>
+      </div>
+      <div class="mmid">
+        <span class="ar">→</span>
+        <span>同一套模型<br>换一个战场</span>
+      </div>
+      <div class="side b">
+        <div class="k">D E V O P S · 另一套性格</div>
+        <h3>在「真实机器」上必须分毫不差</h3>
+        <div class="svc-list">
+          <span>频繁、琐碎、重复的日常操作</span>
+          <span>知识分散在<b>多台机器 / 多个中间件</b></span>
+          <span>一步错可能<b>停服、丢数据</b>，试错成本高</span>
+          <span>目标明确：让服务稳定地一直转</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-head reveal" style="margin:44px 0 20px">
+      <p style="margin:0"><b style="color:var(--text)">运维这件事的四个特质</b> —— 决定了它不能靠"临场发挥"，必须有可托付的记忆与纪律（与《智能体平台·实战详解》中的"运维数字员工四大支柱"同源）：</p>
+    </div>
+    <div class="traits reveal">
+      <div class="tr">
+        <div class="ic">⚠️</div>
+        <h4>高危密集</h4>
+        <p>删数据、停服务、改端口——每一步都可能踩到生产。</p>
+      </div>
+      <div class="tr">
+        <div class="ic">📐</div>
+        <h4>高度标准化</h4>
+        <p>部署、回滚、扩容都有既定姿势，本不该每次都从零讲。</p>
+      </div>
+      <div class="tr">
+        <div class="ic">🔐</div>
+        <h4>权限敏感</h4>
+        <p>凭据、sudo、SSH——谁能动什么，边界必须先划清。</p>
+      </div>
+      <div class="tr">
+        <div class="ic">🎯</div>
+        <h4>确定性优先</h4>
+        <p>要的是"这次和上次一样可靠"，而不是"这次很有创意"。</p>
+      </div>
+    </div>
+
+    <div class="sec-head reveal" style="margin:44px 0 0">
+      <p style="margin:0">
+        于是真正的诉求浮出水面：<b>不是让它帮我发一个版，而是帮它梳理清楚"如何干好运维这件事"</b>——
+        让它下次遇到同类任务时，不用我从头解释、不用它凭记忆瞎猜。这也是本工程的全部起点。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 大脑 ============ -->
+<section id="brain">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">02 · 数字员工的大脑</span>
+      <h2>工作区 = <span class="g2">一份人机共读的"长期记忆"</span></h2>
+      <p>
+        数字员工的第一课，是给它一个<b>固定工位</b>：把一切运维知识从"聊天记录"里搬出来，落盘进同一个目录
+        <code style="font-family:var(--mono);color:var(--teal)">/opt/services/apps/dsh-workspace</code>。
+        dsh 把这个目录当作 project root，每轮对话都从这里读约定、按场景加载技能。
+        记忆一旦落盘，就可检索、可版本管理、可交接——它是"数字员工"名副其实的大脑。
+      </p>
+    </div>
+
+    <div class="brain-grid reveal">
+      <div class="tree-panel">
+        <div class="tp-h">
+          <b>工作区记忆结构</b>
+          <code>dsh-workspace / git 仓库</code>
+        </div>
+        <div class="tree">
+          <div class="row root"><span class="br">▸</span><span class="nm">dsh-workspace/</span></div>
+          <div class="row is-dir"><span class="br">├─</span><span class="nm">AGENTS.md</span><span class="cmt">常驻约定 · 每轮自动加载</span><span class="badge-load always">常驻</span></div>
+          <div class="row is-dir"><span class="br">├─</span><span class="nm">.dsh/skills/</span><span class="cmt">技能库 · 6 个技能</span><span class="badge-load ondemand">按需</span></div>
+          <div class="row"><span class="br">│&nbsp;&nbsp;├─</span><span class="nm">devops-ops</span><span class="cmt">总入口</span></div>
+          <div class="row"><span class="br">│&nbsp;&nbsp;├─</span><span class="nm">deploy-project</span></div>
+          <div class="row"><span class="br">│&nbsp;&nbsp;└─</span><span class="nm">… −assets / registry / retrospective / constitution</span></div>
+          <div class="row is-dir"><span class="br">├─</span><span class="nm">inventory/</span><span class="cmt">服务器台账 + 中间件台账</span><span class="badge-load read">读 + 回写</span></div>
+          <div class="row"><span class="br">│&nbsp;&nbsp;├─</span><span class="nm">servers/&lt;ip&gt;.md</span><span class="cmt">SSH / 磁盘 / 端口规划</span></div>
+          <div class="row"><span class="br">│&nbsp;&nbsp;└─</span><span class="nm">infra/*.md</span><span class="cmt">MySQL / PG / Redis / S3…</span></div>
+          <div class="row is-dir"><span class="br">├─</span><span class="nm">projects/</span><span class="cmt">每个项目一本 DEPLOY.md</span><span class="badge-load read">权威台账</span></div>
+          <div class="row is-dir"><span class="br">├─</span><span class="nm">docs/</span><span class="cmt">宪法 + 迭代索引 + 活文档 + archive</span><span class="badge-load write">活文档</span></div>
+          <div class="row is-dir"><span class="br">└─</span><span class="nm">（插件）ops-console</span><span class="cmt">运维工作台 /ops</span><span class="badge-load ondemand">人机共用</span></div>
+        </div>
+      </div>
+
+      <div class="role-panel">
+        <div class="role">
+          <div class="rh"><b>即"我是谁、守什么规矩"</b></div>
+          <p><code style="font-family:var(--mono);color:var(--amber);font-size:11px">AGENTS.md</code> 里写着身份与第一原则、硬约束清单，每轮对话开场就读一遍——相当于员工的"岗位说明书 + 红线手册"。</p>
+        </div>
+        <div class="role">
+          <div class="rh"><b>即"这类活该怎么干"</b></div>
+          <p><code style="font-family:var(--mono);color:var(--indigo);font-size:11px">.dsh/skills/</code> 把"怎么做"写成操作手册，只在场景命中时才加载，不让无关内容占满注意力。</p>
+        </div>
+        <div class="role">
+          <div class="rh"><b>即"机器现在是什么样"</b></div>
+          <p><code style="font-family:var(--mono);color:var(--teal);font-size:11px">inventory/ + projects/</code> 是"当前事实"的台账：动手前先读，动手后必须回写——这是体系的第一原则。</p>
+        </div>
+        <div class="role">
+          <div class="rh"><b>即"什么才是真的对"</b></div>
+          <p><code style="font-family:var(--mono);color:var(--pink);font-size:11px">docs/constitution.md</code> 宪法只写"现在什么为真"；现实与文档冲突时，以现实为准并立即修文档。</p>
+        </div>
+        <div class="role">
+          <div class="rh"><b>即"人和它用同一块操作台"</b></div>
+          <p><code style="font-family:var(--mono);color:var(--green);font-size:11px">ops-console 插件</code> 把手动流程做成按钮与面板，人和 agent 面对同一份台账镜像，行动不脱节。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 五支柱 ============ -->
+<section id="pillars">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">03 · 教学法五支柱</span>
+      <h2>一步步讲：<span class="g2">这五样东西，把 Agent 教成了员工</span></h2>
+      <p>工作区、台账、技能、常驻约定、插件——它们不是五个孤立的功能，而是一套彼此咬合的"教学法"。下面逐条拆解每一根支柱<b>解决了什么问题、用什么机制实现、又在哪踩过坑</b>。</p>
+    </div>
+
+    <!-- 支柱 1 -->
+    <div class="pillar p1 reveal">
+      <div class="ph">
+        <div class="pn">01</div>
+        <h3>工作区 Workspace · 给员工一个固定工位</h3>
+        <div class="sub">记忆不落盘 = 每次都从零开始；落盘 = 可检索、可版本、可交接</div>
+      </div>
+      <div class="pbody">
+        <div class="prow">
+          <div class="block">
+            <h5><span class="bd"></span>解决了什么</h5>
+            <p>聊天记录是"一次性"的：换个会话、换台机器，经验就蒸发。工作区把 <b>agent 的记忆变成一份可 git 化的目录</b>，人机共读同一份真相，未来接手的人也能看懂。</p>
+          </div>
+          <div class="block">
+            <h5><span class="bd"></span>用什么机制</h5>
+            <p>dsh 以工作区为 <b>project root</b>：每轮自动加载 <code>AGENTS.md</code>，并从 <code>.dsh/skills/</code>（项目级 rank 100）自动发现技能。目录本身已纳入 git（远端 etherbot/dsh-workspace）。</p>
+          </div>
+        </div>
+        <div class="pit"><b>要点</b> — 工作区不是"资料堆放处"，而是 agent 的<b>工作台</b>：它既是读入记忆的入口，也是回写成果的出口。选它当 project root，等于把"记忆"和"行动"锚在同一块地方。</div>
+      </div>
+    </div>
+
+    <!-- 支柱 2 -->
+    <div class="pillar p2 reveal">
+      <div class="ph">
+        <div class="pn">02</div>
+        <h3>台账 Ledger · 让知识可查、可回写</h3>
+        <div class="sub">第一原则：动手前先读台账，改动后必须回写台账</div>
+      </div>
+      <div class="pbody">
+        <div class="prow">
+          <div class="block">
+            <h5><span class="bd"></span>解决了什么</h5>
+            <p>运维最大的坑是"以为知道"。台账把机器的真实状态写成<b>唯一权威来源</b>：回答"这台机器还有哪些端口可用"，读台账即可，<b>宁可说"台账没有"，也不许猜</b>。</p>
+            <ul>
+              <li><b>服务器台账</b> inventory/servers/&lt;ip&gt;.md：SSH / 磁盘 / 端口规划</li>
+              <li><b>中间件台账</b> inventory/infra/*.md：一个中间件只部署一份</li>
+              <li><b>项目手册</b> projects/&lt;p&gt;/DEPLOY.md：构建 / 启停 / 健康检查 / 回滚</li>
+            </ul>
+          </div>
+          <div class="block">
+            <h5><span class="bd"></span>防止台账自己膨胀</h5>
+            <p>台账是<b>每次部署都要读</b>的上下文，越长越慢、越容易被忽略。于是给它定了硬性体量上限，超了就删过时内容，而不是硬塞：</p>
+            <table class="limit-table">
+              <thead><tr><th>文件</th><th>上限</th></tr></thead>
+              <tbody>
+                <tr><td><b>projects/&lt;p&gt;/DEPLOY.md</b></td><td><code>120 行 / 10 KB</code></td></tr>
+                <tr><td><b>inventory/servers/&lt;ip&gt;.md</b></td><td><code>120 行 / 10 KB</code></td></tr>
+                <tr><td><b>inventory/infra/*.md</b></td><td><code>60 行 / 5 KB</code></td></tr>
+                <tr><td><b>.dsh/skills/*/SKILL.md</b></td><td><code>150 行 / 16 KB</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="pit"><b>配套</b> — 每类台账都有 <code>_template.md</code> 模板，加上 <code>docs/tools/check_ledger_size.sh</code> 检查脚本兜底。写新内容前先判断：这是"当前事实"（→ 台账）还是"历史过程"（→ docs/archive/ 或 git log）？后者不进台账。</div>
+      </div>
+    </div>
+
+    <!-- 支柱 3 -->
+    <div class="pillar p3 reveal">
+      <div class="ph">
+        <div class="pn">03</div>
+        <h3>技能 Skill · 把"怎么做"沉淀成按需加载的手册</h3>
+        <div class="sub">6 个技能各司其职，description 写清触发场景，让模型自己命中</div>
+      </div>
+      <div class="pbody">
+        <div class="skill-grid">
+          <div class="sk entry">
+            <div class="sn">devops-ops · 总入口</div>
+            <div class="sd">记忆结构、台账约定、常驻进程约定的<b>总则</b>——任何部署 / 排查 / 扩容前先加载它。它负责把"我是谁、按什么规矩干"讲清楚。</div>
+          </div>
+          <div class="sk">
+            <div class="sn">deploy-project</div>
+            <div class="sd">项目部署标准流程：拉码 → 构建 → 部署 → 三层健康检查 → 回写台账 → 新项目登记。</div>
+          </div>
+          <div class="sk">
+            <div class="sn">server-assets</div>
+            <div class="sd">服务器台账维护：新增 / 变更机器时按模板登记 SSH、磁盘、端口规划。</div>
+          </div>
+          <div class="sk">
+            <div class="sn">infra-registry</div>
+            <div class="sd">中间件台账维护：回答"有没有现成的 MySQL / Redis"，一个中间件只部署一份。</div>
+          </div>
+          <div class="sk">
+            <div class="sn">docs-constitution</div>
+            <div class="sd">文档宪法守门人：任何改变系统真实状态的操作后，更新宪法与活文档。</div>
+          </div>
+          <div class="sk">
+            <div class="sn">project-retrospective</div>
+            <div class="sd">复盘（非强制）：把踩过的坑写成检查项，把花掉的力气变成下次省下的力气。</div>
+          </div>
+        </div>
+        <div class="prow" style="margin-top:16px">
+          <div class="block">
+            <h5><span class="bd"></span>为什么用技能，而不是常驻规则</h5>
+            <p>把"每个同类需求都要读的操作手册"写成常驻规则，会随规则数量<b>线性膨胀上下文</b>，最后互相淹没；技能只在场景命中的那一刻被加载，成本可控。规则负责"禁止 / 必须"的常量检查，技能负责"按图施工"的增量指导。</p>
+          </div>
+          <div class="block">
+            <h5><span class="bd"></span>怎么让它"自己知道该用了"</h5>
+            <p>技能的 frontmatter 里写 <code>description</code> 与 <code>when-to-use</code>，把触发场景讲明白——模型在动手时就能自动命中对应技能，比"人记得去翻文档"可靠得多。</p>
+          </div>
+        </div>
+        <div class="pit"><b>踩过的坑</b> — 技能 frontmatter 里 <code>name</code> 字段是<b>必需</b>的，缺了会被 dsh <b>静默忽略</b>（不报错、不加载）。2026-09-28 实测 5 个既有技能全部因此未被加载。于是给 <code>check_docs.sh</code> 加了一条校验：缺 name / name 非法 / 与目录名不一致，直接报错。</div>
+      </div>
+    </div>
+
+    <!-- 支柱 4 -->
+    <div class="pillar p4 reveal">
+      <div class="ph">
+        <div class="pn">04</div>
+        <h3>常驻约定 AGENTS.md · 把血泪教训写成红线</h3>
+        <div class="sub">≤60 行，每轮自动加载；只放"每次都必须知道且不会变"的内容</div>
+      </div>
+      <div class="pbody">
+        <div class="prow">
+          <div class="block">
+            <h5><span class="bd"></span>解决了什么</h5>
+            <p>有些教训代价太高，不能指望"下次还记得"——比如"会话里起的常驻进程会随 dsh 重启被杀"。这类内容必须<b>每轮都在眼前</b>，于是写进 AGENTS.md 当作红线。它一旦膨胀，代价是<b>每轮会话都付</b>，所以约定 ≤60 行 / 6 KB。</p>
+          </div>
+          <div class="block">
+            <h5><span class="bd"></span>写进去的都是什么</h5>
+            <ul>
+              <li><b>身份与第一原则</b>：动手前先读台账，改动后回写台账</li>
+              <li><b>记忆结构</b>：哪类知识放哪个目录</li>
+              <li><b>技能表</b>：按场景加载哪个技能</li>
+              <li><b>硬约束</b>：cgroup、systemd 的 PartOf、凭据不落文档、体量上限、重启 dsh 会中断会话…</li>
+            </ul>
+          </div>
+        </div>
+        <div class="pit"><b>关键设计</b> — 硬约束<b>逐条都有事故背景</b>。比如"常驻服务必须脱离 dsh cgroup"这条，背后是 2026-09-28 停服 4 小时的真实事故。红线不是拍脑袋定的，是踩坑踩出来的。</div>
+      </div>
+    </div>
+
+    <!-- 支柱 5 -->
+    <div class="pillar p5 reveal">
+      <div class="ph">
+        <div class="pn">05</div>
+        <h3>插件 Plugin · 把手动流程做成"按钮与面板"</h3>
+        <div class="sub">ops-console 工作台：人和 agent 共用同一块操作台</div>
+      </div>
+      <div class="pbody">
+        <div class="prow">
+          <div class="block">
+            <h5><span class="bd"></span>从命令行到工作台</h5>
+            <p>dsh 之外挂了一个树外插件 <code>@aigroup/dsh-ops-console</code>，在 <code>/ops</code> 入口提供工作台：<b>一键发布</b>（先 dry_run 预览 → 确认执行）、<b>每服务重启</b>、<b>📄 项目台账查看</b>、<b>🧱 基础组件面板</b>等。把重复的运维动作做成按钮，人和 agent 面对同一套操作。</p>
+          </div>
+          <div class="block">
+            <h5><span class="bd"></span>台账的"手工镜像" ledger.json</h5>
+            <p>控制台的项目下拉、端口归属、健康检查全依赖插件目录里的 <code>ledger.json</code>——它是工作区台账（服务器台账 + projects/*/DEPLOY.md）的镜像。collector 每 60s 采集一次 docker / ss / 健康探针，把"登记 vs 实况"的漂移摆到台面上。</p>
+          </div>
+        </div>
+        <div class="pit"><b>踩过的坑</b> — 2026-09-24 agentplatform 部署完成，但<b>漏同步 ledger.json</b>，结果控制台项目下拉里看不到该项目。于是"新项目登记"被写进了 deploy-project 技能的强制流程：建手册 → 登记服务器台账 → 同步 ledger.json → 重启 dsh → 验收 /ops 可见。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 训练闭环 ============ -->
+<section id="loop">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">04 · 训练闭环</span>
+      <h2>每一次运维，<span class="g2">都在给下一次留下更厚的经验</span></h2>
+      <p>五根支柱真正活起来，靠的是一个不断转动的闭环：<b>读台账 → 动手执行 → 回写台账 → 更新宪法 → 复盘沉淀 → 技能增强</b>，然后回到起点。员工不是"被教会一次就定型"，而是<b>每干一次活，就长大一点</b>。</p>
+    </div>
+
+    <div class="loop-grid reveal">
+      <div class="loop-svg-wrap">
+        <svg viewBox="0 0 600 600" role="img" aria-label="数字员工训练闭环">
+          <defs>
+            <linearGradient id="loopGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#10223f"/>
+              <stop offset="1" stop-color="#0b1730"/>
+            </linearGradient>
+            <marker id="loopArr" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#2dd4bf"/></marker>
+          </defs>
+          <!-- 环 -->
+          <circle cx="300" cy="300" r="180" class="loop-ring"/>
+          <circle cx="300" cy="300" r="180" fill="none" stroke="rgba(45,212,191,.14)" stroke-width="1.5"/>
+          <!-- 六个节点 -->
+          <g><circle cx="300" cy="120" r="56" class="loop-node-circle"/><text x="300" y="115" text-anchor="middle" class="loop-node-name">① 读台账</text><text x="300" y="136" text-anchor="middle" class="loop-node-idx">inventory / projects</text></g>
+          <g><circle cx="456" cy="210" r="56" class="loop-node-circle"/><text x="456" y="205" text-anchor="middle" class="loop-node-name">② 动手</text><text x="456" y="226" text-anchor="middle" class="loop-node-idx">部署 / 排查</text></g>
+          <g><circle cx="456" cy="390" r="56" class="loop-node-circle"/><text x="456" y="385" text-anchor="middle" class="loop-node-name">③ 回写</text><text x="456" y="406" text-anchor="middle" class="loop-node-idx">端口 / 服务 / 版本</text></g>
+          <g><circle cx="300" cy="480" r="56" class="loop-node-circle"/><text x="300" y="475" text-anchor="middle" class="loop-node-name">④ 更新宪法</text><text x="300" y="496" text-anchor="middle" class="loop-node-idx">constitution.md</text></g>
+          <g><circle cx="144" cy="390" r="56" class="loop-node-circle"/><text x="144" y="385" text-anchor="middle" class="loop-node-name">⑤ 复盘</text><text x="144" y="406" text-anchor="middle" class="loop-node-idx">沉淀检查项</text></g>
+          <g><circle cx="144" cy="210" r="56" class="loop-node-circle"/><text x="144" y="205" text-anchor="middle" class="loop-node-name">⑥ 技能增强</text><text x="144" y="226" text-anchor="middle" class="loop-node-idx">SKILL.md</text></g>
+          <!-- 中心 -->
+          <text x="300" y="292" text-anchor="middle" class="loop-center">一次运维</text>
+          <text x="300" y="318" text-anchor="middle" class="loop-center">＝一轮积累</text>
+          <text x="300" y="342" text-anchor="middle" class="loop-center-sub">越用越懂这台机器</text>
+        </svg>
+      </div>
+
+      <div class="step-list">
+        <div class="step-item"><div class="si">1</div><div class="sc"><h4>读台账 · 先看世界的样子</h4><p>按技能要求先读目标服务器台账、相关中间件台账、项目 DEPLOY.md，<code>宁可说"台账没有"也不猜</code>。</p></div></div>
+        <div class="step-item"><div class="si">2</div><div class="sc"><h4>动手执行 · 按图施工</h4><p>走标准流程：拉码 → 构建 → 部署 → <b>三层健康检查</b>（容器 / 传输 / 业务）。高危操作先经人工确认。</p></div></div>
+        <div class="step-item"><div class="si">3</div><div class="sc"><h4>回写台账 · 把现实写回去</h4><p>端口、服务、版本、数据卷变了，24 小时内回写台账；新项目还要同步 <code>ledger.json</code> 并重启 dsh。</p></div></div>
+        <div class="step-item"><div class="si">4</div><div class="sc"><h4>更新宪法 · 让"当前为真"保持为真</h4><p>任何改变系统真实状态的操作后，更新 <code>constitution.md</code> 与活文档；现实与文档冲突，<b>以现实为准</b>。</p></div></div>
+        <div class="step-item"><div class="si">5</div><div class="sc"><h4>复盘沉淀 · 把力气变成资产</h4><p>有没有"下次还会踩"的坑？有没有"显示成功其实没生效"？→ 写进技能的<b>已有小节</b>，别新开一节。</p></div></div>
+        <div class="step-item"><div class="si">6</div><div class="sc"><h4>技能增强 · 让手册更厚一点</h4><p>新经验并入对应 SKILL.md / DEPLOY.md 的既有小节，跑 <code>check_docs.sh</code> + <code>check_ledger_size.sh</code> 兜底，回到第 1 步。</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 设计原则 ============ -->
+<section id="principle">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">05 · 设计原则</span>
+      <h2>为什么这么设计：<span class="g2">四个藏在细节里的判断</span></h2>
+      <p>这套工程看起来是"一堆目录和文档"，但每一处取舍背后都有明确的理由。理解这四条，才算真正读懂它。</p>
+    </div>
+
+    <div class="duel2 reveal">
+      <div class="dd fish">
+        <div class="dt">A N T I - P A T T E R N</div>
+        <h4>授之以鱼：写死流程 / 交个脚本</h4>
+        <p>直接告诉它"这次这么干"，或丢一个一次性脚本。<b>这一次</b>能跑通，但：</p>
+        <ul>
+          <li>下次同类任务，经验不在这里，又从零开始</li>
+          <li>新机器、新项目一来，脚本立刻过期</li>
+          <li>知识锁在某段聊天记录里，无法交接</li>
+        </ul>
+      </div>
+      <div class="dd fisher">
+        <div class="dt">P A T T E R N</div>
+        <h4>授之以渔：教它"如何自己积累"</h4>
+        <p>不写死结果，而是给方法、给结构、给纪律，让它<b>自己长出经验</b>：</p>
+        <ul>
+          <li>台账教它"先读后用、用完回写"</li>
+          <li>技能教它"这类活按什么姿势干"</li>
+          <li>复盘教它"把坑变成下次的红线"</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="principle-cards reveal">
+      <div class="pc">
+        <div class="pc-no">原则一</div>
+        <h4>现实优先</h4>
+        <p>文档与机器不一致时，<b>以现实为准</b>，并立即修文档、记入宪法 §三。文档不是圣旨，是"当前为真"的快照——它必须追着现实跑。</p>
+      </div>
+      <div class="pc">
+        <div class="pc-no">原则二</div>
+        <h4>要"可证伪"的检查</h4>
+        <p>沉淀的检查项必须能被执行和验证：<b>"PID 变了""health 返回 200""jar 时间戳是本次构建"</b>；不写"注意小心"这类空话。</p>
+      </div>
+      <div class="pc">
+        <div class="pc-no">原则三</div>
+        <h4>合并优于新增</h4>
+        <p>能并进已有技能的<b>已有小节</b>就不新开一节。写之前先 grep 一下是否已存在——见过同一条 cgroup 规则被写三遍。记忆越收敛，命中越准。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 实战沉淀 ============ -->
+<section id="cases">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">06 · 实战沉淀</span>
+      <h2>每一根红线，<span class="g2">都来自一次真实的事故</span></h2>
+      <p>这套体系最说服人的地方，不是设计得多精巧，而是它<b>真的被事故打磨过</b>。下面每一次病，都变成了一条可执行的规则。</p>
+    </div>
+
+    <div class="case-wrap reveal">
+      <table class="case-table">
+        <thead>
+          <tr><th>日期</th><th>现象</th><th>根因</th><th>沉淀去向</th><th>可验证检查</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="dt2">2026-09-28</td>
+            <td><b>停服 4 小时</b><br>10 个常驻服务随 dsh 重启同秒全体退场</td>
+            <td>会话内启动的进程属 <code>dsh.service</code> cgroup，systemd 默认连带杀光；<code>@reboot</code> 不生效</td>
+            <td class="to">devops-ops<br>「常驻进程约定」</td>
+            <td class="chk">grep systemd /proc/&lt;pid&gt;/cgroup<br>不应出现 dsh.service</td>
+          </tr>
+          <tr>
+            <td class="dt2">2026-09-28</td>
+            <td><b>连踩三次"假成功"</b><br>一键发布不构建 / 重启命中幽灵单元 / 健康检查漏 4 个前端</td>
+            <td>只看返回码，不看"是否真的生效"</td>
+            <td class="to">deploy-project<br>验收自查清单</td>
+            <td class="chk">产物变了 + PID 变了<br>+ 健康检查覆盖全服务</td>
+          </tr>
+          <tr>
+            <td class="dt2">2026-09-24</td>
+            <td>agentplatform 部署完成，<b>控制台项目下拉却没有它</b></td>
+            <td>漏同步 <code>ledger.json</code>（无热加载，需重启 dsh）</td>
+            <td class="to">deploy-project<br>「新项目登记」</td>
+            <td class="chk">重启后 /ops 项目下拉可见该项目</td>
+          </tr>
+          <tr>
+            <td class="dt2">2026-09-28</td>
+            <td>5 个技能<b>全部"存在却无效"</b>（skill 工具报 unknown）</td>
+            <td>frontmatter 缺 <code>name</code>，被 dsh 静默忽略——不报错</td>
+            <td class="to">check_docs.sh<br>技能校验</td>
+            <td class="chk">缺 name / name 非法 → ERROR</td>
+          </tr>
+          <tr>
+            <td class="dt2">2026-10-08</td>
+            <td>ai-travel 发布后<b>后端启动即崩</b>（Flyway 拒启）</td>
+            <td>DB 结构大改，迁移脚本未入库 + 遗留 schema 无 baseline</td>
+            <td class="to">deploy-project<br>+ TROUBLESHOOTING.md</td>
+            <td class="chk">发布前确认迁移脚本已落地<br>+ 存量库 baseline 策略</td>
+          </tr>
+          <tr>
+            <td class="dt2">2026-10-12</td>
+            <td>kb-models 台账写的与现实<b>两码事</b>（TEI ×2 vs 实为自研栈 3 服务）</td>
+            <td>台账记错、host 写错，导致面板"实测"误报不可达</td>
+            <td class="to">docs-constitution<br>对齐巡检</td>
+            <td class="chk">check_docs.sh + check_ledger_size.sh<br>全在上限内</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="case-note reveal">
+      注意最后一列——<b>每一条沉淀都必须"可证伪"</b>：能被命令执行、能看结果对错。这正是数字员工与"看起来很努力"的分界线：<b>不问"有没有写报告"，只问"下次还会不会踩同一个坑"</b>。
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 认知突破 ============ -->
+<section id="breakthrough">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">07 · 认知突破</span>
+      <h2>真正的产出，<span class="g2">是它学会了"如何自己积累"</span></h2>
+      <p>回看整个工程，最有价值的不是部署了哪个项目、发布了哪个版本，而是这三层认知的升级——它们让"运维"从一次性劳动，变成了可自我生长的能力。</p>
+    </div>
+
+    <div class="bt-grid reveal">
+      <div class="bt b1">
+        <div class="bi">渔</div>
+        <h4>从"给答案"到"给方法"</h4>
+        <p>我没有把"如何运维"写成一份死流程塞给它，而是给了它<b>一套能自己生长的记忆结构</b>。工作区是它的笔记本，技能是它的操作手册，台账是它的备忘录——它学会的不是"这道题怎么做"，而是<b>遇到新题该怎么查、怎么记</b>。</p>
+        <div class="verdict">授之以渔 &gt; 授之以鱼</div>
+      </div>
+      <div class="bt b2">
+        <div class="bi">鉴</div>
+        <h4>从"记知识"到"记教训"</h4>
+        <p>知识会过期，教训不会。每一次事故都被反复追问：<b>这是通用坑还是本项目特有？能不能变成一条可验证的检查？</b> 于是"注意小心"变成了"PID 必须变化"，模糊的经验被锻造成了锋利的判据。</p>
+        <div class="verdict">可证伪 = 可信</div>
+      </div>
+      <div class="bt b3">
+        <div class="bi">我</div>
+        <h4>从"指挥工具"到"带教同事"</h4>
+        <p>心态一换，做法全变：我不再是"对着一台工具喊指令"，而是<b>在带一位新同事上岗</b>——给它岗位说明书（AGENTS.md）、操作规程（skills）、事实台账（inventory）、共同的操作台（插件），然后放手让它成长。</p>
+        <div class="verdict">它越用越懂这台机器</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 08 尾声 ============ -->
+<section id="epilogue">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">08 · 尾声</span>
+      <h2>把方法交给它，<span class="g2">然后看着它长大</span></h2>
+    </div>
+    <div class="epi-card reveal">
+      <div class="epi-paras">
+        <p>这套工程最初只是想解决一个很朴素的问题：<b>运维太琐碎，而 dsh 是个开发 Agent</b>——一个擅长写代码的聪明人，未必天生会干运维。与其每次都从头交代，不如<b>花一次力气，把它教会</b>。</p>
+        <p>于是我给它搭工位、立规矩、写手册、记台账、造工具台。慢慢地，它不再是"帮我敲命令的手"，而是<span class="hl">一个会自己查、自己记、自己复盘的数字同事</span>——我把方法论交了出去，它把经验长了出来。</p>
+        <p>技术会一直变，项目会一直换，但<span class="hl">"学会学习"这件事本身，是可以留下来的</span>。这大概才是我真正想从这项工程里得到的东西：不是一次又一次的交付，而是一个能和我一起，越干越顺的伙伴。</p>
+      </div>
+      <div class="epi-motto">授之以渔</div>
+      <div class="epi-divider"></div>
+      <p class="epi-sub">与工具对话，是在<b>要一个结果</b>；与数字员工协作，是在<b>培养一种能力</b>。前者给你一条鱼，后者给你一整套捕鱼的活法。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 页脚 ============ -->
+<footer>
+  <div class="wrap">
+    <div class="fm">数字员工养成 · <b>认知突破 · 如何把智能体培养成数字员工</b></div>
+    <div class="fm">工作区 · 台账 · 技能 · 常驻约定 · 插件 · <b>授之以渔</b></div>
+  </div>
+</footer>
+
+<script>
+/* 入场观察 */
+const io=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}});
+},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>

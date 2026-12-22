@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模拟控制台（开发调试用，非产品功能）</title>
+<link rel="stylesheet" href="assets/style.css?v=3">
+</head>
+<body>
+<div class="admin" style="max-width:480px;margin-top:6vh">
+  <div class="admin-head"><h1>模拟控制台</h1><button class="btn-ghost" onclick="location.href='index.html'">返回入口</button></div>
+  <p class="demo-hint">
+    本页是开发调试工具，<b>不属于产品功能</b>：真实产品中「断网」「来电」「拨打失败」由真实环境产生，
+    微信画面由微信本身呈现。照片墙会自动感应本页的修改（约 1 秒内），本页保持打开即可。
+  </p>
+
+  <div class="card">
+    <h2>环境模拟</h2>
+    <div class="row">
+      <div class="grow"><b>网络</b><div class="sub">关闭后照片墙出现断网图标且不可拨打</div></div>
+      <button class="btn sm" id="bNet"></button>
+    </div>
+    <div class="row">
+      <div class="grow"><b>下次拨打失败</b><div class="sub">模拟对方无应答：自动回照片墙 + 照片变灰</div></div>
+      <button class="btn sm" id="bFail"></button>
+    </div>
+    <div class="row">
+      <div class="grow"><b>照片墙皮肤</b><div class="sub">暖色暗底 / 清新白，用于对比选型</div></div>
+      <button class="btn sm" id="bTheme"></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>来电模拟</h2>
+    <div class="row">
+      <div class="grow">家人来电（大孙子 · 白名单）<div class="sub">开启自动接听时自动接通</div></div>
+      <button class="btn sm" data-call="c1">触发</button>
+    </div>
+    <div class="row">
+      <div class="grow">陌生来电（老同事 · 非白名单）<div class="sub">显示大接听图标，不自动接</div></div>
+      <button class="btn sm" data-call="c4">触发</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>数据</h2>
+    <button class="btn gray sm" id="bReset">重置为初始数据</button>
+  </div>
+</div>
+<script src="assets/app.js?v=3"></script>
+<script>
+function sync(){
+  document.getElementById('bNet').textContent=Demo.S.device.online?'模拟断网':'恢复联网';
+  document.getElementById('bFail').textContent='下次拨打失败：'+(Demo.S.flags.failNext?'开':'关');
+  document.getElementById('bTheme').textContent=Demo.S.flags.theme==='dark'?'切换到清新白':'切换到暖色暗底';
+}
+document.getElementById('bNet').onclick=()=>{
+  const d=Demo.S.device;
+  if(d.online){d.online=false;Demo.toast('已模拟断网')}
+  else{d.online=true;d.lastSeen=Date.now();d.commands.forEach(c=>c.done=true);
+    Demo.toast('已恢复联网，积压配置与指令自动执行')}
+  Demo.save();sync();
+};
+document.getElementById('bFail').onclick=()=>{
+  Demo.S.flags.failNext=!Demo.S.flags.failNext;Demo.save();sync();
+};
+document.getElementById('bTheme').onclick=()=>{
+  Demo.S.flags.theme=Demo.S.flags.theme==='dark'?'light':'dark';Demo.save();sync();
+};
+document.querySelectorAll('[data-call]').forEach(b=>{
+  b.onclick=()=>{Demo.S.flags.incoming=b.dataset.call;Demo.save();Demo.toast('已触如来电，切到照片墙查看')};
+});
+document.getElementById('bReset').onclick=()=>{Demo.reset();sync();Demo.toast('已重置')};
+sync();
+</script>
+</body>
+</html>

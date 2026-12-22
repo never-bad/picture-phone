@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>执行计划 · &lt;需求名&gt;</title>
+<!--
+  用法：复制本文件为 doc/执行计划/PLAN-<YYYYMMDDHHmmss>-<需求短名>.html，替换占位内容后删除本注释。
+  规范：rule/minimal_html_rule.md。本文件是计划状态唯一来源，任务状态变化时原地回写。
+-->
+<style>
+  :root{
+    --ink:#1f2329; --muted:#646a73; --line:#e5e6eb; --bg:#fff;
+    --accent:#2b6cb0; --soft:#f7f8fa;
+    --ok:#1a7f37; --warn:#b45309; --fail:#c0392b; --block:#6b46c1;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--soft);color:var(--ink);
+    font:16px/1.7 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
+  .page{max-width:980px;margin:0 auto;background:var(--bg);padding:44px 52px 72px;}
+  .crumb{font-size:13px;color:var(--muted);margin-bottom:24px}
+  .crumb a{color:var(--accent);text-decoration:none}
+  header h1{font-size:25px;line-height:1.4;margin:0 0 14px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--muted)}
+  .meta b{color:var(--ink);font-weight:600}
+
+  .badge{display:inline-block;padding:1px 9px;border-radius:10px;font-size:12px;
+    border:1px solid var(--line);background:var(--soft);color:var(--muted);white-space:nowrap}
+  .badge.todo{color:var(--muted)}
+  .badge.doing{color:var(--accent);border-color:#bcd4ee;background:#f2f7fc}
+  .badge.done{color:var(--ok);border-color:#b7e0c3;background:#f2fbf5}
+  .badge.fail{color:var(--fail);border-color:#efc4be;background:#fdf3f2}
+  .badge.block{color:var(--block);border-color:#d6c8f0;background:#f7f4fd}
+  .badge.wait{color:var(--warn);border-color:#f0d5ae;background:#fdf8f0}
+
+  .summary{margin:24px 0 34px;padding:16px 22px;border-left:3px solid var(--accent);
+    background:var(--soft);border-radius:0 6px 6px 0}
+  .summary h2{font-size:15px;margin:0 0 8px;color:var(--muted);font-weight:600;border:0;padding:0}
+  .summary ul{margin:0;padding-left:20px}
+  .summary li{margin:0 0 6px}
+  .summary li:last-child{margin-bottom:0}
+
+  section{margin:0 0 36px}
+  h2{font-size:18px;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:15px;margin:22px 0 10px}
+
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 8px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--soft);font-weight:600;white-space:nowrap}
+  td.id{white-space:nowrap;color:var(--muted)}
+
+  ul.plain{margin:0;padding-left:20px}
+  ul.plain li{margin:0 0 8px}
+  details{border:1px solid var(--line);border-radius:6px;margin:0 0 10px}
+  details summary{cursor:pointer;padding:10px 14px;font-size:14px;font-weight:600}
+  details .inner{padding:0 14px 12px;font-size:14px;color:var(--muted)}
+  .hint{font-size:13.5px;color:var(--muted)}
+  footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:13px;color:var(--muted)}
+  @media print{
+    body{background:#fff}
+    .page{max-width:none;padding:0}
+    section{break-inside:avoid}
+    .crumb{display:none}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <nav class="crumb"><a href="../_index.html">执行计划</a> / &lt;需求名&gt;</nav>
+
+  <header>
+    <h1>执行计划 · &lt;需求名&gt;</h1>
+    <div class="meta">
+      <span>计划编号 <b>PLAN-&lt;YYYYMMDDHHmmss&gt;</b></span>
+      <span>创建 <b>&lt;YYYY-MM-DD HH:mm&gt;</b></span>
+      <span>最近更新 <b>&lt;YYYY-MM-DD HH:mm&gt;</b></span>
+      <span>执行模式 <b>逐步确认 / 连续执行</b></span>
+      <span>计划状态 <span class="badge doing">进行中</span></span>
+      <span>涉及业务域 <b>&lt;域名称（短码）&gt;</b></span>
+    </div>
+  </header>
+
+  <div class="summary">
+    <h2>现在到哪了</h2>
+    <ul>
+      <li>已完成 &lt;n&gt; / &lt;总数&gt; 个任务；当前在 &lt;阶段/任务 ID&gt;。</li>
+      <li>下一步：&lt;任务 ID + 一句话说明会产出什么&gt;。</li>
+      <li>需要你决定：&lt;需要人确认的事项；没有则写「暂无」&gt;。</li>
+    </ul>
+  </div>
+
+  <section>
+    <h2>1. 需求输入与依赖文档</h2>
+    <table>
+      <thead><tr><th>类型</th><th>路径</th><th>状态</th></tr></thead>
+      <tbody>
+        <tr><td>需求输入</td><td>&lt;原始需求或文档路径&gt;</td><td><span class="badge done">已有</span></td></tr>
+        <tr><td>脑洞风暴</td><td>doc/脑洞风暴文档/...</td><td><span class="badge todo">待生成</span></td></tr>
+        <tr><td>PRD 说明书</td><td>doc/prd/&lt;能力名&gt;/index.html</td><td><span class="badge todo">待生成</span></td></tr>
+        <tr><td>业务方案卡</td><td>doc/wiki/&lt;域&gt;/&lt;能力名&gt;.md</td><td><span class="badge todo">待生成</span></td></tr>
+        <tr><td>详细设计</td><td>doc/详细设计文档/...</td><td><span class="badge todo">待生成</span></td></tr>
+        <tr><td>对抗评审结论</td><td>doc/对抗评审文档/...</td><td><span class="badge todo">待生成</span></td></tr>
+        <tr><td>数据库设计</td><td>doc/sql/...</td><td><span class="badge todo">待生成</span></td></tr>
+        <tr><td>API 文档</td><td>doc/apiDoc/...</td><td><span class="badge todo">待生成</span></td></tr>
+        <tr><td>验收清单</td><td>doc/验收测试/&lt;需求短名&gt;/验收清单.html</td><td><span class="badge todo">待生成</span></td></tr>
+        <tr><td>测试用例目录</td><td>test/catalog/（smoke / regression / requirement）</td><td><span class="badge todo">待生成</span></td></tr>
+        <tr><td>测试报告</td><td>doc/测试报告/&lt;YYYYMMDD&gt;-&lt;需求短名&gt;/测试报告.html</td><td><span class="badge todo">待生成</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>2. 全局注意事项</h2>
+    <p class="hint">本需求特有的约定、坑、跨任务依赖；执行中发现新事项随时追加。</p>
+    <ul class="plain">
+      <li>（暂无）</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>3. 任务清单</h2>
+    <p class="hint">状态值固定五种：待办 / 进行中 / 待确认 / 已完成 / 已跳过。人工确认列为「是」的任务完成后必须停下等用户确认。</p>
+
+    <h3>阶段一：需求设计</h3>
+    <table>
+      <thead><tr><th>ID</th><th>任务</th><th>执行 Skill</th><th>产物</th><th>人工确认</th><th>状态</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td class="id">1.1</td><td>脑洞风暴与需求澄清</td><td>product-design</td><td>脑洞风暴文档</td><td>是</td><td><span class="badge todo">待办</span></td><td></td></tr>
+        <tr><td class="id">1.2</td><td>产品需求说明书 PRD</td><td>prd-writer</td><td>doc/prd/&lt;能力名&gt;/index.html</td><td>是</td><td><span class="badge todo">待办</span></td><td>功能块带 data-req 锚点</td></tr>
+        <tr><td class="id">1.3</td><td>测试设计与用例目录</td><td>test-design</td><td>test/catalog/（smoke / regression / requirement）</td><td>是</td><td><span class="badge todo">待办</span></td><td>P0 无用例且无豁免不得进入阶段二</td></tr>
+      </tbody>
+    </table>
+
+    <h3>阶段二：详细设计</h3>
+    <table>
+      <thead><tr><th>ID</th><th>任务</th><th>执行 Skill</th><th>产物</th><th>人工确认</th><th>状态</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td class="id">2.1</td><td>页面 Demo / 假数据原型</td><td>demo-page</td><td>原型页面或截图</td><td>是</td><td><span class="badge todo">待办</span></td><td>无 UI 需求时标记已跳过</td></tr>
+        <tr><td class="id">2.2</td><td>详细设计文档</td><td>requirement-analysis</td><td>详细设计文档</td><td>是</td><td><span class="badge todo">待办</span></td><td></td></tr>
+        <tr><td class="id">2.3</td><td>数据库设计</td><td>database-design</td><td>doc/sql/...</td><td>是</td><td><span class="badge todo">待办</span></td><td></td></tr>
+        <tr><td class="id">2.4</td><td>API 设计</td><td>api-design</td><td>doc/apiDoc/...</td><td>是</td><td><span class="badge todo">待办</span></td><td></td></tr>
+        <tr><td class="id">2.5</td><td>对抗式设计评审（可选）</td><td>adversarial-debate（默认）/ adversarial-design-review</td><td>doc/对抗评审文档/...</td><td>是</td><td><span class="badge todo">待办</span></td><td>仅复杂需求；简单需求标记已跳过；依赖 1.1/1.2/2.2</td></tr>
+        <tr><td class="id">2.6</td><td>功能项细化（如为粗拆）</td><td>requirement-analysis</td><td>更新阶段三</td><td>是</td><td><span class="badge todo">待办</span></td><td>不需要时标记已跳过</td></tr>
+        <tr><td class="id">2.7</td><td>用户验收目标与页面测试用例设计</td><td>page-acceptance-test（模式 A）</td><td>验收清单.html + test/catalog/requirement/&lt;需求短名&gt;.yaml</td><td>是</td><td><span class="badge todo">待办</span></td><td>依赖 1.2/1.3/2.2/2.4；无页面需求时标记已跳过</td></tr>
+        <tr><td class="id">2.8</td><td>测试数据与令牌准备</td><td>test-design</td><td>test/fixtures/manifest.yaml + test/support/env.example</td><td>是</td><td><span class="badge todo">待办</span></td><td>只登记环境变量名，不写明文凭据</td></tr>
+      </tbody>
+    </table>
+
+    <h3>阶段三：开发（按功能项）</h3>
+    <p class="hint">每个功能项一组任务；环节顺序可按依赖调整，功能项间无依赖时可并行安排。</p>
+
+    <h3>功能项 F1：&lt;名称&gt;（依赖：&lt;前置功能项/接口&gt;）</h3>
+    <table>
+      <thead><tr><th>ID</th><th>任务</th><th>执行 Skill</th><th>产物</th><th>人工确认</th><th>状态</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td class="id">3.1.1</td><td>后端开发</td><td>backend-feature</td><td>代码</td><td>否</td><td><span class="badge todo">待办</span></td><td></td></tr>
+        <tr><td class="id">3.1.2</td><td>迁移脚本</td><td>database-design</td><td>迁移文件</td><td>否</td><td><span class="badge todo">待办</span></td><td>无表结构变更时标记已跳过</td></tr>
+        <tr><td class="id">3.1.3</td><td>前端开发</td><td>frontend-feature</td><td>页面代码</td><td>否</td><td><span class="badge todo">待办</span></td><td></td></tr>
+        <tr><td class="id">3.1.4</td><td>代码审查</td><td>code-review</td><td>审查记录</td><td>否</td><td><span class="badge todo">待办</span></td><td></td></tr>
+        <tr><td class="id">3.1.5</td><td>单元测试与 T0 验证</td><td>test-runner</td><td>T0 测试结果 + 报告</td><td>否</td><td><span class="badge todo">待办</span></td><td>单测 + 变更相关 API + SMOKE 子集</td></tr>
+      </tbody>
+    </table>
+
+    <h3>阶段四：文档同步、复盘与收尾</h3>
+    <table>
+      <thead><tr><th>ID</th><th>任务</th><th>执行 Skill</th><th>产物</th><th>人工确认</th><th>状态</th><th>备注</th></tr></thead>
+      <tbody>
+        <tr><td class="id">4.1</td><td>端到端联调（可选）</td><td>e2e-test</td><td>联调记录</td><td>否</td><td><span class="badge todo">待办</span></td><td>按 TC-E2E-* 执行；不需要时标记已跳过</td></tr>
+        <tr><td class="id">4.2</td><td>页面验收自动化测试</td><td>page-acceptance-test（模式 B）</td><td>验收报告 + 证据</td><td>否</td><td><span class="badge todo">待办</span></td><td>按 2.7 验收清单执行；失败自动修复回归，重大用例变更需确认</td></tr>
+        <tr><td class="id">4.3</td><td>T2 回归</td><td>test-runner</td><td>doc/测试报告/&lt;日期&gt;-&lt;需求短名&gt;/测试报告.html</td><td>是</td><td><span class="badge todo">待办</span></td><td>SMOKE + REG + E2E；P0/P1 失败阻断收尾</td></tr>
+        <tr><td class="id">4.4</td><td>测试资产升格</td><td>test-design</td><td>catalog 更新（REQ 冻结 / 升入 REG 或 FEAT）</td><td>是</td><td><span class="badge todo">待办</span></td><td>保留原 ID；一次性用例保持 frozen</td></tr>
+        <tr><td class="id">4.5</td><td>变更回写业务方案卡</td><td>change-sync</td><td>方案卡状态更新</td><td>否</td><td><span class="badge todo">待办</span></td><td>无卡时先转 business-wiki 建卡</td></tr>
+        <tr><td class="id">4.6</td><td>用户验收测试</td><td>人工</td><td>验收结论</td><td>是</td><td><span class="badge todo">待办</span></td><td></td></tr>
+        <tr><td class="id">4.7</td><td>文档总结与归档</td><td>docs-sync</td><td>文档同步报告</td><td>是</td><td><span class="badge todo">待办</span></td><td></td></tr>
+        <tr><td class="id">4.8</td><td>执行过程错误复盘</td><td>retrospective</td><td>错误清单与根因分析</td><td>否</td><td><span class="badge todo">待办</span></td><td>读取执行日志，逐条分析错误和返工原因</td></tr>
+        <tr><td class="id">4.9</td><td>规则/Skill 体检</td><td>retrospective</td><td>改进建议清单</td><td>否</td><td><span class="badge todo">待办</span></td><td>检查现有 rule/ 和 Skill 是否需补充或修正</td></tr>
+        <tr><td class="id">4.10</td><td>规则文档更新落地</td><td>retrospective</td><td>rule/ 或 Skill 增量更新</td><td>是</td><td><span class="badge todo">待办</span></td><td>完成后计划状态改为已完结</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>4. 执行日志</h2>
+    <details>
+      <summary>展开查看逐条日志（每完成一个任务追加一条）</summary>
+      <div class="inner">
+        <table>
+          <thead><tr><th>时间</th><th>任务 ID</th><th>结果摘要</th><th>产物/备注</th></tr></thead>
+          <tbody>
+            <tr><td>&lt;YYYY-MM-DD HH:mm&gt;</td><td>&lt;1.1&gt;</td><td>&lt;一句话结果&gt;</td><td>&lt;产物路径或备注&gt;</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <footer>
+    本计划是唯一状态源，由 <b>plan-runner</b> 原地回写 · 最近更新 &lt;YYYY-MM-DD HH:mm&gt;
+  </footer>
+
+</main>
+</body>
+</html>

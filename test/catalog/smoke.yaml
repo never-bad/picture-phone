@@ -1,0 +1,78 @@
+# 主流程冒烟用例（P0）
+# 规范：rule/test_rule.md
+# 坏了就不能发版；每次提交（T0）都跑。
+
+version: 1
+scope: SMOKE
+
+cases:
+  - id: TC-API-SMOKE-001
+    title: 保存配置后版本加一并返回新配置内容
+    layer: API
+    scope: SMOKE
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/设备与同步.html#REQ-VTEL-21
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 保存一次照片修改后配置版本加一；设备拉取接口返回包含新照片的配置
+    status: active
+    owner: backend
+
+  - id: TC-UI-SMOKE-001
+    title: 管理页口令正确可进入、错误被拒
+    layer: UI
+    scope: SMOKE
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-11
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 输入正确口令进入管理首页；输入错误口令提示「口令不正确，请重新输入」且不进入
+    status: active
+    owner: frontend
+
+  - id: TC-UI-SMOKE-002
+    title: 上传照片并关联家人后照片墙出现该照片
+    layer: UI
+    scope: SMOKE
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-12
+    mode: ai
+    script: "-"
+    data: [family_config_seed, sample_photo_jpg]
+    roles: [admin]
+    asserts: 上传样本照片并选择关联「大孙子」保存后，照片墙按新顺序出现该照片
+    status: active
+    owner: frontend
+
+  - id: TC-UI-SMOKE-003
+    title: 设备状态页显示在线状态与最后在线时间
+    layer: UI
+    scope: SMOKE
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-14
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 设备页显示「在线」和最后在线时间；设备心跳停止后状态变为「离线」
+    status: active
+    owner: frontend
+
+  - id: TC-UI-SMOKE-004
+    title: 照片墙全屏无文字展示照片
+    layer: UI
+    scope: SMOKE
+    priority: P0
+    prd_ref: doc/prd/亲情视频电话/老人使用.html#REQ-VTEL-01
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 照片墙全屏只显示照片网格，页面上找不到任何文字按钮或说明文字
+    status: active
+    owner: frontend
+    notes: demo 阶段在照片墙 Demo 页执行；真实平板端实现后沿用同一判定

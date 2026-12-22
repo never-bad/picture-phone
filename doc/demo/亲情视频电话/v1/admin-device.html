@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理页 · 设备</title>
+<link rel="stylesheet" href="assets/style.css?v=3">
+</head>
+<body>
+<div class="admin">
+  <div class="admin-head"><h1>设备状态</h1><button class="btn-ghost" onclick="location.href='index.html'">退出</button></div>
+  <nav class="admin-nav">
+    <a href="admin-photos.html">照片</a>
+    <a href="admin-contacts.html">联系人</a>
+    <a class="on" href="admin-device.html">设备</a>
+    <a href="admin-settings.html">设置</a>
+  </nav>
+  <div class="card">
+    <h2>老家平板</h2>
+    <div class="row">
+      <div class="grow">
+        <div id="stTag"></div>
+        <div class="sub" id="lastSeen"></div>
+        <div class="sub" id="cfgVer"></div>
+      </div>
+      <button class="btn sm gray" id="bNet">模拟断网/恢复</button>
+    </div>
+    <p class="demo-hint" style="margin:12px 0 0">
+      断网演示说明：离线期间保存的配置与指令都会保留，恢复后自动补拉。真实场景中，路由器死机导致的彻底断网需要远程智能插座等硬件手段恢复。
+    </p>
+  </div>
+  <div class="card">
+    <h2>远程指令</h2>
+    <div style="display:flex;gap:8px;margin:0 0 12px">
+      <select id="cmd" style="flex:1">
+        <option value="重启照片墙程序">重启照片墙程序</option>
+        <option value="退出锁定模式">退出锁定模式</option>
+        <option value="恢复锁定模式">恢复锁定模式</option>
+      </select>
+      <button class="btn" id="send">发送指令</button>
+    </div>
+    <div id="cmdList"></div>
+  </div>
+</div>
+<script src="assets/app.js?v=3"></script>
+<script>
+function render(){
+  const d=Demo.S.device,st=document.getElementById('stTag');
+  st.innerHTML=d.online?'<span class="tag ok">在线</span>':
+    (Demo.isStale()?'<span class="tag fail">离线（已超过 12 小时，请检查家里网络或电源）</span>'
+                   :'<span class="tag warn">离线</span>');
+  document.getElementById('lastSeen').textContent='最后在线时间：'+Demo.fmtTime(d.lastSeen);
+  document.getElementById('cfgVer').textContent='平板已同步到配置 v'+Demo.S.version;
+  const l=document.getElementById('cmdList');l.innerHTML='';
+  if(!d.commands.length){l.innerHTML='<p class="empty">暂无指令记录</p>';return}
+  d.commands.slice().reverse().forEach(c=>{
+    const r=document.createElement('div');r.className='row';
+    r.innerHTML=`<div class="grow">${c.name}
+        <div class="sub">${Demo.fmtTime(c.at)} 下发</div></div>
+      <span class="tag ${c.done?'ok':'warn'}">${c.done?'已执行':'待平板联网执行'}</span>`;
+    l.appendChild(r);
+  });
+}
+document.getElementById('bNet').onclick=()=>{
+  const d=Demo.S.device;
+  if(d.online){d.online=false;Demo.toast('已模拟平板断网')}
+  else{d.online=true;d.lastSeen=Date.now();
+    d.commands.forEach(c=>c.done=true);
+    Demo.toast('平板已恢复联网，积压配置与指令已执行');}
+  Demo.save();render();
+};
+document.getElementById('send').onclick=()=>{
+  Demo.S.device.commands.push({name:document.getElementById('cmd').value,at:Date.now(),
+    done:Demo.S.device.online});
+  Demo.save();render();
+  Demo.toast(Demo.S.device.online?'指令已下发送达':'指令已记录，待平板联网后执行');
+};
+render();
+</script>
+</body>
+</html>

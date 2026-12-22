@@ -1,0 +1,134 @@
+# 核心回归用例（P1 为主）
+# 规范：rule/test_rule.md
+# 迭代/发布（T1/T2）时跑；含从 REQ 升格的用例（带 origin）。
+
+version: 1
+scope: REG
+
+cases:
+  - id: TC-API-REG-001
+    title: 联系人重名保存被拒
+    layer: API
+    scope: REG
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-13
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 添加与现有联系人同名的联系人时保存失败，提示需与微信备注名一致且唯一
+    status: active
+    owner: backend
+
+  - id: TC-API-REG-002
+    title: 停用联系人后下发的配置不再包含其照片
+    layer: API
+    scope: REG
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-13
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 停用「女儿」并保存后，设备拉取的配置中不含「女儿」关联的照片
+    status: active
+    owner: backend
+
+  - id: TC-API-REG-003
+    title: 远程指令下发后设备能拉取到并回报结果
+    layer: API
+    scope: REG
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-15
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 下发「重启照片墙程序」后设备拉取响应中出现该指令；模拟设备回报执行结果后管理端可查
+    status: active
+    owner: backend
+
+  - id: TC-API-REG-004
+    title: 修改口令后旧口令失效、新口令可登录
+    layer: API
+    scope: REG
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/子女管理.html#REQ-VTEL-16
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 改口令后用旧口令登录被拒，新口令登录成功；口令修改模块默认不显示，按快捷键（Ctrl+Shift+A / 长按标题 3 秒）后出现
+    status: active
+    owner: backend
+
+  - id: TC-API-REG-005
+    title: 离线期间保存的配置在设备恢复联网后拉取到
+    layer: API
+    scope: REG
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/设备与同步.html#REQ-VTEL-22
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 设备不拉取期间保存两次修改，之后设备一次拉取即拿到全部积压修改
+    status: active
+    owner: backend
+
+  - id: TC-UI-REG-001
+    title: 断网时照片墙出现断网图标、恢复后消失
+    layer: UI
+    scope: REG
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/设备与同步.html#REQ-VTEL-22
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 模拟断网后照片墙右上角出现红色圆点图标；模拟恢复后图标消失；断网期间点照片不拨号但相册翻看仍可用（照片本地缓存）
+    status: active
+    owner: frontend
+    notes: demo 阶段用假数据开关模拟断网；真实端联网后沿用
+
+  - id: TC-UI-REG-002
+    title: 拨打失败自动回照片墙且照片变灰带重拨图标
+    layer: UI
+    scope: REG
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/老人使用.html#REQ-VTEL-06
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 模拟拨打失败后自动回到照片墙，该照片短暂变灰并显示重拨图标，之后自动恢复
+    status: active
+    owner: frontend
+
+  - id: TC-UI-REG-004
+    title: 拨打入口与相册照片分区展示且互不干扰
+    layer: UI
+    scope: REG
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/老人使用.html#REQ-VTEL-01
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: [admin]
+    asserts: 拨打入口照片只出现在上半部网格且点击拨号；相册照片只出现在底部相册带且点击进入翻看
+    status: active
+    owner: frontend
+
+  - id: TC-UI-REG-003
+    title: 陌生来电不自动接且显示大接听图标
+    layer: UI
+    scope: REG
+    priority: P1
+    prd_ref: doc/prd/亲情视频电话/老人使用.html#REQ-VTEL-05
+    mode: ai
+    script: "-"
+    data: [family_config_seed]
+    roles: []
+    asserts: 模拟非白名单来电时屏幕出现全屏大接听图标，不出现自动接听动作
+    status: active
+    owner: frontend

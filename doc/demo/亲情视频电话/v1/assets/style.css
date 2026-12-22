@@ -1,0 +1,151 @@
+/* 亲情视频电话 Demo 公共样式：照片墙双主题 + 管理页默认风格 */
+:root{
+  --ink:#1f2329; --muted:#646a73; --line:#e5e6eb; --bg:#f7f8fa;
+  --accent:#2b6cb0; --ok:#1a7f37; --warn:#b45309; --fail:#c0392b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:16px/1.7 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink)}
+
+/* ===== 照片墙（老人端） ===== */
+body.wall{position:fixed;inset:0;overflow:hidden;cursor:pointer}
+body.wall-dark{background:#151210}
+body.wall-light{background:#f3efe8}
+.wall-main{position:absolute;top:0;left:0;right:0;height:64%}
+.wall-grid{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:12px;
+  height:100%;padding:12px;overflow:hidden}
+.wall-cell{border-radius:10px;overflow:hidden;position:relative;min-height:0;transition:opacity .3s}
+.wall-cell.big{grid-column:span 2;grid-row:span 2}
+.wall-cell img{width:100%;height:100%;object-fit:cover;display:block}
+/* 绿色电话角标：有此角标的照片点击即拨打；相册照片没有角标 */
+.tel-badge{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;
+  background:#2d6b4f;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.tel-badge::after{content:"";position:absolute;left:50%;top:52%;width:16px;height:16px;
+  transform:translate(-50%,-50%) rotate(135deg);border-radius:4px;
+  border:3px solid #fff;border-top-color:transparent}
+/* 底部相册带：子女上传的生活照，点击进入全屏左右滑翻看 */
+.album-strip{position:absolute;bottom:0;left:0;right:0;height:36%;display:flex;gap:10px;
+  overflow-x:auto;padding:12px;scrollbar-width:none}
+.album-strip::-webkit-scrollbar{display:none}
+.album-strip img{height:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;flex:0 0 auto;cursor:pointer}
+/* 相册全屏翻看 */
+#ovView{cursor:pointer}
+#ovView img{max-width:94%;max-height:88%;border-radius:12px;object-fit:contain;
+  box-shadow:0 6px 30px rgba(0,0,0,.5)}
+.wall-cell.plain{grid-column:1/3}
+body.wall-light .wall-cell{box-shadow:0 2px 10px rgba(0,0,0,.12)}
+/* 断网图标：右上角红点 */
+.net-dot{position:absolute;top:18px;right:18px;width:22px;height:22px;border-radius:50%;
+  background:var(--fail);box-shadow:0 0 0 4px rgba(192,57,43,.25);display:none;z-index:30}
+body.offline .net-dot{display:block}
+/* 拨打失败：变灰 + 重拨图标 */
+.wall-cell.retry{filter:grayscale(1) brightness(.55)}
+.wall-cell.retry::after{content:"";position:absolute;inset:0;background:
+  radial-gradient(circle at 50% 46%, rgba(255,255,255,.9) 28%, transparent 30%),
+  radial-gradient(circle at 50% 46%, transparent 34%, rgba(255,255,255,.9) 36%, transparent 44%),
+  conic-gradient(from -60deg, rgba(255,255,255,.95) 0 25%, transparent 25% 100%);
+  border-radius:10px;background-size:100% 100%,100% 100%,64px 64px;background-position:center,center,center;
+  background-repeat:no-repeat,no-repeat,repeat}
+/* 全屏遮罩（拨打步骤 / 通话 / 来电） */
+.overlay{position:fixed;inset:0;background:rgba(8,8,10,.92);display:none;z-index:50;
+  flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#eee}
+.overlay.show{display:flex}
+.dial-step{font-size:26px;padding:8px 22px;border-radius:10px;opacity:.25;transition:opacity .3s}
+.dial-step.on{opacity:1;background:#2d6b4f}
+.call-face{width:min(52vh,380px);height:min(52vh,380px);border-radius:50%;object-fit:cover;
+  border:6px solid #2d6b4f}
+.call-timer{font-size:30px;color:#9fe6b8}
+.call-badge{background:#2d6b4f;padding:6px 18px;border-radius:18px;font-size:20px}
+/* 模拟微信自带的红色挂断按钮（真实产品中此按钮由微信界面提供） */
+.hangup{width:76px;height:76px;border-radius:50%;border:0;background:#e5484d;cursor:pointer;
+  box-shadow:0 4px 14px rgba(229,72,77,.4);position:relative}
+.hangup::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;
+  transform:translate(-50%,-50%) rotate(135deg);border-radius:6px;
+  border:4px solid #fff;border-top-color:transparent}
+.answer-ring{width:min(46vh,320px);height:min(46vh,320px);border-radius:50%;background:#2d6b4f;
+  display:flex;align-items:center;justify-content:center;animation:pulse 1.2s infinite}
+.answer-ring.stranger{background:#8a4a12;animation:none}
+.answer-ring .icon{font-size:110px}
+.ov-x{position:absolute;top:10px;right:18px;font-size:34px;color:#ffffffb0;cursor:pointer;line-height:1}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+/* Demo 控制条（按 D 唤出，老人端正常视图不可见） */
+.demo-bar{position:fixed;bottom:0;left:0;right:0;background:#0e0e12ee;color:#ddd;padding:10px 14px;
+  display:none;gap:8px;flex-wrap:wrap;z-index:99;font-size:14px}
+.demo-bar.show{display:flex}
+.demo-bar button{background:#2b6cb0;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+.demo-bar button.off{background:#555}
+
+/* ===== 管理页（子女端） ===== */
+.admin{max-width:720px;margin:0 auto;padding:20px 18px 60px}
+.admin-head{display:flex;align-items:center;justify-content:space-between;padding:10px 0 16px}
+.admin-head h1{font-size:20px}
+.admin-head .btn-ghost{background:none;border:1px solid var(--line);border-radius:6px;padding:5px 12px;
+  color:var(--muted);cursor:pointer}
+.admin-nav{display:flex;gap:8px;margin:0 0 18px}
+.admin-nav a{flex:1;text-align:center;padding:9px 0;border-radius:8px;text-decoration:none;
+  background:#fff;border:1px solid var(--line);color:var(--muted);font-size:14.5px}
+.admin-nav a.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 14px}
+.card h2{font-size:16px;margin:0 0 12px}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer;font-size:15px}
+.btn.sm{padding:5px 12px;font-size:13.5px}
+.btn.gray{background:#6b7280}
+.btn.danger{background:var(--fail)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.grid-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.gp{border:1px solid var(--line);border-radius:8px;overflow:hidden;position:relative;background:#fff}
+.gp img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.gp .meta{padding:6px 8px;font-size:12.5px;color:var(--muted)}
+.gp .ops{display:flex;gap:4px;padding:0 8px 8px;flex-wrap:wrap}
+.gp .ops button{font-size:12px;border:1px solid var(--line);background:#fafafa;border-radius:5px;
+  padding:3px 7px;cursor:pointer}
+.tag{display:inline-block;font-size:11.5px;border-radius:9px;padding:1px 8px;border:1px solid var(--line);
+  color:var(--muted)}
+.tag.ok{color:var(--ok);border-color:#b7e0c3;background:#f2fbf5}
+.tag.warn{color:var(--warn);border-color:#f0d5ae;background:#fdf8f0}
+.tag.fail{color:var(--fail);border-color:#efc4be;background:#fdf3f2}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;
+  border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row img.avatar{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.row .grow{flex:1}
+.row .sub{font-size:12.5px;color:var(--muted)}
+input[type=text],input[type=password],select{border:1px solid var(--line);border-radius:8px;
+  padding:9px 12px;font-size:15px;width:100%}
+.field{margin:0 0 12px}
+.field label{display:block;font-size:13.5px;color:var(--muted);margin:0 0 5px}
+.switch{position:relative;width:46px;height:26px;border-radius:13px;background:#c9cdd4;cursor:pointer;
+  transition:background .2s;border:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
+  background:#fff;transition:left .2s}
+.switch.on{background:var(--ok)}
+.switch.on::after{left:23px}
+.toast{position:fixed;left:50%;bottom:56px;transform:translateX(-50%);background:#1f2329ee;color:#fff;
+  padding:9px 20px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .25s;z-index:99;pointer-events:none}
+.toast.show{opacity:1}
+.empty{text-align:center;color:var(--muted);font-size:14px;padding:22px 0}
+.demo-hint{font-size:12.5px;color:var(--muted);background:#fdf8f0;border:1px dashed #f0d5ae;
+  border-radius:8px;padding:8px 12px;margin:0 0 14px}
+/* 管理页 · 照片墙布局实时预览 */
+.pv-wrap{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#151210}
+.pv-grid{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px;height:200px;padding:6px}
+.pv-strip{display:flex;gap:6px;height:70px;padding:6px;overflow:hidden}
+.pv-grid:empty::after,.pv-strip:empty::after{content:"（暂无照片）";color:#999;font-size:12px;
+  display:flex;align-items:center;justify-content:center;width:100%}
+/* 管理页 · 虚拟平板编辑器 */
+.pv-slot{border:2px dashed #4a4642;border-radius:8px;min-height:0}
+.pv-item{position:relative;border-radius:8px;overflow:hidden;cursor:grab}
+.pv-item.big{grid-column:span 2;grid-row:span 2}
+.pv-size{position:absolute;bottom:4px;right:6px;width:22px;height:22px;border-radius:50%;
+  background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:13px;cursor:pointer;line-height:1}
+.pv-size:hover{background:#2d6b4f}
+.pv-item img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.pv-tel{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;
+  background:#2d6b4f;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.pv-x{position:absolute;top:4px;left:6px;width:22px;height:22px;border-radius:50%;
+  background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:14px;cursor:pointer;line-height:1}
+.pv-x:hover{background:#c0392b}
+.tag.ok{background:#e3f2e9;color:#2d6b4f}
+.tag.warn{background:#fdecea;color:#c0392b}
+.empty{color:var(--muted);font-size:13px}

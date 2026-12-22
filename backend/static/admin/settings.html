@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>设置 · 亲情视频电话</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <nav class="admin-nav"></nav>
+  <h1 id="pageTitle">设置</h1>
+  <p class="muted">保存后老家平板联网时会自动更新。</p>
+
+  <div class="card">
+    <h2>接听与声音</h2>
+    <div class="row">
+      <label><input type="checkbox" id="autoAnswer" style="width:18px;height:18px"> 家人来电自动接听</label>
+      <label><input type="checkbox" id="autoSpeakerphone" style="width:18px;height:18px"> 接通后自动免提</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>免打扰时段</h2>
+    <p class="muted">开启后这段时间完全静音不接听（可以跨天，比如 21:00 到早上 07:00），防止吵醒老人。</p>
+    <div class="row">
+      <label><input type="checkbox" id="dndEnabled" style="width:18px;height:18px"> 开启免打扰</label>
+      <label>开始 <input type="time" id="dndStart"></label>
+      <label>结束 <input type="time" id="dndEnd"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>界面主题</h2>
+    <div class="row">
+      <select id="uiTheme">
+        <option value="dark">暖色暗底（默认，夜里不刺眼）</option>
+        <option value="light">清新白</option>
+      </select>
+    </div>
+    <div style="margin-top:12px"><button id="btnSave">保存设置</button></div>
+  </div>
+
+  <!-- 隐藏口令模块：Ctrl+Shift+A 或长按页面标题 3 秒唤出 -->
+  <div class="card" id="passcodeModule">
+    <h2>修改访问口令</h2>
+    <div class="row">
+      <div><label>旧口令</label><br><input type="password" id="oldPasscode"></div>
+      <div><label>新口令（≥6 位）</label><br><input type="password" id="newPasscode"></div>
+      <div style="align-self:flex-end"><button id="btnPasscode">修改口令</button></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <script src="common.js"></script>
+  <script>
+    requireLogin();
+    renderNav("settings");
+
+    async function load() {
+      const s = await API.post("/api/admin/query_settings");
+      document.getElementById("autoAnswer").checked = s.autoAnswer;
+      document.getElementById("autoSpeakerphone").checked = s.autoSpeakerphone;
+      document.getElementById("dndEnabled").checked = s.dndEnabled;
+      document.getElementById("dndStart").value = s.dndStart;
+      document.getElementById("dndEnd").value = s.dndEnd;
+      document.getElementById("uiTheme").value = s.uiTheme;
+    }
+
+    document.getElementById("btnSave").onclick = async () => {
+      const body = {
+        autoAnswer: document.getElementById("autoAnswer").checked,
+        autoSpeakerphone: document.getElementById("autoSpeakerphone").checked,
+        dndEnabled: document.getElementById("dndEnabled").checked,
+        dndStart: document.getElementById("dndStart").value,
+        dndEnd: document.getElementById("dndEnd").value,
+        uiTheme: document.getElementById("uiTheme").value,
+      };
+      if (body.dndEnabled && (!body.dndStart || !body.dndEnd)) return toast("开启免打扰要选起止时间");
+      // PRD 约定：设备离线时提示「联网后自动生效」；与保存成功合并为一条提示
+      const done = await tryToast(() => API.post("/api/admin/save_settings", body));
+      if (done !== undefined) {
+        let offline = false;
+        try {
+          const d = await API.post("/api/admin/query_device");
+          offline = !!d && !d.online;
+        } catch (err) { /* 设备未注册时忽略 */ }
+        toast(offline ? "保存成功；平板当前离线，联网后会自动生效" : "保存成功", true);
+        await load();
+      }
+    };
+
+    document.getElementById("btnPasscode").onclick = async () => {
+      const oldPasscode = document.getElementById("oldPasscode").value;
+      const newPasscode = document.getElementById("newPasscode").value;
+      if (newPasscode.length < 6) return toast("新口令至少 6 位");
+      const done = await tryToast(() => API.post("/api/admin/change_passcode", { oldPasscode, newPasscode }), "口令已修改");
+      if (done !== undefined) {
+        document.getElementById("oldPasscode").value = "";
+        document.getElementById("newPasscode").value = "";
+      }
+    };
+
+    // ---- 隐藏口令模块唤出 ----
+    function showPasscodeModule() {
+      const el = document.getElementById("passcodeModule");
+      if (el.style.display === "block") return;
+      el.style.display = "block";
+      toast("已打开修改口令", true);
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.shiftKey && (e.key === "A" || e.key === "a")) showPasscodeModule();
+    });
+    // 长按标题 3 秒
+    let pressTimer = null;
+    const title = document.getElementById("pageTitle");
+    const startPress = () => { pressTimer = setTimeout(showPasscodeModule, 3000); };
+    const cancelPress = () => clearTimeout(pressTimer);
+    title.addEventListener("pointerdown", startPress);
+    title.addEventListener("pointerup", cancelPress);
+    title.addEventListener("pointerleave", cancelPress);
+
+    load().catch((err) => toast(err.message));
+  </script>
+</body>
+</html>

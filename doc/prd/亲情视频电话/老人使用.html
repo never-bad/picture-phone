@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>老人使用 · 亲情视频电话 PRD</title>
+<!-- test-sync: REQ-VTEL-03,REQ-VTEL-05 | 2026-12-21 -->
+<style>
+  :root{
+    --ink:#1f2329; --muted:#646a73; --line:#e5e6eb; --bg:#fff;
+    --accent:#2b6cb0; --soft:#f7f8fa; --warn:#b45309; --ok:#1a7f37;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--soft);color:var(--ink);
+    font:16px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
+  .page{max-width:860px;margin:0 auto;background:var(--bg);padding:48px 56px 72px;}
+  .crumb{font-size:13px;color:var(--muted);margin-bottom:28px}
+  .crumb a{color:var(--accent);text-decoration:none}
+  .crumb a:hover{text-decoration:underline}
+  header h1{font-size:26px;line-height:1.4;margin:0 0 14px;letter-spacing:.2px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--muted)}
+  .meta b{color:var(--ink);font-weight:600}
+  .badge{display:inline-block;padding:1px 9px;border-radius:10px;border:1px solid var(--line);
+    background:var(--soft);font-size:12px;color:var(--muted)}
+  .oneline{margin:28px 0 40px;padding:18px 22px;border-left:3px solid var(--accent);
+    background:var(--soft);font-size:17px}
+  section{margin:0 0 44px}
+  h2{font-size:19px;margin:0 0 16px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  ol.flow{list-style:none;counter-reset:s;margin:0;padding:0}
+  ol.flow li{counter-increment:s;position:relative;padding:0 0 18px 42px}
+  ol.flow li::before{content:counter(s);position:absolute;left:0;top:0;
+    width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;
+    font-size:13px;line-height:26px;text-align:center}
+  ol.flow li:last-child{padding-bottom:0}
+  .screen{border:1px solid var(--line);border-radius:8px;margin:0 0 20px;overflow:hidden}
+  .screen h3{margin:0;padding:12px 18px;background:var(--soft);border-bottom:1px solid var(--line);
+    font-size:15px}
+  .screen .body{padding:16px 18px}
+  .screen .body p{margin:0 0 10px}
+  .screen .body p:last-child{margin-bottom:0}
+  .do{color:var(--accent);font-weight:600}
+  .then{color:var(--muted);font-weight:600}
+  .fig{margin:18px 0 24px;padding:14px 16px 10px;border:1px solid var(--line);border-radius:8px;
+    background:#fff;overflow-x:auto}
+  .fig svg{display:block;width:100%;height:auto;min-width:620px}
+  .fig figcaption{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
+  .fig text{font-family:inherit}
+  .fig .t{font-size:12px;fill:#1f2329}
+  .fig .m{font-size:11px;fill:#646a73}
+  .fig .w{font-size:11px;fill:#fff}
+  .fig .box{fill:#fff;stroke:#c9cdd4}
+  .fig .soft{fill:#f7f8fa;stroke:#e5e6eb}
+  .fig .brand{fill:#2b6cb0;stroke:#2b6cb0}
+  .fig .green{fill:#f2fbf5;stroke:#b7e0c3}
+  .fig .orange{fill:#fffbf3;stroke:#f2d9ae}
+  .fig .red{fill:#fef3f2;stroke:#f5c6c0}
+  .fig .edge{stroke:#646a73;stroke-width:1.4;fill:none}
+  .fig .edge-dash{stroke:#9aa0a6;stroke-width:1.2;fill:none;stroke-dasharray:5 4}
+  .fig .hair{stroke:#e5e6eb;stroke-width:1}
+  table{width:100%;border-collapse:collapse;font-size:14.5px;margin:0 0 8px}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:var(--soft);font-weight:600;white-space:nowrap}
+  ul.plain{margin:0;padding-left:20px}
+  ul.plain li{margin:0 0 8px}
+  dl.glossary{margin:0;font-size:14.5px}
+  dl.glossary dt{font-weight:600;margin-top:10px}
+  dl.glossary dt:first-child{margin-top:0}
+  dl.glossary dd{margin:2px 0 0;color:var(--muted)}
+  abbr[title]{border-bottom:1px dashed var(--muted);cursor:help;text-decoration:none}
+  footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:13px;color:var(--muted)}
+  @media print{
+    body{background:#fff}
+    .page{max-width:none;padding:0}
+    section{break-inside:avoid}
+    .crumb{display:none}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <nav class="crumb"><a href="../_index.html">产品总览</a> / <a href="index.html">亲情视频电话</a> / 老人使用</nav>
+
+  <!-- 1 顶部信息 -->
+  <header>
+    <h1>老人使用 · 点照片即通话</h1>
+    <div class="meta">
+      <span>版本 <b>v0.2</b></span>
+      <span>状态 <span class="badge confirmed">已确认</span></span>
+      <span>面向角色 <b>爷爷奶奶（老人）、家人亲友（来电方）</b></span>
+      <span>最近更新 <b>2026-12-21</b></span>
+    </div>
+  </header>
+
+  <!-- 2 一句话说明 -->
+  <p class="oneline">
+    让<strong>不识字的老人</strong>在<strong>平板前</strong>，
+    <strong>点一张照片就拨出微信视频，家人来电自动接听，全程不需要认字、不需要学操作</strong>。
+  </p>
+
+  <!-- 3 使用流程 -->
+  <section>
+    <h2>使用流程</h2>
+    <ol class="flow">
+      <li>老人走到平板前，看到照片墙（屏幕一直亮着，画面上没有任何文字）：上半部是家人照片，下半部是生活照相册带。</li>
+      <li>老人点其中一张照片，屏幕自动进入微信通话画面——中间的搜索、点按钮全部由系统自动完成，老人不需要再做任何事。</li>
+      <li>对方接通后直接说话（方言无碍），视频接通时扬声器自动打开，不用调音量。</li>
+      <li>通话结束，屏幕自动回到照片墙，等下一次点照片。</li>
+    </ol>
+
+    <figure class="fig">
+      <svg viewBox="0 0 780 260" role="img" aria-label="点照片拨打流程图">
+        <defs>
+          <marker id="arw-old" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#646a73"/>
+          </marker>
+        </defs>
+        <rect class="soft" x="40" y="100" width="180" height="56" rx="6"/>
+        <text class="t" x="130" y="124" text-anchor="middle">老人点一张照片</text>
+        <text class="m" x="130" y="142" text-anchor="middle">照片墙上唯一操作</text>
+
+        <rect class="brand" x="280" y="100" width="180" height="56" rx="6"/>
+        <text class="w" x="370" y="132" text-anchor="middle">自动进入微信通话画面</text>
+
+        <rect class="green" x="540" y="20" width="200" height="56" rx="6"/>
+        <text class="t" x="640" y="44" text-anchor="middle">对方接通</text>
+        <text class="m" x="640" y="62" text-anchor="middle">免提自动打开，直接说话</text>
+
+        <rect class="orange" x="540" y="100" width="200" height="56" rx="6"/>
+        <text class="t" x="640" y="124" text-anchor="middle">对方没接 / 拨打失败</text>
+        <text class="m" x="640" y="142" text-anchor="middle">自动回到照片墙，照片短暂变灰</text>
+
+        <rect class="red" x="540" y="180" width="200" height="56" rx="6"/>
+        <text class="t" x="640" y="204" text-anchor="middle">自动点击中途失败</text>
+        <text class="m" x="640" y="222" text-anchor="middle">停在聊天页，家人可远程电话引导</text>
+
+        <line class="edge" x1="220" y1="128" x2="274" y2="128" marker-end="url(#arw-old)"/>
+        <line class="edge" x1="460" y1="118" x2="534" y2="56" marker-end="url(#arw-old)"/>
+        <line class="edge" x1="460" y1="128" x2="534" y2="128" marker-end="url(#arw-old)"/>
+        <line class="edge" x1="460" y1="140" x2="534" y2="200" marker-end="url(#arw-old)"/>
+      </svg>
+      <figcaption>图 1 · 点照片拨打：老人只做一个动作，三种结局都有明确归宿，不会卡在陌生页面。</figcaption>
+    </figure>
+  </section>
+
+  <!-- 4 界面与操作 -->
+  <section>
+    <h2>界面与操作</h2>
+
+    <section id="REQ-VTEL-01" data-req="REQ-VTEL-01">
+      <div class="screen">
+        <h3>照片墙（触发：平板开机或回到前台时自动显示）</h3>
+        <div class="body">
+          <p>屏幕分两个区：<strong>上半部</strong>是关联家人的照片网格，每张照片右上角有一个<strong>绿色电话角标</strong>（圆形，含电话图案），点一张即拨给那个家人；<strong>下半部</strong>是子女上传的生活照相册带（点开可左右滑动翻看，见相册翻看），没有角标。老人靠"有没有绿色角标"区分打电话和翻照片。家人照片多到一屏放不下时，子女会排成多页，老人<strong>左右滑动</strong>就能翻到下一页或上一页，每一页都是同样的两区布局。屏幕常亮，没有任何文字。</p>
+          <p><span class="do">我要做什么：</span>点上半部任意一张家人照片，或点下半部相册照片翻看。</p>
+          <p><span class="then">会发生什么：</span>点家人照片自动拨号（见一键拨打）；点相册照片进入全屏翻看。</p>
+          <p><span class="do">家人来电时：</span>见「自动接听」。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="REQ-VTEL-02" data-req="REQ-VTEL-02">
+      <div class="screen">
+        <h3>一键拨打（触发：点了一张已关联家人的照片）</h3>
+        <div class="body">
+          <p><span class="do">我要做什么：</span>只需要点照片这一个动作。</p>
+          <p><span class="then">会发生什么：</span>系统自动打开微信、找到照片对应的家人（按微信备注名搜索）、进入聊天页、自动点出视频通话——老人全程看着屏幕即可，直到对方接通。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="REQ-VTEL-03" data-req="REQ-VTEL-03">
+      <div class="screen">
+        <h3>自动接听（触发：家人白名单里的联系人打来微信视频）</h3>
+        <div class="body">
+          <p><span class="do">我要做什么：</span>什么都不用做。</p>
+          <p><span class="then">会发生什么：</span>来电瞬间平板用语音播报「大儿子来电话了」（读的是微信备注名，老人听声音就知道是谁），随后自动点「接听」，屏幕出现对方画面，老人看着屏幕说话即可。通话结束自动回到照片墙。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="REQ-VTEL-04" data-req="REQ-VTEL-04">
+      <div class="screen">
+        <h3>自动免提（触发：通话接通时）</h3>
+        <div class="body">
+          <p><span class="do">我要做什么：</span>什么都不用做。</p>
+          <p><span class="then">会发生什么：</span>扬声器自动打开，声音外放，老人不用学「开声音」。子女可在管理页把自动免提关掉（关掉后需手动开扬声器）。</p>
+        </div>
+      </div>
+    </section>
+
+    <figure class="fig">
+      <svg viewBox="0 0 780 300" role="img" aria-label="照片墙布局线框">
+        <rect class="box" x="20" y="20" width="740" height="260" rx="8"/>
+        <text class="m" x="30" y="14">平板横屏 · 照片墙（无任何文字）</text>
+
+        <!-- 上半部：拨打网格 -->
+        <rect class="soft" x="40" y="40" width="342" height="140" rx="6"/>
+        <text class="t" x="211" y="112" text-anchor="middle">家人照片 1（大孙子）</text>
+        <circle cx="366" cy="56" r="10" fill="#2d6b4f"/>
+        <text class="m" x="211" y="130" text-anchor="middle">子女可拉伸为「大图」占满上半区</text>
+        <rect class="soft" x="398" y="40" width="342" height="140" rx="6"/>
+        <text class="t" x="569" y="112" text-anchor="middle">家人照片 2（大儿子）</text>
+        <circle cx="724" cy="56" r="10" fill="#2d6b4f"/>
+
+        <!-- 底部：相册带 -->
+        <rect class="soft" x="40" y="192" width="700" height="60" rx="6"/>
+        <rect x="52" y="202" width="80" height="40" rx="4" fill="#fff" stroke="#c9cdd4"/>
+        <rect x="142" y="202" width="80" height="40" rx="4" fill="#fff" stroke="#c9cdd4"/>
+        <rect x="232" y="202" width="80" height="40" rx="4" fill="#fff" stroke="#c9cdd4"/>
+        <text class="m" x="330" y="226">相册带：生活照，点开全屏左右滑翻看（无角标）</text>
+
+        <circle cx="736" cy="32" r="12" fill="#c0392b"/>
+        <text class="w" x="736" y="36" text-anchor="middle">!</text>
+        <text class="m" x="40" y="272" text-anchor="start">绿色圆点 = 电话角标（点即拨）；红点 = 断网提示（断网时相册翻看仍可用）</text>
+        <text class="m" x="40" y="272"> </text>
+      </svg>
+      <figcaption>图 2 · 照片墙布局：上半部拨打网格（绿色电话角标，可拉伸大图），下半部相册带；右上角断网图标。</figcaption>
+    </figure>
+
+    <section id="REQ-VTEL-05" data-req="REQ-VTEL-05">
+      <div class="screen">
+        <h3>陌生来电提示（触发：不在家人白名单里的人打来微信视频）</h3>
+        <div class="body">
+          <p><span class="do">我要做什么：</span>不用做任何事。</p>
+          <p><span class="then">会发生什么：</span>不自动接听，也不播报名字（防止陌生来电引起爷爷注意、被骗接听）。屏幕全屏显示一个很大的接听图标，能听到铃声；家人在场时可以点大图标接，否则响铃结束自动挂断。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="REQ-VTEL-06" data-req="REQ-VTEL-06">
+      <div class="screen">
+        <h3>拨打失败自动返回（触发：对方没接、拨打失败或自动点击中途失败）</h3>
+        <div class="body">
+          <p><span class="do">我要做什么：</span>可以再点那张照片重拨。</p>
+          <p><span class="then">会发生什么：</span>对方没接/失败时，平板自动回到照片墙，那张照片短暂变灰并显示重拨图标，之后自动恢复；自动点击中途失败时停在聊天页（那里是摄像头图标，家人可电话引导），同时记录失败便于子女排查。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="REQ-VTEL-07" data-req="REQ-VTEL-07">
+      <div class="screen">
+        <h3>相册翻看（触发：点了下半部相册带里的生活照）</h3>
+        <div class="body">
+          <p>相册带里的照片由子女在管理端上传并标记为「相册翻看」，内容是生活照、合影等，不用于拨打。</p>
+          <p><span class="do">我要做什么：</span>左右滑动（或点左右两侧）一张张翻；看完点照片中间位置。</p>
+          <p><span class="then">会发生什么：</span>全屏大图随滑动切换，像翻真实相册；点中间后回到照片墙，不会误拨任何电话。</p>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- 5 规则与边界 -->
+  <section>
+    <h2>规则与边界</h2>
+    <table>
+      <thead><tr><th>情况</th><th>产品的处理</th></tr></thead>
+      <tbody>
+        <tr><td>如果照片没有关联家人（纯生活照）</td><td>进入相册翻看：全屏大图，左右滑切换，点中间回照片墙</td></tr>
+        <tr><td>如果来电话人不在家人白名单</td><td>不自动接听，只显示大接听图标和铃声</td></tr>
+        <tr><td>如果管理页把自动免提关掉</td><td>接通后扬声器不开，需手动开</td></tr>
+        <tr><td>如果照片对应的家人在老人微信里不存在</td><td>自动搜索找不到人，按拨打失败处理：回到照片墙并变灰提示</td></tr>
+        <tr><td>如果平板正在通话中又有人来电</td><td>按微信本身的来电处理，不额外干预</td></tr>
+        <tr><td>如果处于免打扰时段</td><td>来电完全静音：不播报、铃声不响、不自动接，响铃结束自动挂断，老人睡觉不受打扰；时段由子女在管理页设置（细则见<a href="子女管理.html">子女管理</a>）</td></tr>
+        <tr><td>如果断网</td><td>照片墙右上角显示断网图标，点照片无法拨出；看照片、翻相册不受影响（照片已存在平板本地，细则见<a href="设备与同步.html">设备与同步</a>）</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 6 异常与提示 -->
+  <section>
+    <h2>异常与提示</h2>
+    <ul class="plain">
+      <li>断网：照片墙右上角出现红色圆点图标，恢复联网后图标消失。不做闪烁、震动等额外提醒——老人看不明白反而困惑；断网时看照片和翻相册照常可用（照片缓存在本地）。老人不识字也能看出"现在不一样了"。</li>
+      <li>对方没接 / 拨打失败：自动回到照片墙，照片短暂变灰并显示重拨图标，再点可重拨。</li>
+      <li>自动点击中途失败：停在微信聊天页，摄像头图标就在那里；同时记录失败日志，子女可在设备状态页看到异常。</li>
+      <li>陌生来电：大接听图标 + 铃声，不自动接，响铃结束自动挂断。</li>
+    </ul>
+  </section>
+
+  <!-- 7 本次不做 -->
+  <section>
+    <h2>本次不做</h2>
+    <ul class="plain">
+      <li>见能力主页「<a href="index.html#本次不做">本次不做</a>」；老人端特别地：不显示任何文字提示、不提供音量调节按钮。</li>
+    </ul>
+  </section>
+
+  <!-- 8 术语小卡 -->
+  <section>
+    <h2>术语小卡</h2>
+    <dl class="glossary">
+      <dt>照片墙</dt>
+      <dd>平板上唯一的老操作界面：上半部家人照片网格 + 下半部相册带，无任何文字。</dd>
+      <dt>绿色电话角标</dt>
+      <dd>拨打照片右上角的绿色圆形电话图标——有角标 = 点了打电话，没有 = 翻看。老人靠它区分两类照片。</dd>
+      <dt>相册带 / 相册翻看</dt>
+      <dd>照片墙下半部的生活照滑动条；点开一张后全屏左右滑翻看，点中间回照片墙。照片缓存在平板本地，断网也能看。</dd>
+      <dt>家人白名单</dt>
+      <dd>子女在管理页标记为"家人"的联系人，只有他们的来电才自动接听。</dd>
+      <dt>来电播报</dt>
+      <dd>家人来电时平板语音播报「XX来电话了」（读微信备注名）；陌生来电不播报。</dd>
+      <dt>免打扰时段</dt>
+      <dd>子女设置的静音时间段；时段内来电不播报、铃声不响、不自动接。</dd>
+      <dt>自动免提</dt>
+      <dd>视频接通后自动打开扬声器。</dd>
+    </dl>
+  </section>
+
+  <footer>
+    亲情视频电话 · PRD 活文档，随产品行为变更原地更新；历史版本见版本库提交记录。
+  </footer>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# 存量项目测试缺口
+# 规范：rule/test_rule.md §10
+# 只登记，不补写老测试；新需求按新体系建 TC-* 用例。
+
+version: 1
+baseline_at: "YYYY-MM-DD"
+
+frameworks: []
+  # - name: JUnit 5
+  #   path: backend/src/test
+  #   runnable: true | false | unknown
+  #   notes: 依赖内网数据库，当前跑不起来
+
+gaps: []
+  # - prd_or_module: 设备接入
+  #   missing: P0 主流程无自动化用例
+  #   impact: 回归靠手工
+  #   owner: backend
+  #   action: 随下一个需求补 TC-API-REG-* 用例

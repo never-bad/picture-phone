@@ -1,0 +1,32 @@
+# family_config_seed · 基础配置种子数据
+# 幂等：重复执行产生相同结果；数据统一前缀 T-；只用于测试/本地环境。
+# 实现阶段由后端初始化脚本加载为真实数据；此文件先定义口径。
+
+contacts:
+  - name: T-大孙子
+    wx_remark: 大孙子          # 必须与老人微信备注名一致且唯一
+    is_family_whitelist: true
+    enabled: true
+  - name: T-大儿子
+    wx_remark: 大儿子
+    is_family_whitelist: true
+    enabled: true
+  - name: T-女儿
+    wx_remark: 女儿
+    is_family_whitelist: false
+    enabled: false              # 停用态，用于回归验证
+
+photos:
+  - file: sample-photo.jpg
+    linked_contact: T-大孙子
+  - file: sample-photo-2.jpg    # 实现阶段补充样本
+    linked_contact: T-大儿子
+  - file: sample-photo-3.jpg
+    linked_contact: T-女儿
+  - file: sample-photo-4.jpg
+    linked_contact: null        # 纯展示照，点击不拨号
+
+settings:
+  auto_answer: true
+  auto_speaker: true
+  access_passcode_env: TEST_ADMIN_PASSCODE   # 口令经环境变量注入，不落盘

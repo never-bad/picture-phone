@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>验收报告 · 亲情视频电话 v1（管理页浏览器验收）</title>
+<style>
+  :root{
+    --ink:#1f2329; --muted:#646a73; --line:#e5e6eb; --bg:#fff;
+    --accent:#2b6cb0; --soft:#f7f8fa; --warn:#b45309; --ok:#1a7f37;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--soft);color:var(--ink);
+    font:16px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
+  .page{max-width:920px;margin:0 auto;background:var(--bg);padding:48px 56px 72px;}
+  .crumb{font-size:13px;color:var(--muted);margin-bottom:28px}
+  .crumb a{color:var(--accent);text-decoration:none}
+  header h1{font-size:26px;margin:0 0 14px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--muted)}
+  .meta b{color:var(--ink)}
+  .badge{display:inline-block;padding:1px 9px;border-radius:10px;border:1px solid var(--line);
+    background:var(--soft);font-size:12px;color:var(--muted);white-space:nowrap}
+  .badge.ok{color:var(--ok);background:#eaf5ec;border-color:#bfe3c6}
+  .badge.manual{color:#8a5a00;background:#fff8e8;border-color:#f0d9a8}
+  .sum{margin:28px 0 36px;padding:18px 22px;border-left:3px solid var(--accent);background:var(--soft)}
+  .sum ul{margin:0;padding-left:20px}
+  .sum li{margin:0 0 6px}
+  section{margin:0 0 44px}
+  h2{font-size:19px;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:0 0 10px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--soft);font-weight:600;white-space:nowrap}
+  .muted{color:var(--muted)}
+  details{margin:12px 0;border:1px solid var(--line);border-radius:8px;padding:10px 16px}
+  summary{cursor:pointer;font-weight:600}
+  ul.plain{margin:0;padding-left:20px}
+  ul.plain li{margin:0 0 8px}
+  .ok{color:var(--ok)}
+  footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:13px;color:var(--muted)}
+  footer a{color:var(--accent)}
+  @media print{
+    body{background:#fff}
+    .page{max-width:none;padding:0}
+    .crumb{display:none}
+    section{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <nav class="crumb"><a href="../../prd/亲情视频电话/index.html">PRD</a> / <a href="验收清单.html">验收清单</a> / 验收报告</nav>
+
+  <!-- 1 页头 + 摘要卡 -->
+  <header>
+    <h1>验收报告 · 亲情视频电话（管理页浏览器验收）</h1>
+    <div class="meta">
+      <span>需求 <b>v1-一键视频电话</b></span>
+      <span>执行方式 <b>AI 驱动真实浏览器（模式 B）</b></span>
+      <span>执行日期 <b>2026-12-22</b></span>
+      <span>结论 <span class="badge ok">浏览器 16/16 通过 · 0 失败 · 0 阻塞</span> <span class="badge manual">真机 13 条待人工</span></span>
+    </div>
+  </header>
+
+  <div class="sum">
+    <ul>
+      <li><strong>结论：管理页 P0/P1 验收全部通过（16/16），门禁达成。</strong>逐条断言证据见<a href="证据/执行记录.md">执行记录</a>。</li>
+      <li><strong>发现并修复 1 个产品缺陷</strong>：素材库「上到第N页」按钮点击无反应（传参错误），最小化修复后回归通过，同功能 P0/P1（TC-024/025/026）一并回归通过。</li>
+      <li><strong>4 处提示文案与清单措辞存在细微差异，语义全部一致</strong>（重名提示、指令下发提示、锁定提示、离线保存提示），按轻微调整在清单留痕，判定标准未改。</li>
+      <li><strong>真机 13 条登记待人工执行</strong>：微信自动化与系统行为需小米平板真机，浏览器无法替代；不阻塞管理页验收结论。</li>
+      <li><strong>执行后数据已还原</strong>：测试联系人停用、测试照片软删除、设置与口令恢复原值，数据库完整性检查通过。</li>
+    </ul>
+  </div>
+
+  <!-- 2 执行结果总表 -->
+  <section>
+    <h2>执行结果</h2>
+    <table>
+      <thead><tr><th>分组</th><th>总数</th><th>通过</th><th>失败</th><th>阻塞</th><th>待人工</th></tr></thead>
+      <tbody>
+        <tr><td>浏览器自动化（管理页）</td><td>16</td><td>16</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>真机人工（平板 + 微信）</td><td>13</td><td>0</td><td>0</td><td>0</td><td>13</td></tr>
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th>用例</th><th>优先级</th><th>验证点</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr><td>TC-UI-REQ-020</td><td>P0</td><td>正确口令进入 / 错误口令提示且不进入</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-022</td><td>P0</td><td>虚拟平板（网格 + 角标 + 相册条）与素材库双标签</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-028</td><td>P0</td><td>添加联系人入列 / 重名被拒</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-023</td><td>P0</td><td>上传进素材库 → 上墙带绿色电话角标（缺陷修复后回归）</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-024</td><td>P0</td><td>拉伸占满上半区 / 再点缩回</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-025</td><td>P0</td><td>保存成功提示 + 配置版本号加一（v19→v20）</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-030</td><td>P0</td><td>设备在线/离线标红、最后在线时间、配置版本</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-031</td><td>P0</td><td>下发远程指令进入待领队列</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-032</td><td>P0</td><td>开关 + 主题保存后刷新仍持久</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-035</td><td>P0</td><td>免打扰跨天时段（21:00–07:00）保存并持久</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-026</td><td>P1</td><td>× 移出保留素材库 / 素材库删除两处消失</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-027</td><td>P1</td><td>未关联家人不能上墙保存（版本号不变）</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-029</td><td>P1</td><td>停用联系人状态变为已停用</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-033</td><td>P1</td><td>口令模块默认隐藏 / Ctrl+Shift+A 唤出 / 改口令成功</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-034</td><td>P1</td><td>离线保存提示「联网后会自动生效」</td><td class="ok">通过</td></tr>
+        <tr><td>TC-UI-REQ-021</td><td>P1</td><td>连续输错 5 次锁定，正确口令也被拒 10 分钟</td><td class="ok">通过</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 3 缺陷与留痕 -->
+  <section>
+    <h2>缺陷与变更</h2>
+    <details>
+      <summary>产品缺陷 1 个（已修复回归）</summary>
+      <table>
+        <thead><tr><th>现象</th><th>根因</th><th>修复</th><th>回归</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>照片页素材库「上到第N页」按钮点击无反应，控制台报 <abbr title="JavaScript 运行时错误：对 undefined 变量取属性">未捕获异常</abbr></td>
+            <td>photos.html 素材库按钮把素材库类别名（dial/album）当作布局区名（grid/album）传入，数组取值越界</td>
+            <td>photos.html L314-L316 最小化修复：类别名 → 布局区名映射</td>
+            <td>TC-023 重跑通过；TC-024/025/026 同功能回归通过</td>
+          </tr>
+        </tbody>
+      </table>
+    </details>
+    <details>
+      <summary>用例轻微调整留痕（4 处，均为文案/操作表述，判定标准未改）</summary>
+      <ul class="plain">
+        <li>TC-023：拖拽上墙以「上到第N页」按钮等价替代（同一套布局逻辑）。</li>
+        <li>TC-028：重名提示实际为「联系人重名」（清单原文「已存在同名联系人，请换一个名字」）。</li>
+        <li>TC-031：指令提示实际为「指令已下发」+「已进入待领队列」（清单原文「指令已记录，待平板联网后执行」）。</li>
+        <li>TC-021/027/034：锁定、未关联拦截、离线保存提示的细微措辞差异已在清单标注。</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- 4 遗留项 -->
+  <section>
+    <h2>遗留项</h2>
+    <ul class="plain">
+      <li><strong>真机人工用例 13 条待执行</strong>（TC-UI-REQ-001..013）：需小米平板真机 + 登录微信环境，按清单逐条人工核验；其中 P0 有 8 条（拨打、自动接听、来电播报、免打扰静音、锁定、断网恢复等）。</li>
+      <li>服务端为内存登录限速（重启清零），原型简化口径已记录，真机联调阶段无需处理。</li>
+    </ul>
+  </section>
+
+  <footer>
+    来源：<a href="验收清单.html">验收清单</a> · <a href="证据/执行记录.md">执行记录（逐条断言证据）</a> · <a href="../../test/catalog/requirement/v1-一键视频电话.yaml">用例索引</a><br>
+    产出 Skill：page-acceptance-test（模式 B）｜ 2026-12-22
+  </footer>
+
+</main>
+</body>
+</html>

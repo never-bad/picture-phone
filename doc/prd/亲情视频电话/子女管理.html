@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>子女管理 · 亲情视频电话 PRD</title>
+<!-- test-sync: REQ-VTEL-16 | 2026-12-21 -->
+<style>
+  :root{
+    --ink:#1f2329; --muted:#646a73; --line:#e5e6eb; --bg:#fff;
+    --accent:#2b6cb0; --soft:#f7f8fa; --warn:#b45309; --ok:#1a7f37;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--soft);color:var(--ink);
+    font:16px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
+  .page{max-width:860px;margin:0 auto;background:var(--bg);padding:48px 56px 72px;}
+  .crumb{font-size:13px;color:var(--muted);margin-bottom:28px}
+  .crumb a{color:var(--accent);text-decoration:none}
+  .crumb a:hover{text-decoration:underline}
+  header h1{font-size:26px;line-height:1.4;margin:0 0 14px;letter-spacing:.2px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:var(--muted)}
+  .meta b{color:var(--ink);font-weight:600}
+  .badge{display:inline-block;padding:1px 9px;border-radius:10px;border:1px solid var(--line);
+    background:var(--soft);font-size:12px;color:var(--muted)}
+  .oneline{margin:28px 0 40px;padding:18px 22px;border-left:3px solid var(--accent);
+    background:var(--soft);font-size:17px}
+  section{margin:0 0 44px}
+  h2{font-size:19px;margin:0 0 16px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  ol.flow{list-style:none;counter-reset:s;margin:0;padding:0}
+  ol.flow li{counter-increment:s;position:relative;padding:0 0 18px 42px}
+  ol.flow li::before{content:counter(s);position:absolute;left:0;top:0;
+    width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;
+    font-size:13px;line-height:26px;text-align:center}
+  ol.flow li:last-child{padding-bottom:0}
+  .screen{border:1px solid var(--line);border-radius:8px;margin:0 0 20px;overflow:hidden}
+  .screen h3{margin:0;padding:12px 18px;background:var(--soft);border-bottom:1px solid var(--line);
+    font-size:15px}
+  .screen .body{padding:16px 18px}
+  .screen .body p{margin:0 0 10px}
+  .screen .body p:last-child{margin-bottom:0}
+  .do{color:var(--accent);font-weight:600}
+  .then{color:var(--muted);font-weight:600}
+  .fig{margin:18px 0 24px;padding:14px 16px 10px;border:1px solid var(--line);border-radius:8px;
+    background:#fff;overflow-x:auto}
+  .fig svg{display:block;width:100%;height:auto;min-width:620px}
+  .fig figcaption{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
+  .fig text{font-family:inherit}
+  .fig .t{font-size:12px;fill:#1f2329}
+  .fig .m{font-size:11px;fill:#646a73}
+  .fig .w{font-size:11px;fill:#fff}
+  .fig .box{fill:#fff;stroke:#c9cdd4}
+  .fig .soft{fill:#f7f8fa;stroke:#e5e6eb}
+  .fig .brand{fill:#2b6cb0;stroke:#2b6cb0}
+  .fig .green{fill:#f2fbf5;stroke:#b7e0c3}
+  .fig .orange{fill:#fffbf3;stroke:#f2d9ae}
+  .fig .red{fill:#fef3f2;stroke:#f5c6c0}
+  .fig .edge{stroke:#646a73;stroke-width:1.4;fill:none}
+  .fig .edge-dash{stroke:#9aa0a6;stroke-width:1.2;fill:none;stroke-dasharray:5 4}
+  .fig .hair{stroke:#e5e6eb;stroke-width:1}
+  table{width:100%;border-collapse:collapse;font-size:14.5px;margin:0 0 8px}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:var(--soft);font-weight:600;white-space:nowrap}
+  ul.plain{margin:0;padding-left:20px}
+  ul.plain li{margin:0 0 8px}
+  dl.glossary{margin:0;font-size:14.5px}
+  dl.glossary dt{font-weight:600;margin-top:10px}
+  dl.glossary dt:first-child{margin-top:0}
+  dl.glossary dd{margin:2px 0 0;color:var(--muted)}
+  abbr[title]{border-bottom:1px dashed var(--muted);cursor:help;text-decoration:none}
+  footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:13px;color:var(--muted)}
+  @media print{
+    body{background:#fff}
+    .page{max-width:none;padding:0}
+    section{break-inside:avoid}
+    .crumb{display:none}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <nav class="crumb"><a href="../_index.html">产品总览</a> / <a href="index.html">亲情视频电话</a> / 子女管理</nav>
+
+  <!-- 1 顶部信息 -->
+  <header>
+    <h1>子女管理 · 远程照片与联系人</h1>
+    <div class="meta">
+      <span>版本 <b>v0.2</b></span>
+      <span>状态 <span class="badge confirmed">已确认</span></span>
+      <span>面向角色 <b>子女（远程管理者）</b></span>
+      <span>最近更新 <b>2026-12-21</b></span>
+    </div>
+  </header>
+
+  <!-- 2 一句话说明 -->
+  <p class="oneline">
+    让<strong>子女</strong>在<strong>自己手机的浏览器里</strong>，
+    <strong>远程上传照片、管理联系人和家人白名单，并随时了解老家平板的状态</strong>。
+  </p>
+
+  <!-- 3 使用流程 -->
+  <section>
+    <h2>使用流程</h2>
+    <ol class="flow">
+      <li>在手机浏览器打开管理页，输入访问口令进入。</li>
+      <li>上传新照片并选择关联的家人（或标记为纯展示照），拖动调整照片顺序。</li>
+      <li>添加或修改联系人：填微信备注名、头像，勾选是否「家人白名单」。</li>
+      <li>保存成功——老家平板下次联网自动更新，无需通知老人。</li>
+      <li>想看平板状态时打开「设备」页：在不在线、最后在线时间、配置有没有同步。</li>
+    </ol>
+  </section>
+
+  <!-- 4 界面与操作 -->
+  <section>
+    <h2>界面与操作</h2>
+
+    <section id="REQ-VTEL-11" data-req="REQ-VTEL-11">
+      <div class="screen">
+        <h3>登录页（触发：打开管理页且未登录）</h3>
+        <div class="body">
+          <p><span class="do">我要做什么：</span>输入访问口令，点「进入」。</p>
+          <p><span class="then">会发生什么：</span>口令正确进入管理首页；错误则提示重输。登录状态在浏览器里保留一段时间，之后需重新输入。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="REQ-VTEL-12" data-req="REQ-VTEL-12">
+      <div class="screen">
+        <h3>照片管理（触发：点底部「照片」）</h3>
+        <div class="body">
+          <p>页面上方是「虚拟平板」：实时显示老家平板当前的排列——上半部网格（电话照片，带绿色电话角标）+ 底部相册条（相册照片）。下方是「素材库」，分「电话照片」「相册照片」两个标签页。</p>
+          <p><span class="do">我要做什么：</span>在对应标签下上传照片；把素材库照片拖到虚拟平板上摆放位置；点照片上的拉伸按钮把照片放大为「大图」（占满上半区）或缩回标准大小；在虚拟平板内拖动调整顺序；点照片上的 × 从平板移除（照片保留在素材库）；在素材库删除照片。</p>
+          <p><span class="then">会发生什么：</span>点「保存排列」后配置版本号加一，平板联网时按新排列自动更新；删除的照片从平板和素材库中消失。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="REQ-VTEL-13" data-req="REQ-VTEL-13">
+      <div class="screen">
+        <h3>联系人管理（触发：点底部「联系人」）</h3>
+        <div class="body">
+          <p>列出全部联系人：头像、名字、是否家人白名单、是否启用。</p>
+          <p><span class="do">我要做什么：</span>点「添加联系人」填名字、从手机相册选一张头像照片；编辑时勾选「家人白名单」；可停用某个联系人。</p>
+          <p><span class="then">会发生什么：</span>新增/修改保存后平板自动更新；停用后该联系人的照片从照片墙消失（关联它的照片同时不上墙）；勾选白名单的联系人来电会被自动接听。名字必须与微信备注名一致且唯一。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="REQ-VTEL-14" data-req="REQ-VTEL-14">
+      <div class="screen">
+        <h3>设备状态（触发：点底部「设备」）</h3>
+        <div class="body">
+          <p>显示平板在线/离线、最后在线时间、当前配置版本。离线超过一定时长标红提醒。</p>
+          <p><span class="do">我要做什么：</span>查看；或在平板离线时下发远程指令（见下）。</p>
+          <p><span class="then">会发生什么：</span>能分辨家里是断网了还是长时间没人管；指令会在平板恢复联网后执行。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="REQ-VTEL-15" data-req="REQ-VTEL-15">
+      <div class="screen">
+        <h3>远程指令（触发：在设备状态页点「发送指令」）</h3>
+        <div class="body">
+          <p><span class="do">我要做什么：</span>选择指令——「重启照片墙程序」或「退出锁定模式」——点发送。</p>
+          <p><span class="then">会发生什么：</span>页面提示「指令已下发」并显示指令编号（已进入待领队列）；平板联网后自动执行并回报结果。「退出锁定模式」会临时解除专用机锁定，方便家人到场操作平板；重新锁定通过再次下发指令或重启平板完成。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="REQ-VTEL-16" data-req="REQ-VTEL-16">
+      <div class="screen">
+        <h3>设置（触发：点底部「设置」）</h3>
+        <div class="body">
+          <p>常用项四个：自动接听开关、自动免提开关、<strong>免打扰时段</strong>（开关 + 开始/结束时间，默认 21:00–07:00 且关闭；开启后时段内来电完全静音——不播报、铃声不响、不自动接，防止吵醒爷爷睡觉，时段结束后恢复正常）、界面主题（暖色暗底 / 清新白，默认暖色暗底）。<strong>修改访问口令入口默认隐藏</strong>，防止他人改动；按 Ctrl+Shift+A（电脑）或长按页面标题 3 秒（手机）唤出。</p>
+          <p><span class="do">我要做什么：</span>拨动开关、设置免打扰时段、选主题后保存；需要改口令时先按快捷键唤出隐藏模块再改。</p>
+          <p><span class="then">会发生什么：</span>保存后平板自动更新对应行为（照片墙按所选主题显示）；改口令后下次登录用新口令。</p>
+        </div>
+      </div>
+    </section>
+
+    <figure class="fig">
+      <svg viewBox="0 0 780 320" role="img" aria-label="管理页布局线框">
+        <rect class="box" x="200" y="20" width="380" height="280" rx="16"/>
+        <text class="m" x="390" y="14" text-anchor="middle">手机浏览器 · 管理页（竖屏）</text>
+
+        <rect class="soft" x="200" y="20" width="380" height="40" rx="16"/>
+        <text class="t" x="222" y="46">亲情视频电话</text>
+        <rect class="box" x="524" y="30" width="44" height="22" rx="4"/>
+        <text class="m" x="546" y="45" text-anchor="middle">退出</text>
+
+        <rect class="soft" x="216" y="74" width="348" height="52" rx="6"/>
+        <text class="t" x="232" y="96">照片管理</text>
+        <text class="m" x="232" y="114">缩略图网格 · 拖动排序 · 上传照片</text>
+        <rect class="brand" x="478" y="86" width="70" height="26" rx="4"/>
+        <text class="w" x="513" y="103" text-anchor="middle">上传照片</text>
+
+        <rect class="soft" x="216" y="134" width="348" height="44" rx="6"/>
+        <text class="t" x="232" y="156">联系人</text>
+        <text class="m" x="232" y="172">头像 · 名字 · 家人白名单勾选</text>
+
+        <rect class="soft" x="216" y="186" width="348" height="44" rx="6"/>
+        <text class="t" x="232" y="208">设备</text>
+        <text class="m" x="232" y="224">在线状态 · 最后在线时间 · 远程指令</text>
+
+        <rect class="soft" x="216" y="238" width="348" height="44" rx="6"/>
+        <text class="t" x="232" y="260">设置</text>
+        <text class="m" x="232" y="276">自动接听开关 · 自动免提开关 · 修改口令</text>
+
+        <text class="m" x="390" y="316" text-anchor="middle">登录前仅显示口令输入框与「进入」按钮</text>
+      </svg>
+      <figcaption>图 1 · 管理页布局：顶部标题与退出，中部四个入口卡片，底部主操作随页面变化。</figcaption>
+    </figure>
+  </section>
+
+  <!-- 5 规则与边界 -->
+  <section>
+    <h2>规则与边界</h2>
+    <table>
+      <thead><tr><th>情况</th><th>产品的处理</th></tr></thead>
+      <tbody>
+        <tr><td>如果联系人的名字与老人微信里的备注名不一致</td><td>平板自动搜索会找不到人，按拨打失败处理；所以联系人名字必须与微信备注名一字不差</td></tr>
+        <tr><td>如果两个联系人名字相同</td><td>保存时提示重名，要求改成不同名字（避免拨错人）</td></tr>
+        <tr><td>如果上传电话照片未选关联家人</td><td>不能保存上墙，提示先关联；相册照片无需关联，保存后直接进相册条</td></tr>
+        <tr><td>如果平板处于离线状态时保存了配置</td><td>配置不丢失，平板恢复联网后自动生效；页面会提示这一点</td></tr>
+        <tr><td>如果远程指令发出时平板离线</td><td>指令保留待执行，平板联网后自动执行并回报结果</td></tr>
+        <tr><td>如果连续输错口令</td><td>提示口令错误，需重新输入；口令在管理端「设置」里可修改</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 6 异常与提示 -->
+  <section>
+    <h2>异常与提示</h2>
+    <ul class="plain">
+      <li>口令错误：提示「口令不正确，请重新输入」。</li>
+      <li>照片上传失败（网络问题）：提示「上传失败，请检查手机网络后重试」，已选项保留。</li>
+      <li>保存成功但平板离线：提示「保存成功；平板当前离线，联网后会自动生效」。</li>
+      <li>设备长时间离线：设备页该设备标红，显示最后在线时间。</li>
+      <li>重名联系人：提示「联系人重名」，不保存。</li>
+    </ul>
+  </section>
+
+  <!-- 7 本次不做 -->
+  <section>
+    <h2>本次不做</h2>
+    <ul class="plain">
+      <li>见能力主页「<a href="index.html#本次不做">本次不做</a>」；管理端特别地：不做多账号与角色权限（只有一个口令），不做照片美化编辑。</li>
+    </ul>
+  </section>
+
+  <!-- 8 术语小卡 -->
+  <section>
+    <h2>术语小卡</h2>
+    <dl class="glossary">
+      <dt>家人白名单</dt>
+      <dd>标记为"家人"的联系人；只有他们的来电才被平板自动接听。</dd>
+      <dt>远程指令</dt>
+      <dd>从管理页发给平板的命令（重启程序、退出锁定模式）。</dd>
+      <dt>免打扰时段</dt>
+      <dd>子女设置的静音时间段；时段内来电完全静音、不自动接，防止吵醒爷爷睡觉。</dd>
+      <dt>访问口令</dt>
+      <dd>打开管理页需要输入的密码。</dd>
+      <dt>配置版本</dt>
+      <dd>每次保存配置就加一的编号，平板用它判断有没有新配置。</dd>
+    </dl>
+  </section>
+
+  <footer>
+    亲情视频电话 · PRD 活文档，随产品行为变更原地更新；历史版本见版本库提交记录。
+  </footer>
+
+</main>
+</body>
+</html>

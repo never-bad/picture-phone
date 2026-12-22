@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>照片管理 · 亲情视频电话</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <nav class="admin-nav"></nav>
+  <h1>照片管理 <span id="dirtyTag" class="warn-text" style="display:none">● 未保存</span></h1>
+  <p class="muted">照片多时平板照片墙分多页，老人左右滑动翻页。把下方「素材库」的照片拖到虚拟平板上编排，也可以点照片上的按钮操作。改完点「保存排列」才生效。</p>
+
+  <!-- 虚拟平板 -->
+  <div class="card">
+    <div class="row">
+      <h2 style="margin:0">虚拟平板</h2>
+      <span class="muted" id="verTip"></span>
+      <span style="flex:1"></span>
+      <button id="btnSave">保存排列</button>
+    </div>
+    <!-- 页签 -->
+    <div class="row" id="pageTabs" style="margin:8px 0"></div>
+    <div id="pvTablet">
+      <p class="muted" style="margin:4px 0">上半区 · 拨打网格（点老人照片即打电话）</p>
+      <div id="pvGrid"></div>
+      <p class="muted" style="margin:12px 0 4px">底部 · 相册带（老人翻看的照片）</p>
+      <div id="pvStrip"></div>
+    </div>
+  </div>
+
+  <!-- 素材库：先选类别，上传控件跟随类别显示 -->
+  <div class="card">
+    <h2>素材库</h2>
+    <nav class="admin-nav" style="border:none;margin-bottom:8px">
+      <a class="on" data-tab="dial" id="tabDial">电话照片（点老人即拨）</a>
+      <a data-tab="album" id="tabAlbum">相册照片（老人翻看）</a>
+    </nav>
+
+    <!-- 上传控件：跟随当前类别 -->
+    <div class="row" id="uploadRow" style="margin-bottom:12px">
+      <input type="file" id="fileInput" accept=".jpg,.png,.webp">
+      <select id="uploadContact"></select>
+      <button id="btnUpload">上传电话照片</button>
+      <span class="muted">jpg/png/webp，≤10MB；新照片先进素材库，不自动上墙</span>
+    </div>
+
+    <!-- 隐藏的换图文件选择器：点素材库「换图」时触发 -->
+    <input type="file" id="replaceInput" accept=".jpg,.png,.webp" style="display:none">
+
+    <div class="thumb-grid" id="libList"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- 改关联弹层：点选家人，不用手输编号 -->
+  <div id="linkModal" style="display:none; position:fixed; inset:0; background:#000c; z-index:50; align-items:center; justify-content:center;">
+    <div class="card" style="min-width:300px; max-width:90vw; margin:0">
+      <h2 id="linkTitle" style="margin-top:0">改关联</h2>
+      <div id="linkList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px"></div>
+      <div class="row">
+        <button class="ghost mini" id="linkUnlink">取消关联</button>
+        <button class="ghost mini" id="linkClose">关闭</button>
+      </div>
+    </div>
+  </div>
+  <script src="common.js"></script>
+  <script>
+    requireLogin();
+    renderNav("photos");
+
+    // ---------- 状态 ----------
+    let photos = [];              // 素材库全部照片（服务端 enabled=1）
+    let contacts = [];            // 联系人（含停用，仅用于关联下拉）
+    let tab = "dial";             // 素材库当前标签
+    // 上墙照片按页存放：pages[页码] = {grid: [photoId...], album: [photoId...]}
+    let pages = [{ grid: [], album: [] }];
+    let curPage = 0;              // 当前编排页
+    let bigMap = {};              // photoId -> 是否大图（仅 grid 有效）
+    let configVersion = null;
+    let dirty = false;
+
+    const contactById = (id) => contacts.find((c) => c.contactId === id);
+    const photoById = (id) => photos.find((p) => p.photoId === id);
+    const imgUrl = (fileName) => `/media/${fileName}`;
+
+    // ---------- 装载 ----------
+    async function load() {
+      const [photoData, contactData, deviceData] = await Promise.all([
+        API.post("/api/admin/query_photos"),
+        API.post("/api/admin/query_contacts"),
+        API.post("/api/admin/query_device").catch(() => null),
+      ]);
+      photos = photoData.photos;
+      contacts = contactData.contacts;
+      configVersion = deviceData ? deviceData.latestVersion : null;
+      // 由照片投影还原布局：dial→grid、album→album（page>=0 且 sort>=0 为上墙，按页分组）
+      pages = [{ grid: [], album: [] }];
+      bigMap = {};
+      photos
+        .filter((p) => p.sort >= 0)
+        .sort((a, b) => a.page - b.page || a.sort - b.sort)
+        .forEach((p) => {
+          while (pages.length <= p.page) pages.push({ grid: [], album: [] });
+          pages[p.page][p.kind === "dial" ? "grid" : "album"].push(p.photoId);
+          bigMap[p.photoId] = p.big;
+        });
+      curPage = Math.min(curPage, pages.length - 1);
+      renderAll();
+    }
+
+    // ---------- 渲染 ----------
+    function renderAll() {
+      renderVer();
+      renderPageTabs();
+      renderTablet();
+      renderLibrary();
+      renderContactSelect();
+    }
+
+    function renderVer() {
+      document.getElementById("verTip").textContent = configVersion == null ? "" : `配置版本 v${configVersion}`;
+    }
+
+    function setDirty() {
+      dirty = true;
+      document.getElementById("dirtyTag").style.display = "inline";
+    }
+
+    function renderPageTabs() {
+      const el = document.getElementById("pageTabs");
+      let html = pages.map((_, i) =>
+        `<button class="mini ${i === curPage ? "" : "ghost"}" data-page="${i}">第${i + 1}页</button>`).join("");
+      html += `<button class="mini ghost" data-page="${pages.length}" title="新增一页">＋新页</button>`;
+      if (pages.length > 1) html += `<button class="mini danger" data-op="clearPage">清空本页</button>`;
+      el.innerHTML = html;
+    }
+
+    document.getElementById("pageTabs").addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.op === "clearPage") {
+        // 清空本页：照片移回素材库（保存后生效）
+        pages[curPage] = { grid: [], album: [] };
+        setDirty();
+        renderTablet();
+        renderLibrary();
+        return toast("本页照片已移回素材库，点「保存排列」后生效", true);
+      }
+      const target = +b.dataset.page;
+      if (target === pages.length) pages.push({ grid: [], album: [] });  // ＋新页
+      curPage = target;
+      setDirtyIfBeyond();
+      renderAll();
+    });
+
+    function setDirtyIfBeyond() {
+      if (curPage > 0 || pages.some((p) => p.grid.length || p.album.length)) setDirty();
+    }
+
+    function pvItemHTML(p, area) {
+      const big = area === "grid" && bigMap[p.photoId];
+      const badge = p.contactId ? '<span class="tel-badge">📞</span>' : "";
+      const sizeBtn = area === "grid"
+        ? `<span class="pv-size" data-id="${p.photoId}" title="切换大图/标准">${big ? "⤡" : "⤢"}</span>` : "";
+      const name = p.contactId && contactById(p.contactId) ? contactById(p.contactId).name : "";
+      return `<div class="pv-item ${big ? "big" : ""}" draggable="true" data-area="${area}" data-id="${p.photoId}" title="${name}">
+        <img src="${imgUrl(p.fileName)}">${badge}${sizeBtn}<span class="pv-x" data-area="${area}" data-id="${p.photoId}">×</span>
+      </div>`;
+    }
+
+    function renderTablet() {
+      const page = pages[curPage];
+      document.getElementById("pvGrid").innerHTML = page.grid.map((id) => pvItemHTML(photoById(id), "grid")).join("")
+        || '<div class="pv-slot">拖照片到这里</div>';
+      document.getElementById("pvStrip").innerHTML = page.album.map((id) => pvItemHTML(photoById(id), "album")).join("")
+        || '<div class="pv-slot">拖照片到这里</div>';
+    }
+
+    function renderLibrary() {
+      document.getElementById("tabDial").className = tab === "dial" ? "on" : "";
+      document.getElementById("tabAlbum").className = tab === "album" ? "on" : "";
+
+      // 上传控件跟随类别：电话照片需选联系人；相册照片不需要
+      document.getElementById("uploadContact").style.display = tab === "dial" ? "" : "none";
+      document.getElementById("btnUpload").textContent = tab === "dial" ? "上传电话照片" : "上传相册照片";
+
+      const list = photos.filter((p) => p.kind === tab);
+      const onPage = (p) => {
+        const arr = pages[p.page] && pages[p.page][p.kind === "dial" ? "grid" : "album"];
+        return p.sort >= 0 && arr && arr.includes(p.photoId);
+      };
+      document.getElementById("libList").innerHTML = list.map((p) => {
+        const linked = p.contactId && contactById(p.contactId);
+        const linkText = p.kind === "dial"
+          ? (linked ? `关联：${linked.name}` : '<span class="warn-text">未关联家人</span>')
+          : "相册照片";
+        return `<div class="thumb" draggable="true" data-id="${p.photoId}">
+          <img src="${imgUrl(p.fileName)}">
+          <div class="muted">${linkText} ${onPage(p) ? "· 已上墙" : "· 未上墙"}</div>
+          <div class="ops">
+            ${onPage(p) ? "" : `<button class="mini" data-op="place" data-id="${p.photoId}">上到第${curPage + 1}页</button>`}
+            ${p.kind === "dial" ? `<button class="mini ghost" data-op="link" data-id="${p.photoId}">改关联</button>` : ""}
+            <button class="mini ghost" data-op="reimg" data-id="${p.photoId}">换图</button>
+            <button class="mini danger" data-op="del" data-id="${p.photoId}">删除</button>
+          </div>
+        </div>`;
+      }).join("") || '<p class="muted">暂无照片，先在上面上传。</p>';
+    }
+
+    function renderContactSelect() {
+      // 只列家人白名单：电话照片只能关联家人（拨打与自动接听都针对家人）
+      const family = contacts.filter((c) => c.enabled && c.isFamily);
+      const sel = document.getElementById("uploadContact");
+      if (!family.length) {
+        sel.innerHTML = '<option value="">（还没有家人联系人，先去「联系人」页添加并勾选家人）</option>';
+      } else {
+        sel.innerHTML = '<option value="">（可不选，先传后关联）</option>' +
+          family.map((c) => `<option value="${c.contactId}">${c.name}</option>`).join("");
+      }
+    }
+
+    // ---------- 布局操作 ----------
+    function familyOnWall(contactId) {
+      // 该家人是否已有电话照片上墙（含页码），返回 photoId 或 null
+      if (contactId == null) return null;
+      for (let i = 0; i < pages.length; i++) {
+        const hit = pages[i].grid.find((id) => {
+          const p = photoById(id);
+          return p && p.contactId === contactId;
+        });
+        if (hit != null) return hit;
+      }
+      return null;
+    }
+
+    function placePhoto(id, area, beforeId) {
+      // 同一家人只允许一张电话照片上墙：引导用「换图」而不是重复上墙
+      const photo = photoById(id);
+      if (area === "grid" && photo && photo.contactId != null) {
+        const existId = familyOnWall(photo.contactId);
+        if (existId != null && existId !== id) {
+          const name = contactById(photo.contactId) ? contactById(photo.contactId).name : "该家人";
+          toast(`「${name}」已有照片上墙，同一人只能有一张；要换照片请用素材库的「换图」`);
+          return;
+        }
+      }
+      // 从所有页中先移除，再放入当前页
+      pages.forEach((pg) => {
+        pg.grid = pg.grid.filter((x) => x !== id);
+        pg.album = pg.album.filter((x) => x !== id);
+      });
+      const target = pages[curPage][area];
+      const idx = beforeId != null ? target.indexOf(beforeId) : -1;
+      if (idx >= 0) target.splice(idx, 0, id); else target.push(id);
+      if (photo) { photo.page = curPage; photo.sort = target.indexOf(id); }
+      setDirty();
+      renderTablet();
+      renderLibrary();
+    }
+
+    function removeFromWall(id, area) {
+      pages[curPage][area] = pages[curPage][area].filter((x) => x !== id);
+      setDirty();
+      renderTablet();
+      renderLibrary();
+    }
+
+    function toggleBig(id) {
+      bigMap[id] = !bigMap[id];
+      setDirty();
+      renderTablet();
+    }
+
+    // ---------- 虚拟平板事件（点按钮 + 拖拽） ----------
+    document.getElementById("pvTablet").addEventListener("click", (e) => {
+      const size = e.target.closest(".pv-size");
+      if (size) return toggleBig(+size.dataset.id);
+      const x = e.target.closest(".pv-x");
+      if (x) return removeFromWall(+x.dataset.id, x.dataset.area);
+    });
+
+    // 拖起：虚拟平板内项与素材库项统一携带 photoId
+    document.addEventListener("dragstart", (e) => {
+      const item = e.target.closest("[draggable][data-id]");
+      if (!item) return;
+      e.dataTransfer.setData("text/plain", String(item.dataset.id));
+      e.dataTransfer.effectAllowed = "copyMove";
+    });
+
+    function bindDrop(el, area) {
+      el.addEventListener("dragover", (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+      el.addEventListener("drop", (e) => {
+        e.preventDefault();
+        const id = +e.dataTransfer.getData("text/plain");
+        const photo = photoById(id);
+        if (!photo) return;
+        if (area === "grid" && photo.kind !== "dial") { toast("相册照片不能放进拨打网格"); return; }
+        if (area === "album" && photo.kind !== "album") { toast("电话照片请放进拨打网格"); return; }
+        // 命中某项 → 插到它前面；否则追加；都进当前页
+        const targetItem = e.target.closest(".pv-item");
+        placePhoto(id, area, targetItem ? +targetItem.dataset.id : null);
+      });
+    }
+    bindDrop(document.getElementById("pvGrid"), "grid");
+    bindDrop(document.getElementById("pvStrip"), "album");
+
+    // ---------- 素材库事件 ----------
+    document.getElementById("libList").addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-op]");
+      if (!btn) return;
+      const id = +btn.dataset.id;
+      const photo = photoById(id);
+      if (btn.dataset.op === "place") {
+        // 素材库标签是 kind（dial/album），布局区名是 grid/album，需映射
+        placePhoto(id, tab === "dial" ? "grid" : "album");
+        toast(`已上到第${curPage + 1}页，记得点「保存排列」`, true);
+      } else if (btn.dataset.op === "reimg") {
+        // 换图：记住目标照片，弹文件选择，选完直接替换（位置/大小/关联保留）
+        document.getElementById("replaceInput").dataset.photoId = id;
+        document.getElementById("replaceInput").click();
+      } else if (btn.dataset.op === "del") {
+        if (!confirm("删除这张照片？")) return;
+        const done = await tryToast(() => API.post("/api/admin/delete_photo", { photoId: id }), "已删除");
+        if (done !== undefined) await load();
+      } else if (btn.dataset.op === "link") {
+        openLinkModal(photo.photoId);
+      }
+    });
+
+    // ---------- 改关联弹层 ----------
+    let linkTargetId = null;
+
+    function openLinkModal(photoId) {
+      linkTargetId = photoId;
+      const family = contacts.filter((c) => c.enabled && c.isFamily);
+      document.getElementById("linkList").innerHTML = family.length
+        ? family.map((c) => {
+            if (c.contactId === (photoById(linkTargetId) || {}).contactId) {
+              return `<button class="mini" data-cid="${c.contactId}">${c.name}（当前）</button>`;
+            }
+            const taken = familyHasDial(c.contactId, linkTargetId);
+            return `<button class="mini ${taken ? "ghost" : ""}" data-cid="${c.contactId}" ${taken ? "disabled" : ""}>
+              ${c.name}${taken ? "（已有照片，用那张的换图）" : ""}</button>`;
+          }).join("")
+        : '<p class="muted">还没有家人联系人，先去「联系人」页添加并勾选家人。</p>';
+      document.getElementById("linkModal").style.display = "flex";
+    }
+
+    function closeLinkModal() {
+      document.getElementById("linkModal").style.display = "none";
+      linkTargetId = null;
+    }
+
+    document.getElementById("linkList").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-cid]");
+      if (!btn || btn.disabled || linkTargetId == null) return;
+      const contact = contactById(+btn.dataset.cid);
+      const photo = photoById(linkTargetId);
+      if (!contact || !photo) return;
+      // 改关联只改前端状态，随「保存排列」一起提交（items.contactId）
+      photo.contactId = contact.contactId;
+      photo.contactName = contact.name;
+      setDirty();
+      renderLibrary();
+      closeLinkModal();
+      toast(`已改关联到「${contact.name}」，点「保存排列」后生效`, true);
+    });
+
+    document.getElementById("linkUnlink").onclick = () => {
+      const photo = linkTargetId != null ? photoById(linkTargetId) : null;
+      if (photo) {
+        photo.contactId = null;
+        photo.contactName = null;
+        // 若照片在拨打网格上，同步移出（网格照片必须关联家人，否则保存会被拦）
+        let wasOnGrid = false;
+        pages.forEach((pg) => {
+          const before = pg.grid.length;
+          pg.grid = pg.grid.filter((x) => x !== linkTargetId);
+          if (pg.grid.length !== before) wasOnGrid = true;
+        });
+        setDirty();
+        renderTablet();
+        renderLibrary();
+        toast(wasOnGrid
+          ? "已取消关联并移出拨打网格，点「保存排列」后生效"
+          : "已取消关联，点「保存排列」后生效", true);
+      }
+      closeLinkModal();
+    };
+    document.getElementById("linkClose").onclick = closeLinkModal;
+    document.getElementById("linkModal").addEventListener("click", (e) => {
+      if (e.target.id === "linkModal") closeLinkModal();  // 点空白处关闭
+    });
+
+    document.getElementById("tabDial").onclick = () => { tab = "dial"; renderLibrary(); };
+    document.getElementById("tabAlbum").onclick = () => { tab = "album"; renderLibrary(); };
+
+    // 换图文件选择完成 → 调 replace_photo
+    document.getElementById("replaceInput").addEventListener("change", async (e) => {
+      const input = e.target;
+      const photoId = +input.dataset.photoId;
+      if (!input.files.length || !photoId) return;
+      await tryToast(async () => {
+        await API.replacePhoto(photoId, input.files[0]);
+        input.value = "";
+        await load();
+      }, "已换图，平板联网后会自动更新");
+    });
+
+    // ---------- 上传 ----------
+    function familyHasDial(contactId, excludeId) {
+      // 该家人是否已有电话照片（素材库口径，excludeId 用于改关联排除自己）
+      return photos.some((p) =>
+        p.kind === "dial" && p.contactId === contactId && p.photoId !== excludeId);
+    }
+
+    document.getElementById("btnUpload").onclick = async () => {
+      const input = document.getElementById("fileInput");
+      if (!input.files.length) return toast("先选一张图片");
+      const contactId = document.getElementById("uploadContact").value || null;
+      // 一人一照：选了家人且 TA 已有电话照片 → 引导用「换图」
+      if (contactId && familyHasDial(+contactId)) {
+        const name = contactById(+contactId).name;
+        return toast(`「${name}」已有电话照片，不能重复上传；要换图片请用素材库里的「换图」`);
+      }
+      await tryToast(async () => {
+        await API.uploadPhoto(input.files[0], tab, contactId);
+        input.value = "";
+        await load();
+      }, "上传成功");
+    };
+
+    // ---------- 保存排列 ----------
+    document.getElementById("btnSave").onclick = async () => {
+      // 未关联家人的电话照片不能进网格
+      const unlinked = pages.flatMap((pg) => pg.grid)
+        .filter((id) => { const p = photoById(id); return p && !p.contactId; });
+      if (unlinked.length) return toast("有电话照片还没关联家人，先点素材库里的「改关联」");
+      const items = [];
+      pages.forEach((pg, page) => {
+        pg.grid.forEach((id, i) => {
+          const p = photoById(id);
+          items.push({ photoId: id, area: "grid", page, sort: i, big: !!bigMap[id], contactId: p ? p.contactId : null });
+        });
+        pg.album.forEach((id, i) => items.push({ photoId: id, area: "album", page, sort: i, big: false }));
+      });
+      const done = await tryToast(() => API.post("/api/admin/save_layout", { items }), "保存成功");
+      if (done) {
+        configVersion = done.configVersion;
+        dirty = false;
+        document.getElementById("dirtyTag").style.display = "none";
+        renderVer();
+        await load();
+      }
+    };
+
+    load().catch((err) => toast(err.message));
+  </script>
+</body>
+</html>

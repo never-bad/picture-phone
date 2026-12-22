@@ -1,0 +1,23 @@
+# 本地临时资料（学习卡片、截图等），不入库
+guide/temp/
+
+# 测试运行产物与令牌缓存，不入库
+test/reports/
+test/.cache/
+test/support/.env.test
+**/playwright-report/
+**/test-results/
+
+# HTML 分享包产物（IDE 生成），不入库
+.trae-html-share-packages/
+
+# 运行数据与缓存，不入库（数据库/媒体/日志可重建或属本机数据）
+backend/data/
+__pycache__/
+.pytest_cache/
+.screenshots/
+.venv/
+backend/.env
+
+# IDE/工具重复副本，不入库
+.claude/

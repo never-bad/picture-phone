@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>设备状态 · 亲情视频电话</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <nav class="admin-nav"></nav>
+  <h1>设备状态</h1>
+
+  <div class="card" id="statusCard">
+    <p class="muted">加载中…</p>
+  </div>
+
+  <div class="card">
+    <h2>远程指令</h2>
+    <p class="muted">平板离线也可以下发，联网拉配置时会自动执行。</p>
+    <div class="row">
+      <button data-action="restart_app">重启照片墙程序</button>
+      <button class="ghost" data-action="exit_lock">退出专用机锁定</button>
+      <button class="ghost" data-action="enter_lock">恢复专用机锁定</button>
+    </div>
+    <p class="muted" id="cmdTip" style="margin-top:8px"></p>
+  </div>
+
+  <div class="card">
+    <h2>最近通话事件</h2>
+    <table class="list" id="eventTable">
+      <thead><tr><th>时间</th><th>事件</th><th>对象</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div id="toast"></div>
+  <script src="common.js"></script>
+  <script>
+    requireLogin();
+    renderNav("device");
+
+    const EVENT_TEXT = {
+      dial_fail: "拨打失败",
+      dial_timeout: "拨打超时",
+      answer: "来电已接听",
+      unknown_caller: "陌生来电未接",
+    };
+
+    function fmtTime(iso) {
+      if (!iso) return "—";
+      return iso.replace("T", " ").replace("Z", "");
+    }
+
+    async function load() {
+      try {
+        const d = await API.post("/api/admin/query_device");
+        document.getElementById("statusCard").innerHTML = `
+          <div class="row">
+            <h2 style="margin:0">${d.name}</h2>
+            <span class="dot ${d.online ? "on" : "off"}"></span>
+            <span class="${d.online ? "ok-text" : "warn-text"}">${d.online ? "在线" : "离线"}</span>
+            <span style="flex:1"></span>
+            <span class="muted">配置版本 v${d.latestVersion} / 已同步 v${d.syncedVersion}
+              ${d.syncedVersion < d.latestVersion ? '<span class="warn-text">（待同步，联网后自动生效）</span>' : ""}</span>
+          </div>
+          <p class="muted">最后在线：${fmtTime(d.lastSeenAt)}</p>`;
+        document.querySelector("#eventTable tbody").innerHTML = (d.recentCallEvents || [])
+          .map((ev) => `<tr><td>${fmtTime(ev.ts)}</td><td>${EVENT_TEXT[ev.event] || ev.event}</td>
+            <td>${ev.contactName || "—"}</td></tr>`).join("")
+          || '<tr><td colspan="3" class="muted">暂无通话记录</td></tr>';
+      } catch (err) {
+        document.getElementById("statusCard").innerHTML =
+          `<p class="warn-text">${err.message}（平板首次启动注册后这里会显示）</p>`;
+      }
+    }
+
+    document.querySelectorAll("button[data-action]").forEach((btn) => {
+      btn.onclick = async () => {
+        const name = btn.textContent.trim();
+        if (!confirm(`确认下发「${name}」？`)) return;
+        const data = await tryToast(() => API.post("/api/admin/send_command", { action: btn.dataset.action }), "指令已下发");
+        if (data) document.getElementById("cmdTip").textContent = `指令 #${data.commandId} 已进入待领队列`;
+        await load();
+      };
+    });
+
+    load();
+  </script>
+</body>
+</html>

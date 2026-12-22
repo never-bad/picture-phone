@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理页 · 登录</title>
+<link rel="stylesheet" href="assets/style.css?v=3">
+</head>
+<body>
+<div class="admin" style="max-width:420px;margin-top:8vh">
+  <div class="admin-head"><h1>亲情视频电话 · 管理页</h1></div>
+  <div class="card">
+    <div class="field">
+      <label>访问口令</label>
+      <input type="password" id="pw" placeholder="请输入访问口令">
+    </div>
+    <button class="btn" id="go" style="width:100%">进入</button>
+    <p class="sub" id="err" style="color:var(--fail);font-size:13.5px;margin:10px 0 0;display:none">
+      口令不正确，请重新输入</p>
+    <p class="demo-hint" style="margin-top:14px">演示口令：1234</p>
+  </div>
+</div>
+<script src="assets/app.js?v=3"></script>
+<script>
+function tryIn(){
+  if(document.getElementById('pw').value===Demo.S.settings.passcode){
+    sessionStorage.setItem('demo_admin','1');
+    location.href='admin-photos.html';
+  }else{
+    document.getElementById('err').style.display='block';
+  }
+}
+document.getElementById('go').onclick=tryIn;
+document.getElementById('pw').addEventListener('keydown',e=>{if(e.key==='Enter')tryIn()});
+</script>
+</body>
+</html>

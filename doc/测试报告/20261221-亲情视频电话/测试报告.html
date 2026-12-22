@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>测试报告 · 亲情视频电话 T0（2026-12-21）</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; margin: 0; background: #f5f5f0; color: #333; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: #888; font-size: 13px; margin-bottom: 16px; }
+  .verdict { border-radius: 10px; padding: 18px 20px; margin-bottom: 20px; background: #e6f4ea; border: 1px solid #b7dfc2; }
+  .verdict b { font-size: 18px; color: #1e7d3e; }
+  .verdict .next { margin-top: 6px; font-size: 14px; color: #555; }
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .card { flex: 1; min-width: 130px; background: #fff; border: 1px solid #e2e2da; border-radius: 10px; padding: 14px 16px; text-align: center; }
+  .card .num { font-size: 26px; font-weight: 700; }
+  .card .lbl { font-size: 12px; color: #888; margin-top: 2px; }
+  .ok { color: #1e7d3e; } .warn { color: #c77700; } .bad { color: #c0392b; }
+  h2 { font-size: 16px; margin: 22px 0 8px; border-left: 4px solid #e67e22; padding-left: 8px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+  th, td { border: 1px solid #e2e2da; padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: #faf8f2; font-weight: 600; }
+  .note { font-size: 12px; color: #777; margin-top: 6px; }
+  code { background: #f0efe8; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>测试报告 · 亲情视频电话（backend v1）</h1>
+  <div class="sub">批次 T0 ｜ 2026-12-21 ｜ 服务 http://localhost:8000 ｜ 执行：AI（pytest + 真实浏览器）</div>
+
+  <div class="verdict">
+    <b>✅ 门禁结论：可进入</b>（T0 P0 用例全部通过，无阻断）
+    <div class="next">下一步：page-acceptance-test（模式 B 页面验收）→ e2e-test → 平板 App 开发</div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="num ok">16</div><div class="lbl">执行通过</div></div>
+    <div class="card"><div class="num bad">0</div><div class="lbl">最终失败</div></div>
+    <div class="card"><div class="num warn">1</div><div class="lbl">待人工</div></div>
+    <div class="card"><div class="num">0</div><div class="lbl">阻塞 / flaky</div></div>
+    <div class="card"><div class="num ok">16 / 16</div><div class="lbl">P0 覆盖（不含待人工）</div></div>
+  </div>
+
+  <h2>UNIT / API 层（pytest，12 条）</h2>
+  <table>
+    <tr><th>模块</th><th>用例</th><th>结果</th></tr>
+    <tr><td rowspan="8">管理端（test_admin.py）</td><td>test_login_ok_and_auth（登录成功/失败 + 鉴权头）</td><td class="ok">PASS</td></tr>
+    <tr><td>test_login_lockout（连续错 5 次锁 10 分钟）</td><td class="ok">PASS</td></tr>
+    <tr><td>test_admin_requires_token（全部接口无 token → 401）</td><td class="ok">PASS</td></tr>
+    <tr><td>test_photo_flow（上传/一人一照/换图/保存排列/删除）</td><td class="ok">PASS</td></tr>
+    <tr><td>test_contact_flow（联系人增改停用 + 重名 400）</td><td class="ok">PASS</td></tr>
+    <tr><td>test_settings_flow（设置读写 + 版本自增）</td><td class="ok">PASS</td></tr>
+    <tr><td>test_change_passcode（改口令 + 旧口令校验 + 不自增版本）</td><td class="ok">PASS</td></tr>
+    <tr><td>test_device_and_command_flow（设备状态 + 下发指令）</td><td class="ok">PASS</td></tr>
+    <tr><td rowspan="4">平板端（test_device.py）</td><td>test_register_idempotent（注册幂等，同名片返回既有记录）</td><td class="ok">PASS</td></tr>
+    <tr><td>test_pull_config_flow（增量拉取 + 布局/白名单/设置下发）</td><td class="ok">PASS</td></tr>
+    <tr><td>test_pull_config_pending_commands（指令领取与回报）</td><td class="ok">PASS</td></tr>
+    <tr><td>test_media_download_and_traversal（图片下载 + ETag/304 + 目录穿越拒绝）</td><td class="ok">PASS</td></tr>
+  </table>
+  <p class="note">原始输出：<code>test/reports/20261221-T0/pytest-verbose.txt</code>（12 passed, 1 warning）</p>
+
+  <h2>SMOKE 层（5 条）</h2>
+  <table>
+    <tr><th>用例</th><th>断言</th><th>结果</th><th>说明</th></tr>
+    <tr><td>TC-API-SMOKE-001</td><td>保存配置后版本加一；拉取接口返回新内容</td><td class="ok">PASS</td><td>由 pytest test_photo_flow + test_pull_config_flow 覆盖</td></tr>
+    <tr><td>TC-UI-SMOKE-001</td><td>口令正确进入；错误拒绝并提示「口令不正确，请重新输入」</td><td class="ok">PASS</td><td>初次失败（提示文案不符 PRD）→ 修复 → 复验通过，见失败明细</td></tr>
+    <tr><td>TC-UI-SMOKE-002</td><td>上传照片关联家人后照片墙出现该照片</td><td class="ok">PASS</td><td>临时联系人 T-冒烟孙 照片上墙验证，现场已恢复</td></tr>
+    <tr><td>TC-UI-SMOKE-003</td><td>设备页显示在线状态与最后在线时间</td><td class="ok">PASS</td><td>初次「离线」为心跳过期（执行间隔超 90 秒，环境时序非缺陷）→ 重打心跳复验通过</td></tr>
+    <tr><td>TC-UI-SMOKE-004</td><td>老人照片墙全屏无文字</td><td class="warn">待人工</td><td>平板 App 未开发，真机实现后沿用同一判定</td></tr>
+  </table>
+
+  <h2>失败明细与归因</h2>
+  <table>
+    <tr><th>用例</th><th>现象</th><th>归因</th><th>处理</th></tr>
+    <tr>
+      <td>TC-UI-SMOKE-001（初次）</td>
+      <td>错误口令提示显示「请重新登录」，PRD 要求「口令不正确，请重新输入」</td>
+      <td>产品缺陷：common.js 401 分支未区分登录失败与 token 过期</td>
+      <td>已修复（common.js _unwrap 增加 /login 路径判断），复验通过。证据：浏览器截图 shot-20261221-104252</td>
+    </tr>
+    <tr>
+      <td>TC-UI-SMOKE-003（初次）</td>
+      <td>设备页显示「离线」，期望「在线」</td>
+      <td>环境数据时序：准备心跳到执行检查间隔超过 90 秒在线窗口，属设计内行为</td>
+      <td>重打心跳后立即复验通过（在线 + 最后在线时间正确显示），无代码改动</td>
+    </tr>
+  </table>
+
+  <h2>P0 覆盖</h2>
+  <table>
+    <tr><th>PRD P0 功能块（backend 范围）</th><th>覆盖用例</th><th>结果</th></tr>
+    <tr><td>口令登录与限速（REQ-VTEL-11）</td><td>test_login_lockout、TC-UI-SMOKE-001</td><td class="ok">PASS</td></tr>
+    <tr><td>照片上传/一人一照/换图（REQ-VTEL-12）</td><td>test_photo_flow、TC-UI-SMOKE-002</td><td class="ok">PASS</td></tr>
+    <tr><td>照片墙编排与多页（REQ-VTEL-12/13）</td><td>test_photo_flow、test_pull_config_flow</td><td class="ok">PASS</td></tr>
+    <tr><td>联系人与家人白名单（REQ-VTEL-15）</td><td>test_contact_flow</td><td class="ok">PASS</td></tr>
+    <tr><td>设备注册/在线/指令（REQ-VTEL-14/16）</td><td>test_device_and_command_flow、TC-UI-SMOKE-003</td><td class="ok">PASS</td></tr>
+    <tr><td>配置同步与版本（REQ-VTEL-21）</td><td>test_pull_config_flow、TC-API-SMOKE-001</td><td class="ok">PASS</td></tr>
+    <tr><td>设置/免打扰/改口令（REQ-VTEL-22/23/24）</td><td>test_settings_flow、test_change_passcode</td><td class="ok">PASS</td></tr>
+    <tr><td>图片存储与防穿越（REQ-VTEL-12）</td><td>test_media_download_and_traversal</td><td class="ok">PASS</td></tr>
+  </table>
+  <p class="note">平板端照片墙/拨打/自动接听等功能块（REQ-VTEL-01..07）待 tablet-app 开发后覆盖；TC-UI-SMOKE-004 待真机。</p>
+
+  <h2>执行信息</h2>
+  <table>
+    <tr><td>批次</td><td>T0（变更范围：backend 全量新增）</td></tr>
+    <tr><td>命令</td><td><code>python -m pytest backend/tests -v</code>；浏览器人工脚本（登录/照片/设备页）</td></tr>
+    <tr><td>环境</td><td>Windows 本地，SQLite 开发库（backend/data/vtel.db），服务 8000 端口</td></tr>
+    <tr><td>耗时</td><td>pytest 2.4 秒；UI 冒烟含复验约 8 分钟</td></tr>
+    <tr><td>原始输出</td><td><code>test/reports/20261221-T0/</code></td></tr>
+    <tr><td>现场恢复</td><td>SMOKE 临时数据（T-冒烟孙）已清理，照片墙恢复种子状态</td></tr>
+  </table>
+
+</div>
+</body>
+</html>

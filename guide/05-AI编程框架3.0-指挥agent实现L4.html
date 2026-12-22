@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 编程框架 3.0 · 指挥 Agent 实现 L4 —— 从写代码到定验收</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============ 设计令牌（与「随手笔记」同级文档保持一致） ============ */
+:root{
+  --bg:#080d18;
+  --bg-2:#0b1222;
+  --panel:#0f1830;
+  --panel-2:#0c1428;
+  --line:rgba(45,212,191,.16);
+  --line-strong:rgba(45,212,191,.4);
+  --teal:#2dd4bf;
+  --teal-dim:#14b8a6;
+  --amber:#fbbf24;
+  --indigo:#818cf8;
+  --pink:#f472b6;
+  --green:#34d399;
+  --red:#fb7185;
+  --text:#e6edf6;
+  --text-dim:#93a4bd;
+  --text-mute:#5b6b85;
+  --maxw:1180px;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --display:'Sora',sans-serif;
+  --body:'Noto Sans SC','Sora',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--body);
+  line-height:1.7;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(45,212,191,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(45,212,191,.035) 1px,transparent 1px);
+  background-size:46px 46px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 40%,#000 30%,transparent 90%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(circle at 18% 12%,rgba(129,140,248,.10),transparent 40%),
+             radial-gradient(circle at 85% 80%,rgba(45,212,191,.10),transparent 42%),
+             radial-gradient(circle at 60% 50%,rgba(251,191,36,.05),transparent 50%);
+}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px;position:relative;z-index:1}
+a{color:var(--teal);text-decoration:none}
+::selection{background:var(--teal);color:#04121a}
+
+/* ============ 导航 ============ */
+nav.top{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  backdrop-filter:blur(14px);
+  background:rgba(8,13,24,.74);
+  border-bottom:1px solid var(--line);
+}
+nav.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;max-width:1320px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:.3px;white-space:nowrap}
+.brand .dot{width:10px;height:10px;border-radius:2px;background:var(--amber);box-shadow:0 0 12px var(--amber);transform:rotate(45deg);animation:spin 6s linear infinite}
+.brand span{color:var(--text-dim);font-weight:400;font-family:var(--mono);font-size:11.5px}
+.nav-links{display:flex;gap:2px;flex-wrap:wrap}
+.nav-links a{
+  color:var(--text-dim);font-size:13.5px;padding:7px 11px;border-radius:8px;
+  font-family:var(--mono);transition:.25s;border:1px solid transparent;white-space:nowrap;
+}
+.nav-links a:hover,.nav-links a.on{color:var(--amber);background:rgba(251,191,36,.07);border-color:var(--line)}
+
+/* ============ Hero ============ */
+#hero{min-height:100vh;display:flex;align-items:center;position:relative;padding:96px 0 70px}
+#hero .wrap{max-width:1000px;margin:0 auto;text-align:center}
+#hero h1{
+  font-family:var(--display);font-weight:800;font-size:clamp(38px,6vw,72px);
+  line-height:1.12;letter-spacing:-1px;
+  animation:fadeUp .9s .2s both;
+}
+#hero h1 .grad{
+  background:linear-gradient(110deg,var(--amber),var(--pink) 55%,var(--teal));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.scroll-hint{
+  position:absolute;left:50%;bottom:26px;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  color:var(--text-mute);font-family:var(--mono);font-size:12px;letter-spacing:2px;
+  animation:fadeUp 1s 1s both;
+}
+.scroll-hint .mouse{width:22px;height:36px;border:1.5px solid var(--text-mute);border-radius:12px;position:relative}
+.scroll-hint .mouse::after{content:"";position:absolute;left:50%;top:7px;width:3px;height:8px;background:var(--amber);border-radius:2px;transform:translateX(-50%);animation:scrollLine 1.6s ease-in-out infinite}
+
+/* ============ 通用章节 ============ */
+section{position:relative;padding:86px 0}
+.sec-head{margin-bottom:42px}
+.sec-tag{
+  display:inline-block;font-family:var(--mono);font-size:13px;color:var(--amber);
+  border-top:2px solid var(--amber);padding-top:8px;letter-spacing:3px;
+}
+.sec-head h2{
+  font-family:var(--display);font-weight:800;font-size:clamp(25px,3.2vw,38px);
+  margin-top:14px;letter-spacing:-.5px;line-height:1.25;
+}
+.sec-head h2 .g2{background:linear-gradient(110deg,var(--amber),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sec-head p{color:var(--text-dim);font-size:15px;max-width:840px;margin-top:12px}
+.sec-head p b{color:var(--text)}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* ============ 01 成长目标 + 02 学习路线 ============ */
+.dir-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}
+.dir{
+  position:relative;overflow:hidden;border-radius:18px;padding:26px 24px;
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);transition:.35s;
+}
+.dir:hover{transform:translateY(-4px);border-color:var(--line-strong)}
+.dir::after{content:"";position:absolute;top:-90px;right:-60px;width:220px;height:220px;border-radius:50%;filter:blur(72px);opacity:.18;pointer-events:none}
+.dir.d1::after{background:var(--amber)}
+.dir.d2::after{background:var(--indigo)}
+.dir .no{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:2px;color:#04121a;border-radius:6px;padding:3px 10px;display:inline-block}
+.dir.d1 .no{background:var(--amber)}
+.dir.d2 .no{background:var(--indigo)}
+.dir h3{font-family:var(--display);font-weight:700;font-size:20px;margin-top:14px}
+.dir.d1 h3{color:var(--amber)}
+.dir.d2 h3{color:var(--indigo)}
+.dir p{color:var(--text-dim);font-size:14.5px;margin-top:10px}
+.dir p b{color:var(--text)}
+.dir .who2{
+  margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);
+  font-family:var(--mono);font-size:13px;color:var(--text-mute);line-height:1.8;
+}
+.dir .who2 b{color:var(--text-dim)}
+
+.tshape{
+  margin-top:26px;border-radius:18px;padding:26px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+  display:grid;grid-template-columns:230px 1fr;gap:30px;align-items:center;
+}
+.tvis{position:relative;height:190px}
+.tvis .hbar{position:absolute;left:10px;right:10px;top:26px;height:30px;border-radius:8px;background:linear-gradient(90deg,rgba(251,191,36,.85),rgba(251,191,36,.25));box-shadow:0 0 24px -6px var(--amber);display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-family:var(--mono);font-size:12px;color:#04121a;font-weight:700}
+.tvis .vbar{position:absolute;left:50%;transform:translateX(-50%);top:56px;bottom:8px;width:30px;border-radius:8px;background:linear-gradient(180deg,rgba(45,212,191,.85),rgba(45,212,191,.2));box-shadow:0 0 24px -6px var(--teal)}
+.tvis .vlab{position:absolute;left:50%;transform:translateX(-50%);bottom:-24px;font-family:var(--mono);font-size:12px;color:var(--teal);white-space:nowrap}
+.tvis .h1lab{position:absolute;left:10px;top:0;font-family:var(--mono);font-size:12px;color:var(--amber)}
+.twrap h4{font-family:var(--display);font-weight:700;font-size:17px}
+.twrap .row{display:grid;grid-template-columns:130px 1fr;gap:12px;margin-top:12px;font-size:14.5px}
+.twrap .row .k{font-family:var(--mono);font-size:13px;color:var(--text-mute);padding-top:2px}
+.twrap .row .v{color:var(--text-dim)}
+.twrap .row .v b{color:var(--text)}
+
+.quote-band{
+  margin-top:22px;border-radius:16px;padding:20px 24px;border:1px solid var(--line);
+  border-left:2px solid var(--pink);background:rgba(244,114,182,.045);
+}
+.quote-band .qt{font-size:15px;color:var(--text-dim);line-height:1.9}
+.quote-band .qt b{color:var(--text)}
+.quote-band .src{margin-top:10px;font-family:var(--mono);font-size:12.5px;color:var(--text-mute)}
+
+/* ============ 03 心流 ============ */
+#flow{background:linear-gradient(180deg,transparent,rgba(45,212,191,.03) 50%,transparent)}
+.flow-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.fcard{
+  border-radius:18px;padding:24px 22px;text-align:center;position:relative;overflow:hidden;
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);transition:.3s;
+}
+.fcard:hover{transform:translateY(-4px)}
+.fcard .fno{
+  width:46px;height:46px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:var(--display);font-weight:800;font-size:17px;position:relative;
+}
+.fcard .fno::before{content:"";position:absolute;inset:-8px;border-radius:50%;border:1.5px dashed;opacity:.45;animation:spin 16s linear infinite}
+.fcard.f1 .fno{color:var(--teal);border:2px solid var(--teal)}.fcard.f1 .fno::before{border-color:var(--teal)}
+.fcard.f2 .fno{color:var(--amber);border:2px solid var(--amber)}.fcard.f2 .fno::before{border-color:var(--amber)}
+.fcard.f3 .fno{color:var(--red);border:2px solid var(--red)}.fcard.f3 .fno::before{border-color:var(--red)}
+.fcard h4{font-family:var(--display);font-weight:700;font-size:16.5px;margin-top:16px}
+.fcard.f1 h4{color:var(--teal)}.fcard.f2 h4{color:var(--amber)}.fcard.f3 h4{color:var(--red)}
+.fcard .cn{font-size:14px;color:var(--text-dim);margin-top:10px;text-align:left;line-height:1.8}
+.fcard .cn b{color:var(--text)}
+.fcard .verdict2{
+  margin-top:14px;padding-top:11px;border-top:1px dashed var(--line);
+  font-family:var(--mono);font-size:13px;
+}
+.fcard .verdict2.easy{color:var(--green)}
+.fcard .verdict2.hard{color:var(--red)}
+
+.daynight{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.dn{
+  border-radius:16px;padding:20px 22px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+}
+.dn .ttl{display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:700;font-size:15.5px}
+.dn .ttl .dt{width:9px;height:9px;border-radius:50%}
+.dn.night .ttl{color:var(--indigo)}.dn.night .ttl .dt{background:var(--indigo);box-shadow:0 0 10px var(--indigo)}
+.dn.day .ttl{color:var(--amber)}.dn.day .ttl .dt{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.dn p{font-size:14px;color:var(--text-dim);margin-top:10px;line-height:1.85}
+.dn p b{color:var(--text)}
+
+/* ============ 04 案例回放 ============ */
+#case{background:linear-gradient(180deg,transparent,rgba(251,191,36,.025) 45%,transparent)}
+.case-banner{
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  background:rgba(251,191,36,.05);border:1px solid var(--line);border-radius:14px;
+  padding:18px 22px;margin-bottom:26px;
+}
+.case-banner .in{font-family:var(--mono);font-size:13px;color:var(--text-dim)}
+.case-banner .in b{color:var(--amber)}
+.two-things{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px}
+.tt{
+  border-radius:16px;padding:20px 22px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s;
+}
+.tt:hover{transform:translateY(-3px)}
+.tt .n{font-family:var(--mono);font-size:12px;letter-spacing:2px;color:#04121a;background:var(--pink);border-radius:6px;padding:3px 9px;display:inline-block}
+.tt h4{font-family:var(--display);font-weight:700;font-size:16px;margin-top:12px}
+.tt p{font-size:14px;color:var(--text-dim);margin-top:8px}
+.tt p b{color:var(--text)}
+
+.tl{position:relative;margin-top:8px;padding-left:46px}
+.tl::before{content:"";position:absolute;left:16px;top:12px;bottom:12px;width:2px;background:linear-gradient(180deg,var(--amber),var(--teal) 55%,var(--indigo));opacity:.45}
+.tl-item{position:relative;padding-bottom:20px}
+.tl-item:last-child{padding-bottom:0}
+.tl-item::before{
+  content:"";position:absolute;left:-46px;top:16px;width:15px;height:15px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--amber);box-shadow:0 0 0 4px rgba(251,191,36,.10);z-index:1;
+}
+.tl-item:nth-child(even)::before{border-color:var(--teal);box-shadow:0 0 0 4px rgba(45,212,191,.10)}
+.tl-item:last-child::before{border-color:var(--indigo);box-shadow:0 0 0 4px rgba(129,140,248,.12)}
+.tl-q{
+  background:rgba(251,191,36,.045);border:1px solid var(--line);
+  border-left:2px solid var(--amber);border-radius:12px;padding:12px 16px;
+}
+.tl-q .tap{display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:2px;color:#04121a;background:var(--amber);border-radius:5px;padding:2px 9px;margin-bottom:8px}
+.tl-q .t{font-size:14.5px;color:var(--text);line-height:1.8}
+.tl-q .t b{color:var(--amber)}
+.tl-q .t .dimq{display:block;font-family:var(--mono);font-size:12.5px;color:var(--text-mute);margin-top:3px}
+.tl-c{margin-top:8px;background:rgba(45,212,191,.04);border:1px solid var(--line);border-left:2px solid var(--teal);border-radius:12px;padding:12px 16px}
+.tl-c .tap2{display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:2px;color:#04121a;background:var(--teal);border-radius:5px;padding:2px 9px;margin-bottom:8px}
+.tl-c .g{font-size:14px;color:var(--text-dim);line-height:1.85}
+.tl-c .g b{color:var(--text)}
+.tl-c .g .hl2{color:var(--teal);font-family:var(--mono)}
+
+/* 成果物表 */
+.art-table{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:linear-gradient(160deg,var(--panel),var(--panel-2))}
+.art-table .arow{display:grid;grid-template-columns:160px 1fr 100px;gap:16px;padding:14px 20px;border-bottom:1px dashed var(--line);align-items:start}
+.art-table .arow:last-child{border-bottom:none}
+.art-table .arow.head{background:rgba(251,191,36,.05);font-family:var(--mono);font-size:12.5px;letter-spacing:1.5px;color:var(--amber)}
+.art-table .cat{font-family:var(--display);font-weight:600;font-size:14.5px;color:var(--text)}
+.art-table .desc{font-size:14px;color:var(--text-dim);line-height:1.8}
+.art-table .desc b{color:var(--text)}
+.art-table .num2{font-family:var(--mono);font-size:13.5px;color:var(--amber);text-align:right}
+
+/* 门禁 */
+.gate-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.gate{
+  border-radius:16px;padding:22px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));position:relative;overflow:hidden;
+}
+.gate::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--teal),transparent)}
+.gate.g-pass::before{background:linear-gradient(90deg,var(--green),transparent)}
+.gate.g-mix::before{background:linear-gradient(90deg,var(--amber),transparent)}
+.gate .gt{font-family:var(--mono);font-size:12px;letter-spacing:2px;color:var(--text-mute)}
+.gate h4{font-family:var(--display);font-weight:700;font-size:16px;margin-top:8px}
+.gate .res{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-family:var(--mono);font-size:12.5px;border-radius:20px;padding:3px 11px}
+.pill.ok{color:var(--green);border:1px solid rgba(52,211,153,.4);background:rgba(52,211,153,.08)}
+.pill.bad{color:var(--red);border:1px solid rgba(251,113,133,.4);background:rgba(251,113,133,.08)}
+.pill.warn{color:var(--amber);border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
+.gate .note{font-size:13.5px;color:var(--text-dim);margin-top:12px;line-height:1.85}
+.gate .note b{color:var(--text)}
+.gate .concl{margin-top:12px;padding-top:11px;border-top:1px dashed var(--line);font-size:13.5px;color:var(--amber);font-family:var(--mono);line-height:1.8}
+
+/* ============ 05 指挥 Agent ============ */
+#agent{background:linear-gradient(180deg,transparent,rgba(129,140,248,.035) 50%,transparent)}
+.limit-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px}
+.lim{border-radius:16px;padding:20px 22px;border:1px solid var(--line);background:linear-gradient(160deg,var(--panel),var(--panel-2))}
+.lim .tag{font-family:var(--mono);font-size:12.5px;letter-spacing:1.5px}
+.lim.a .tag{color:var(--green)}.lim.b .tag{color:var(--red)}
+.lim h4{font-family:var(--display);font-weight:700;font-size:15.5px;margin-top:8px}
+.lim p{font-size:14px;color:var(--text-dim);margin-top:8px;line-height:1.85}
+.lim p b{color:var(--text)}
+
+.mech{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:8px}
+.mstep{
+  position:relative;border-radius:14px;padding:18px 16px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s;
+}
+.mstep:hover{transform:translateY(-3px);border-color:var(--line-strong)}
+.mstep .st{font-family:var(--mono);font-size:11.5px;letter-spacing:2px;color:var(--indigo)}
+.mstep h5{font-family:var(--display);font-weight:600;font-size:15px;margin-top:8px}
+.mstep p{font-size:13.5px;color:var(--text-dim);margin-top:7px;line-height:1.8}
+.mstep p b{color:var(--text)}
+.mstep:not(:last-child)::after{content:"→";position:absolute;right:-12px;top:50%;transform:translateY(-50%);z-index:2;color:var(--indigo);font-family:var(--mono);font-size:15px}
+
+.duel{display:grid;grid-template-columns:1fr 96px 1fr;gap:14px;align-items:center;margin-top:22px}
+.duel .side{border-radius:16px;padding:20px;border:1px solid var(--line);background:linear-gradient(160deg,var(--panel),var(--panel-2))}
+.duel .side.a{border-top:2px solid var(--teal)}.duel .side.b{border-top:2px solid var(--red)}
+.duel .side h5{font-family:var(--display);font-weight:700;font-size:15.5px}
+.duel .side.a h5{color:var(--teal)}.duel .side.b h5{color:var(--red)}
+.duel .side p{font-size:14px;color:var(--text-dim);margin-top:9px;line-height:1.85}
+.duel .side p b{color:var(--text)}
+.duel .mid{text-align:center;font-family:var(--mono);font-size:12.5px;color:var(--text-mute);line-height:1.9}
+.duel .mid .ar{font-size:20px;color:var(--indigo);display:block;margin-bottom:6px}
+
+.finding-table{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:linear-gradient(160deg,var(--panel),var(--panel-2));margin-top:20px}
+.finding-table .frow{display:grid;grid-template-columns:70px 1fr 1.1fr;gap:16px;padding:14px 20px;border-bottom:1px dashed var(--line);align-items:start}
+.finding-table .frow:last-child{border-bottom:none}
+.finding-table .frow.head{background:rgba(251,113,133,.05);font-family:var(--mono);font-size:12.5px;letter-spacing:1.5px;color:var(--red)}
+.finding-table .lv{font-family:var(--mono);font-size:12.5px;font-weight:700;border-radius:6px;padding:3px 0;text-align:center}
+.finding-table .lv.l3{color:var(--red);background:rgba(251,113,133,.12)}
+.finding-table .lv.l2{color:var(--amber);background:rgba(251,191,36,.12)}
+.finding-table .lv.l1{color:var(--text-dim);background:rgba(147,164,189,.12)}
+.finding-table .pb{font-size:14px;color:var(--text);line-height:1.8}
+.finding-table .fx{font-size:14px;color:var(--text-dim);line-height:1.8}
+.finding-table .fx b{color:var(--green)}
+
+/* ============ 06 人效曲线 ============ */
+#curve{background:linear-gradient(180deg,transparent,rgba(45,212,191,.03) 50%,transparent)}
+
+.chart-wrap{
+  border-radius:18px;padding:22px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));overflow:hidden;
+}
+.chart-wrap .ch-h{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.chart-wrap .ch-h .t{font-family:var(--display);font-weight:700;font-size:16px}
+.chart-wrap .ch-h .s{font-family:var(--mono);font-size:12.5px;color:var(--text-mute)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px;font-family:var(--mono);font-size:13px}
+.legend .lg{
+  display:inline-flex;align-items:center;cursor:pointer;
+  background:rgba(147,164,189,.05);border:1px solid var(--line);border-radius:20px;
+  padding:5px 13px;color:var(--text-dim);font-family:var(--mono);font-size:13px;
+  opacity:.45;transition:.25s;
+}
+.legend .lg:hover{opacity:.8}
+.legend .lg.on{opacity:1;color:var(--text);background:rgba(45,212,191,.06);border-color:var(--line-strong)}
+.legend .lg i{display:inline-block;width:22px;height:0;border-top:2px solid;vertical-align:middle;margin-right:7px}
+.legend .lg[data-line="reality"] i{border-color:var(--green)}
+.legend .lg[data-line="steady"] i{border-color:var(--teal);border-top-style:dashed}
+.legend .lg[data-line="amp"] i{border-color:var(--indigo)}
+.legend .lg[data-line="boom"] i{border-color:var(--amber)}
+svg .cl{transition:opacity .45s ease}
+svg .cl.off{opacity:0;pointer-events:none}
+svg .axis{stroke:rgba(147,164,189,.35);stroke-width:1}
+svg .grid2{stroke:rgba(147,164,189,.10);stroke-width:1}
+svg text{font-family:'JetBrains Mono',monospace;font-size:12.5px;fill:#93a4bd}
+.chart-wrap .ch-h .s b{color:var(--amber);font-weight:700}
+
+.curve-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.cc{
+  border-radius:16px;padding:20px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s;position:relative;overflow:hidden;
+}
+.cc:hover{transform:translateY(-4px)}
+.cc.c1{border-top:2px solid var(--teal)}
+.cc.c2{border-top:2px solid var(--green)}
+.cc.c3{border-top:2px solid var(--amber)}
+.cc .fno2{font-family:var(--mono);font-weight:700;font-size:15px}
+.cc.c1 .fno2{color:var(--teal)}.cc.c2 .fno2{color:var(--green)}.cc.c3 .fno2{color:var(--amber)}
+.cc h4{font-family:var(--display);font-weight:700;font-size:15.5px;margin-top:10px}
+.cc .q{font-size:14px;color:var(--text-dim);margin-top:9px;line-height:1.85}
+.cc .q b{color:var(--text)}
+.cc .cap{
+  margin-top:13px;padding-top:12px;border-top:1px dashed var(--line);
+  font-family:var(--mono);font-size:13px;line-height:1.85;
+}
+.cc.c1 .cap{color:var(--teal)}.cc.c2 .cap{color:var(--green)}.cc.c3 .cap{color:var(--amber)}
+.cc .cap b{color:var(--text)}
+
+.warn-band{
+  margin-top:20px;border-radius:16px;padding:20px 24px;border:1px solid var(--line);
+  border-left:2px solid var(--red);background:rgba(251,113,133,.045);
+}
+.warn-band .wh{font-family:var(--mono);font-size:12.5px;letter-spacing:2px;color:var(--red)}
+.warn-band p{font-size:14.5px;color:var(--text-dim);margin-top:10px;line-height:1.9}
+.warn-band p b{color:var(--red)}
+
+/* ============ 07 佐证 ============ */
+.case-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.cc2{
+  border-radius:16px;padding:20px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s;
+}
+.cc2:hover{transform:translateY(-4px);border-color:var(--line-strong)}
+.cc2 .nm{font-family:var(--display);font-weight:700;font-size:16px;color:var(--amber)}
+.cc2 .who3{font-family:var(--mono);font-size:12.5px;color:var(--text-mute);margin-top:5px;line-height:1.7}
+.cc2 .kv{margin-top:13px;padding-top:12px;border-top:1px dashed var(--line)}
+.cc2 .kv .r{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;margin-top:6px}
+.cc2 .kv .r .k{color:var(--text-mute);font-family:var(--mono);font-size:12.5px}
+.cc2 .kv .r .v{color:var(--text);font-family:var(--mono);font-size:13px;text-align:right}
+.cc2 .kv .r .v b{color:var(--amber)}
+.disclaimer{margin-top:16px;font-size:13px;color:var(--text-mute);line-height:1.85;font-family:var(--mono)}
+
+/* ============ 08 量化 ============ */
+#quant{background:linear-gradient(180deg,transparent,rgba(52,211,153,.03) 40%,rgba(129,140,248,.035) 90%,transparent)}
+.quant-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.qn{
+  border-radius:16px;padding:24px 22px;text-align:center;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));transition:.3s;
+}
+.qn:hover{transform:translateY(-4px)}
+.qn .big{font-family:var(--display);font-weight:800;font-size:34px;line-height:1}
+.qn .big .arr{font-size:20px;vertical-align:middle;opacity:.5;margin:0 6px}
+.qn.n1 .big{color:var(--teal)}.qn.n2 .big{color:var(--green)}.qn.n3 .big{color:var(--amber)}
+.qn .lab{font-family:var(--display);font-weight:700;font-size:15px;margin-top:12px}
+.qn .sub{font-size:13.5px;color:var(--text-dim);margin-top:8px;line-height:1.8}
+.qn .sub b{color:var(--text)}
+
+.meta-band{
+  border-radius:18px;padding:26px 28px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+}
+.meta-band .mh{font-family:var(--display);font-weight:700;font-size:18px;color:var(--amber)}
+.meta-band p{font-size:15px;color:var(--text-dim);margin-top:12px;line-height:1.95}
+.meta-band p b{color:var(--text)}
+.meta-band .qa{margin-top:18px;display:grid;gap:10px}
+.meta-band .qa .row{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+.meta-band .qa .qq,.meta-band .qa .aa{border-radius:12px;padding:13px 16px;font-size:14px;line-height:1.8}
+.meta-band .qa .qq{background:rgba(251,191,36,.05);border:1px solid var(--line);border-left:2px solid var(--amber);color:var(--text)}
+.meta-band .qa .aa{background:rgba(45,212,191,.045);border:1px solid var(--line);border-left:2px solid var(--teal);color:var(--text-dim)}
+.meta-band .qa .aa b{color:var(--text)}
+
+/* ============ 尾声 ============ */
+#epilogue{background:linear-gradient(180deg,transparent,rgba(251,191,36,.05) 45%,rgba(129,140,248,.06) 100%);position:relative;overflow:hidden}
+#epilogue::before{content:"";position:absolute;left:-20%;right:-20%;bottom:-40%;height:70%;background:radial-gradient(ellipse at center,rgba(251,191,36,.16),transparent 70%);filter:blur(70px);pointer-events:none}
+.epi-card{
+  max-width:840px;margin:0 auto;text-align:center;position:relative;
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);border-radius:24px;padding:56px 48px 52px;
+}
+.epi-paras{font-size:16px;line-height:2.1;color:var(--text-dim);text-align:left}
+.epi-paras p+p{margin-top:16px}
+.epi-paras b{color:var(--amber)}
+.epi-paras .hl{color:var(--text);font-weight:600}
+.epi-motto{
+  font-family:var(--display);font-weight:800;font-size:clamp(40px,7vw,76px);line-height:1.05;
+  letter-spacing:.1em;text-indent:.1em;margin-top:44px;
+  background:linear-gradient(110deg,var(--amber),var(--pink) 55%,var(--indigo));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:fadeUp .9s .2s both;
+}
+.epi-motto2{
+  font-family:var(--display);font-weight:700;font-size:clamp(22px,3.4vw,38px);line-height:1;
+  letter-spacing:.36em;text-indent:.36em;margin-top:18px;
+  background:linear-gradient(110deg,var(--teal),var(--indigo));
+  -webkit-background-clip:text;background-clip:text;color:transparent;opacity:.92;
+  animation:fadeUp .9s .38s both;
+}
+.epi-divider{width:44px;height:3px;margin:42px auto 22px;border-radius:4px;background:linear-gradient(90deg,var(--amber),var(--pink));opacity:.7}
+.epi-sub{max-width:640px;margin:0 auto;color:var(--text-mute);font-size:14px;line-height:2}
+.epi-sub b{color:var(--amber)}
+
+/* ============ 页脚 ============ */
+footer{padding:46px 0 38px;border-top:1px solid var(--line);position:relative}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+footer .fm{color:var(--text-mute);font-size:13px}
+footer .fm b{color:var(--amber)}
+
+/* ============ 动画 ============ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes scrollLine{0%{opacity:0;transform:translate(-50%,0)}40%{opacity:1}80%{opacity:0;transform:translate(-50%,10px)}100%{opacity:0}}
+
+/* ============ 响应式 ============ */
+@media(max-width:1080px){
+  .dir-grid,.two-things,.gate-grid,.limit-grid,.curve-cards,.duel{grid-template-columns:1fr}
+  .flow-grid,.mech,.quant-nums{grid-template-columns:repeat(2,1fr)}
+  .case-grid{grid-template-columns:repeat(2,1fr)}
+  .tshape{grid-template-columns:1fr}
+  .mstep:not(:last-child)::after{display:none}
+  .duel .mid{transform:rotate(90deg)}
+  .meta-band .qa .row{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  .flow-grid,.mech,.quant-nums,.case-grid,.dir-grid{grid-template-columns:1fr}
+  .nav-links{display:none}
+  .art-table .arow,.finding-table .frow{grid-template-columns:1fr;gap:6px}
+  .art-table .num2,.finding-table .lv{text-align:left}
+  .epi-card{padding:40px 22px 38px}
+}
+</style>
+<style>
+/* ===== 文档网 / 测试资产图 ===== */
+.docnet,.assetflow{
+  position:relative;border:1px solid var(--line);border-radius:20px;
+  background:linear-gradient(160deg,var(--panel),var(--panel-2));
+  padding:18px 18px 8px;overflow:hidden;
+}
+.docnet svg,.assetflow svg{width:100%;height:auto;display:block}
+.docnet svg text,.assetflow svg text{font-family:var(--body);fill:var(--text)}
+.docnet .nd,.assetflow .nd{fill:rgba(15,24,48,.9);stroke:rgba(45,212,191,.25);stroke-width:1.2}
+.docnet .nd.human{fill:rgba(251,191,36,.08);stroke:rgba(251,191,36,.6)}
+.docnet .nd.prd,.assetflow .nd.prd{fill:rgba(129,140,248,.10);stroke:rgba(129,140,248,.65)}
+.docnet .nd.test,.assetflow .nd.test{fill:rgba(52,211,153,.08);stroke:rgba(52,211,153,.55)}
+.docnet .lnk,.assetflow .lnk{stroke:rgba(147,164,189,.4);stroke-width:1.5;fill:none}
+.docnet .lnk.main,.assetflow .lnk.main{stroke:rgba(251,191,36,.75);stroke-width:1.8}
+.docnet .lnk.test,.assetflow .lnk.test{stroke:rgba(52,211,153,.65);stroke-width:1.8;stroke-dasharray:5 4}
+.docnet .lbl,.assetflow .lbl{font-size:12.5px;fill:var(--text-dim)}
+.docnet .lbl.mono,.assetflow .lbl.mono{font-family:var(--mono);font-size:11px;fill:var(--text-mute)}
+.docnet .tag{font-family:var(--mono);font-size:11px;letter-spacing:1.2px}
+.docnet .legend{display:flex;flex-wrap:wrap;gap:16px;padding:12px 6px 4px;font-size:12.5px;color:var(--text-mute)}
+.docnet .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.docnet .cap,.assetflow .cap{margin-top:4px;padding:12px 16px 6px;border-top:1px dashed var(--line);font-size:13.5px;color:var(--text-dim);line-height:1.8}
+.docnet .cap b,.assetflow .cap b{color:var(--text)}
+.assetflow .mono{font-family:var(--mono);font-size:11.5px;color:var(--teal)}
+
+.test-matrix-wrap{margin-top:22px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:linear-gradient(160deg,var(--panel),var(--panel-2))}
+.tm-head{display:flex;justify-content:space-between;align-items:baseline;padding:14px 18px;border-bottom:1px solid var(--line)}
+.tm-head .t{font-family:var(--display);font-weight:700;font-size:15px}
+.tm-head .s{font-family:var(--mono);font-size:12px;color:var(--text-mute)}
+.test-matrix{width:100%;border-collapse:collapse;font-size:13px}
+.test-matrix th,.test-matrix td{padding:11px 14px;border-bottom:1px solid rgba(45,212,191,.10);text-align:left}
+.test-matrix th{background:rgba(52,211,153,.05);color:var(--green);font-family:var(--mono);font-size:11.5px;letter-spacing:.8px;font-weight:500}
+.test-matrix td:first-child{font-family:var(--display);font-weight:600;color:var(--text)}
+.test-matrix tr:last-child td{border-bottom:none}
+.test-matrix .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:7px;vertical-align:1px}
+.test-matrix .dot.amber{background:var(--amber)}
+.test-matrix .dot.mute{background:var(--text-mute);opacity:.55}
+
+.skill-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.skill-card{border:1px solid var(--line);border-radius:14px;background:linear-gradient(160deg,var(--panel),var(--panel-2));padding:14px 16px}
+.skill-card .sk{font-family:var(--mono);font-size:11.5px;color:var(--teal);letter-spacing:.3px}
+.skill-card h4{font-family:var(--display);font-size:14px;margin:6px 0 4px;color:var(--text)}
+.skill-card p{font-size:12.5px;color:var(--text-dim);line-height:1.7}
+.tier-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.tier{border:1px solid var(--line);border-radius:14px;padding:13px 16px;background:rgba(45,212,191,.035)}
+.tier b{font-family:var(--mono);font-size:12.5px;color:var(--teal);font-weight:500}
+.tier p{font-size:12.5px;color:var(--text-dim);margin-top:3px}
+@media (max-width:900px){
+  .skill-strip,.tier-strip{grid-template-columns:1fr}
+  .test-matrix-wrap{overflow-x:auto}
+  .test-matrix{min-width:640px}
+}
+</style>
+</head>
+<body>
+<nav class="top">
+  <div class="wrap">
+    <div class="brand"><i class="dot"></i>AI 编程框架 3.0<b>·</b><span>FROM CODE TO ACCEPTANCE</span></div>
+    <div class="nav-links">
+      <a href="#turn">01 转折</a>
+      <a href="#stairs">02 三级跳</a>
+      <a href="#levers">03 杠杆</a>
+      <a href="#docs">04 文档网</a>
+      <a href="#mechanism">05 机制</a>
+      <a href="#tests">06 测试资产</a>
+      <a href="#human">07 位置</a>
+      <a href="#metrics">08 量化</a>
+      <a href="#epilogue">尾声</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header id="hero">
+  <div class="wrap">
+    <h1>以前盯着代码<br>现在盯着<span class="grad">验收</span></h1>
+  </div>
+  <div class="scroll-hint"><div class="mouse"></div>SCROLL</div>
+</header>
+
+<!-- ============ 01 转折 ============ -->
+<section id="turn">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">01 · 转折</span>
+      <h2>L4 不是"AI 写得更多"，<br>而是<span class="g2">人少管过程、多管目标</span></h2>
+      <p>2.0 已能指挥 agent 按计划执行：拆任务、绑技能、逐条推进、跨会话续跑。但执行过程中仍需频繁人工介入——检查实现、判断卡点、决定下一步。<b>L4 要解决的正是这一点：把"人盯过程"改为"人定目标"。</b></p>
+    </div>
+
+    <div class="two-things reveal">
+      <div class="tt">
+        <span class="n">L3：过程驱动</span>
+        <h4>把任务排好，逐条盯执行</h4>
+        <p>需求拆成任务清单，每个任务绑定 Skill；执行中持续检查 diff、纠正方向、补充上下文。人承担项目管理与救火，过程一停，进度就停。</p>
+      </div>
+      <div class="tt">
+        <span class="n">L4：目标驱动</span>
+        <h4>固定起点终点，放开中间</h4>
+        <p>先写清"用户看到什么才算对"，再把它变成可执行用例；设计、开发、测试、回归由 agent 完成。人只在<b>目标、裁决、兜底</b>三个位置出现。</p>
+      </div>
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        关注点从"这段代码怎么写"，转向<b>"用户点了什么、应看到什么、何种情况算失败"</b>。<br>
+        问题定义一变，人的位置也随之改变：从<b>生产者</b>，变成<b>验收标准的定义者</b>。
+      </div>
+      <div class="src">AI 编程框架 3.0 · 从 L3 到 L4 的核心变化</div>
+    </div>
+
+    <div class="warn-band reveal">
+      <div class="wh">⚠ 先说清楚：L4 不是"人不管了"</div>
+      <p>3.0 只跑通了 L4 的骨架：目标可写成锚点，用例可进入目录，验收可自动执行，失败可回归。距离完全无人仍很远。人仍要对目标是否成立、标准是否足够、上线是否安全负责，只是不再对每一行实现负责。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 三级跳 ============ -->
+<section id="stairs">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">02 · 三级跳</span>
+      <h2>从"补全代码"到"验收驱动"，<span class="g2">四层台阶</span></h2>
+      <p>3.0 的脚手架包含 <b>26 个 Skill、20 条 Rule</b>。数字不是重点；关键在于每一层台阶都把一件"必须人盯"的事，换成了"机器可判定"的事。</p>
+    </div>
+
+    <div class="art-table reveal">
+      <div class="arow head"><span>阶段</span><span>人主要负责什么</span><span style="text-align:right">判定方式</span></div>
+      <div class="arow">
+        <span class="cat">L1 · 补全与问答</span>
+        <span class="desc">人写主体，AI 补全片段；人逐行看、逐段改，AI 只是更快的输入法。</span>
+        <span class="num2">人眼 + 编译</span>
+      </div>
+      <div class="arow">
+        <span class="cat">L2 · 工程化脚手架</span>
+        <span class="desc">Skill 编排流程、Rule 约束产出、文档记录设计；人盯流程是否走全、规范是否守住。</span>
+        <span class="num2">规范 + 评审</span>
+      </div>
+      <div class="arow">
+        <span class="cat">L3 · 计划驱动</span>
+        <span class="desc">plan-runner 把需求拆成任务，逐条绑定 Skill，跨会话续跑；人盯计划、处理卡点。</span>
+        <span class="num2">任务完成 + 测试</span>
+      </div>
+      <div class="arow">
+        <span class="cat">L4 · 验收驱动</span>
+        <span class="desc">PRD 定义起点，测试资产定义终点；agent 自己跑完中间过程，人只验收结果与未决项。</span>
+        <span class="num2">验收目标全绿</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 03 五个杠杆 ============ -->
+<section id="levers">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">03 · 五个杠杆</span>
+      <h2>如何逐项<span class="g2">减少人工干预</span></h2>
+      <p>3.0 的变更看似在补功能，实际在拆解同一类环节：必须由人实时盯守才能推进的步骤。五个杠杆分别对应五类人工干预。</p>
+    </div>
+
+    <div class="flow-grid reveal">
+      <div class="fcard f1">
+        <div class="fno">1</div>
+        <h4>需求写成可验收的 PRD</h4>
+        <div class="cn">PRD 与 Wiki 彻底分开：用户读 PRD，agent 读 Wiki。每个功能块带 <b>data-req</b> 锚点，写清"点了什么、看到什么、异常怎么提示"，不写实现。<span class="hl2">需求不再是聊天记录，而是可挂用例的契约。</span></div>
+        <div class="verdict2 easy">✓ 减少反复解释</div>
+      </div>
+      <div class="fcard f2">
+        <div class="fno">2</div>
+        <h4>验收变成测试资产</h4>
+        <div class="cn">新增 <b>test/catalog</b>：用例统一编号 <b>TC-&lt;LAYER&gt;-&lt;SCOPE&gt;-&lt;NNN&gt;</b>，分 SMOKE / REG / FEAT / REQ；T0 提交前、T1 迭代内、T2 发布前。活用例随能力更新，需求用例冻结后升格。<span class="hl2">测试不再是一次性清单，而是像代码一样维护的资产。</span></div>
+        <div class="verdict2 easy">✓ 减少手工回归</div>
+      </div>
+      <div class="fcard f3">
+        <div class="fno">3</div>
+        <h4>把专业评审外包给 agent</h4>
+        <div class="cn">单轮 <b>adversarial-design-review</b> 找盲区，多轮 <b>adversarial-debate</b> 让设计方与审核方拿文件当黑板互审。能直接修改的 A 类当场处理并二次排查，仅将需要业务判断的 B 类交给人。<span class="hl2">人只裁决真正需要决策的事项。</span></div>
+        <div class="verdict2 easy">✓ 减少逐条挑错</div>
+      </div>
+      <div class="fcard f1">
+        <div class="fno">4</div>
+        <h4>人读文档极简化</h4>
+        <div class="cn">执行计划、评审结论、验收清单、测试报告全部改成<b>极简 HTML</b>：首屏摘要卡先给结论，细节折叠，流程用步骤条或内联 SVG。<span class="hl2">人只在必须介入时打开，三分钟可读懂，无需翻阅长 md。</span></div>
+        <div class="verdict2 easy">✓ 减少长文阅读</div>
+      </div>
+      <div class="fcard f2">
+        <div class="fno">5</div>
+        <h4>把 TDD 的思路找回来</h4>
+        <div class="cn">PRD 确认后先做 <b>test-design</b>：P0 功能块没有用例、又没有有效豁免，不得进入开发。开发中每个功能项执行 T0，失败即时修复，避免问题累积到验收。<span class="hl2">先有目标，再写实现；边写边验，而非交付前才验证。</span></div>
+        <div class="verdict2 easy">✓ 减少方向性返工</div>
+      </div>
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        五个杠杆指向同一目标：<b>把"人必须实时盯守"变成"机器可以判定"</b>。<br>
+        需求有锚点、用例有编号、评审有证据、报告有结论、完成有门禁，人才能从过程中抽身。
+      </div>
+      <div class="src">3.0 的五个杠杆 · 对应五类人工干预</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 文档网 ============ -->
+<section id="docs">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">04 · 文档网</span>
+      <h2>文档不是一条链，<span class="g2">而是一张网</span></h2>
+      <p>L4 下，人不需要读完全部文档。真正要盯住两个端点：<b>Demo 决定体验，PRD 决定验收</b>；其余文档由 agent 维护，测试负责把 PRD 变成可执行的证据。</p>
+    </div>
+
+    <div class="docnet reveal">
+      <svg viewBox="0 0 1120 640" preserveAspectRatio="xMidYMid meet" role="img" aria-label="文档网络图">
+        <defs>
+          <marker id="arwA" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+            <path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#fbbf24" stroke-width="1.6"/>
+          </marker>
+          <marker id="arwT" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+            <path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#34d399" stroke-width="1.6"/>
+          </marker>
+          <marker id="arwM" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+            <path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#93a4bd" stroke-width="1.6"/>
+          </marker>
+        </defs>
+
+        <rect x="36" y="26" width="700" height="160" rx="18" fill="rgba(251,191,36,.03)" stroke="rgba(251,191,36,.35)" stroke-dasharray="7 6"/>
+        <text x="54" y="50" class="tag" fill="#fbbf24">人的关注区</text>
+
+        <rect x="70" y="70" width="210" height="90" rx="12" class="nd human"/>
+        <text x="175" y="100" text-anchor="middle" font-size="16" font-weight="700">Demo</text>
+        <text x="175" y="122" text-anchor="middle" class="lbl">体验原型 · 人重点看</text>
+        <text x="175" y="142" text-anchor="middle" class="lbl mono">页面 / 交互 / 感受</text>
+
+        <rect x="390" y="52" width="310" height="108" rx="12" class="nd prd"/>
+        <text x="545" y="82" text-anchor="middle" font-size="17" font-weight="700">PRD</text>
+        <text x="545" y="105" text-anchor="middle" class="lbl">验收的核心参照</text>
+        <text x="545" y="126" text-anchor="middle" class="lbl mono">data-req 锚点 · 用户可见行为</text>
+        <text x="545" y="146" text-anchor="middle" class="lbl mono">不写实现</text>
+
+        <rect x="330" y="220" width="710" height="190" rx="18" fill="rgba(129,140,248,.025)" stroke="rgba(129,140,248,.22)" stroke-dasharray="7 6"/>
+        <text x="348" y="244" class="tag" fill="#818cf8">agent 维护区</text>
+
+        <rect x="370" y="255" width="280" height="86" rx="12" class="nd"/>
+        <text x="510" y="284" text-anchor="middle" font-size="15" font-weight="700">详细设计</text>
+        <text x="510" y="306" text-anchor="middle" class="lbl">功能拆解 · 实现方案</text>
+        <text x="510" y="326" text-anchor="middle" class="lbl mono">md · 按迭代归档</text>
+
+        <rect x="780" y="238" width="220" height="78" rx="12" class="nd"/>
+        <text x="890" y="265" text-anchor="middle" font-size="14.5" font-weight="700">接口设计</text>
+        <text x="890" y="286" text-anchor="middle" class="lbl">契约 · 请求/响应</text>
+        <text x="890" y="304" text-anchor="middle" class="lbl mono">apiDoc/*.md</text>
+
+        <rect x="780" y="326" width="220" height="78" rx="12" class="nd"/>
+        <text x="890" y="353" text-anchor="middle" font-size="14.5" font-weight="700">数据库设计</text>
+        <text x="890" y="374" text-anchor="middle" class="lbl">表结构 · 迁移</text>
+        <text x="890" y="392" text-anchor="middle" class="lbl mono">sql/*.sql</text>
+
+        <rect x="330" y="440" width="710" height="180" rx="18" fill="rgba(52,211,153,.03)" stroke="rgba(52,211,153,.28)" stroke-dasharray="7 6"/>
+        <text x="348" y="464" class="tag" fill="#34d399">测试手段区 · 不是目的</text>
+
+        <rect x="370" y="485" width="280" height="92" rx="12" class="nd test"/>
+        <text x="510" y="514" text-anchor="middle" font-size="15" font-weight="700">测试用例</text>
+        <text x="510" y="536" text-anchor="middle" class="lbl">TC-* · catalog</text>
+        <text x="510" y="556" text-anchor="middle" class="lbl mono">SMOKE / REG / FEAT / REQ</text>
+
+        <rect x="780" y="490" width="220" height="82" rx="12" class="nd test"/>
+        <text x="890" y="517" text-anchor="middle" font-size="14.5" font-weight="700">测试脚本</text>
+        <text x="890" y="538" text-anchor="middle" class="lbl">page / api / e2e</text>
+        <text x="890" y="556" text-anchor="middle" class="lbl mono">断言 · 证据</text>
+
+        <rect x="60" y="450" width="230" height="150" rx="12" class="nd" stroke-dasharray="4 4"/>
+        <text x="175" y="480" text-anchor="middle" font-size="14" font-weight="700">其它脚手架文档</text>
+        <text x="175" y="504" text-anchor="middle" class="lbl">领域术语 · 技术架构</text>
+        <text x="175" y="524" text-anchor="middle" class="lbl">业务方案 Wiki · 执行计划</text>
+        <text x="175" y="544" text-anchor="middle" class="lbl">验收清单 · 测试报告</text>
+        <text x="175" y="570" text-anchor="middle" class="lbl mono">agent 读写 · 人按需查看</text>
+
+        <path d="M280 115 H390" class="lnk main" marker-end="url(#arwA)"/>
+        <text x="335" y="106" text-anchor="middle" class="lbl">行为对齐</text>
+
+        <path d="M545 160 V255" class="lnk main" marker-end="url(#arwA)"/>
+        <text x="565" y="205" class="lbl">拆解</text>
+
+        <path d="M650 288 H780" class="lnk" marker-end="url(#arwM)"/>
+        <text x="715" y="279" text-anchor="middle" class="lbl">契约</text>
+
+        <path d="M650 310 H730 V365 H780" class="lnk" marker-end="url(#arwM)"/>
+        <text x="742" y="345" class="lbl">数据</text>
+
+        <path d="M430 160 V190 H340 V530 H370" class="lnk test" marker-end="url(#arwT)"/>
+        <text x="318" y="360" text-anchor="middle" class="lbl" transform="rotate(-90 318 360)">验收拆解</text>
+
+        <path d="M1000 277 H1042 V470 H890 V490" class="lnk test" marker-end="url(#arwT)"/>
+        <text x="1021" y="266" text-anchor="middle" class="lbl">生成用例</text>
+
+        <path d="M650 530 H780" class="lnk test" marker-end="url(#arwT)"/>
+        <text x="715" y="521" text-anchor="middle" class="lbl">执行</text>
+      </svg>
+      <div class="legend">
+        <span><i style="background:var(--amber)"></i>人的关注</span>
+        <span><i style="background:var(--indigo)"></i>验收参照</span>
+        <span><i style="background:var(--green)"></i>测试手段</span>
+        <span><i style="background:var(--text-mute)"></i>agent 维护</span>
+      </div>
+      <div class="cap"><b>人只读两个端点：Demo 看体验，PRD 看验收。</b>详细设计、接口、数据库、Wiki 由 agent 维护；测试用例与脚本把 PRD 变成可执行的证据。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 运行机制 ============ -->
+<section id="mechanism">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">05 · 运行机制</span>
+      <h2>L4 的运行<span class="g2">只有三件事</span></h2>
+      <p>起点、终点、循环。难点不在概念，而在于每一步都留下机器可读、人能核对的痕迹。</p>
+    </div>
+
+    <div class="mech reveal">
+      <div class="mstep">
+        <span class="st">STEP 1</span>
+        <h5>起点：PRD 写清"什么算对"</h5>
+        <p>每个功能块带 <b>data-req</b> 锚点，用"如果…就…"写规则，用"点了什么 → 看到什么"写结果。无法形成验收标准的需求，不视为澄清完成。</p>
+      </div>
+      <div class="mstep">
+        <span class="st">STEP 2</span>
+        <h5>终点：用例目录钉住完成线</h5>
+        <p><b>test-design</b> 把功能块拆成 <b>TC-*</b>，标层级、范围、优先级、数据与断言；P0 块要么有用例，要么有带到期日的豁免。</p>
+      </div>
+      <div class="mstep">
+        <span class="st">STEP 3</span>
+        <h5>循环：开发中按 T0/T1 边写边验</h5>
+        <p>每完成一个功能项执行 T0（单测 + 变更接口 + SMOKE 子集）；迭代内执行 T1（SMOKE + 相关 FEAT）。失败即时修复，避免问题累积。</p>
+      </div>
+      <div class="mstep">
+        <span class="st">STEP 4</span>
+        <h5>收口：T2 + 页面验收 + 升格</h5>
+        <p>发布前执行 T2（SMOKE + REG + E2E）与页面验收；通过后将仍有效的需求用例冻结，值得回归的升入 REG/FEAT，保留原 ID。</p>
+      </div>
+    </div>
+
+    <div class="gate-grid reveal">
+      <div class="gate g-pass">
+        <span class="gt">GATE ① · 开工门禁</span>
+        <h4>「P0 功能块是否有验收目标？」</h4>
+        <div class="res">
+          <span class="pill ok">有用例</span>
+          <span class="pill ok">或有未过期豁免</span>
+          <span class="pill bad">都没有 → 不得进入开发</span>
+        </div>
+        <div class="note">没有完成线，agent 只能推测；推测结果最终仍需人工返工。</div>
+        <div class="concl">目标先行 · 避免完成阶段才发现方向偏差</div>
+      </div>
+      <div class="gate g-mix">
+        <span class="gt">GATE ② · 发布门禁</span>
+        <h4>「T2 与页面验收是否通过？」</h4>
+        <div class="res">
+          <span class="pill ok">P0/P1 全绿</span>
+          <span class="pill ok">失败有证据与归因</span>
+          <span class="pill bad">flaky 未隔离 → 不算通过</span>
+        </div>
+        <div class="note">测试报告必须回答"是否可发布"，而不是只给一组数字。阻塞、待人工、flaky 都要单列，不能混入通过率。</div>
+        <div class="concl">证据判定 · 不以主观判断收尾</div>
+      </div>
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        L4 的自动化不是让 agent 随意发挥，而是让它有明确靶点。<br>
+        起点越清晰、终点越严格，中间过程才越可下放。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 测试资产 ============ -->
+<section id="tests">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">06 · 测试资产</span>
+      <h2>测试不是清单，<span class="g2">是一套持续维护的资产</span></h2>
+      <p>PRD 给出验收锚点，catalog 把它变成用例，T0/T1/T2 负责执行，报告留下证据；迭代结束再冻结、升格，回到 catalog。</p>
+    </div>
+
+    <div class="assetflow reveal">
+      <svg viewBox="0 0 1120 400" preserveAspectRatio="xMidYMid meet" role="img" aria-label="测试资产闭环图">
+        <defs>
+          <marker id="arwA2" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+            <path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#fbbf24" stroke-width="1.6"/>
+          </marker>
+          <marker id="arwT2" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+            <path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#34d399" stroke-width="1.6"/>
+          </marker>
+          <marker id="arwM2" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+            <path d="M0 0 L9 4.5 L0 9" fill="none" stroke="#93a4bd" stroke-width="1.6"/>
+          </marker>
+        </defs>
+
+        <rect x="40" y="50" width="200" height="100" rx="12" class="nd prd"/>
+        <text x="140" y="82" text-anchor="middle" font-size="15" font-weight="700">PRD</text>
+        <text x="140" y="104" text-anchor="middle" class="lbl">data-req 锚点</text>
+        <text x="140" y="124" text-anchor="middle" class="lbl">验收事实</text>
+        <text x="140" y="144" text-anchor="middle" class="lbl" style="fill:#fbbf24">P0 无用例 → 豁免</text>
+
+        <rect x="300" y="40" width="240" height="120" rx="12" class="nd test"/>
+        <text x="420" y="76" text-anchor="middle" font-size="15" font-weight="700">test/catalog</text>
+        <text x="420" y="98" text-anchor="middle" class="lbl">TC-* · 唯一索引</text>
+        <text x="420" y="118" text-anchor="middle" class="lbl mono">SMOKE / REG / FEAT / REQ</text>
+        <text x="420" y="140" text-anchor="middle" class="lbl mono">script / ai / manual</text>
+
+        <rect x="600" y="50" width="200" height="100" rx="12" class="nd"/>
+        <text x="700" y="82" text-anchor="middle" font-size="15" font-weight="700">执行</text>
+        <text x="700" y="104" text-anchor="middle" class="lbl">T0 → T1 → T2</text>
+        <text x="700" y="124" text-anchor="middle" class="lbl mono">单测 / 接口 / 页面 / E2E</text>
+
+        <rect x="860" y="50" width="220" height="100" rx="12" class="nd"/>
+        <text x="970" y="82" text-anchor="middle" font-size="15" font-weight="700">报告 + 证据</text>
+        <text x="970" y="104" text-anchor="middle" class="lbl">doc/测试报告</text>
+        <text x="970" y="124" text-anchor="middle" class="lbl mono">结论 · 失败 · flaky</text>
+
+        <path d="M240 100 H300" class="lnk main" marker-end="url(#arwA2)"/>
+        <path d="M540 100 H600" class="lnk test" marker-end="url(#arwT2)"/>
+        <path d="M800 100 H860" class="lnk test" marker-end="url(#arwT2)"/>
+
+        <path d="M970 150 V210 H420 V160" class="lnk" marker-end="url(#arwM2)" stroke-dasharray="5 4"/>
+        <text x="695" y="232" text-anchor="middle" class="lbl">冻结 / 升格 · 保留原 ID</text>
+
+        <rect x="300" y="300" width="240" height="80" rx="12" class="nd" stroke-dasharray="4 4"/>
+        <text x="420" y="330" text-anchor="middle" font-size="14" font-weight="700">fixtures 数据</text>
+        <text x="420" y="352" text-anchor="middle" class="lbl">seed / files / accounts</text>
+        <text x="420" y="370" text-anchor="middle" class="lbl mono">前缀 T- · setup / teardown</text>
+
+        <rect x="600" y="300" width="200" height="80" rx="12" class="nd" stroke-dasharray="4 4"/>
+        <text x="700" y="330" text-anchor="middle" font-size="14" font-weight="700">support 令牌</text>
+        <text x="700" y="352" text-anchor="middle" class="lbl">环境变量 / 换取脚本</text>
+        <text x="700" y="370" text-anchor="middle" class="lbl mono">明文不落盘</text>
+
+        <path d="M420 300 V270 H700 V150" class="lnk" marker-end="url(#arwM2)" stroke-dasharray="4 4"/>
+        <path d="M750 300 V150" class="lnk" marker-end="url(#arwM2)" stroke-dasharray="4 4"/>
+        <text x="560" y="260" text-anchor="middle" class="lbl">执行前准备</text>
+      </svg>
+      <div class="cap"><b>catalog 是唯一索引。</b>PRD 改了就标 <span class="mono">needs-review</span>；用例跑完回写状态；迭代结束冻结 REQ，值得回归的升入 REG/FEAT。</div>
+    </div>
+
+    <div class="test-matrix-wrap reveal">
+      <div class="tm-head"><span class="t">用例怎么分</span><span class="s">scope × layer</span></div>
+      <table class="test-matrix">
+        <thead><tr><th>范围</th><th>UNIT</th><th>API</th><th>UI</th><th>E2E</th></tr></thead>
+        <tbody>
+          <tr><td>SMOKE</td><td><span class="dot"></span>核心逻辑</td><td><span class="dot"></span>主链路接口</td><td><span class="dot"></span>登录 / 首页</td><td><span class="dot"></span>关键路径</td></tr>
+          <tr><td>REG</td><td><span class="dot amber"></span>回归单测</td><td><span class="dot"></span>契约回归</td><td><span class="dot"></span>核心页面</td><td><span class="dot amber"></span>跨服务链路</td></tr>
+          <tr><td>FEAT</td><td><span class="dot mute"></span>按需</td><td><span class="dot"></span>功能边界</td><td><span class="dot"></span>功能专项</td><td><span class="dot mute"></span>按需</td></tr>
+          <tr><td>REQ</td><td><span class="dot mute"></span>按需</td><td><span class="dot"></span>本次验收</td><td><span class="dot"></span>本次验收</td><td><span class="dot mute"></span>按需</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="skill-strip reveal">
+      <div class="skill-card"><div class="sk">test-design</div><h4>设计与维护</h4><p>建 / 改用例，挂 PRD 锚点，做影响分析，冻结升格。</p></div>
+      <div class="skill-card"><div class="sk">test-runner</div><h4>执行与报告</h4><p>按 T0/T1/T2 选批，聚合结果，管理 flaky。</p></div>
+      <div class="skill-card"><div class="sk">page-acceptance-test</div><h4>页面验收</h4><p>模式 A 出清单，模式 B 自动执行，证据归档。</p></div>
+      <div class="skill-card"><div class="sk">e2e-test</div><h4>链路验证</h4><p>按 TC-E2E-* 跑跨服务链路，核对状态与落库。</p></div>
+    </div>
+
+    <div class="tier-strip reveal">
+      <div class="tier"><b>T0 · 提交前</b><p>单测 + 变更接口 + SMOKE 子集</p></div>
+      <div class="tier"><b>T1 · 迭代内</b><p>SMOKE + 变更功能的 FEAT</p></div>
+      <div class="tier"><b>T2 · 发布前</b><p>SMOKE + REG + E2E + 页面验收</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 人的位置 ============ -->
+<section id="human">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">07 · 人的位置</span>
+      <h2>人没有退出，<span class="g2">只是换到了三个位置</span></h2>
+      <p>"少管过程"不等于"不管"。L4 把人的工作从"持续操作"压缩成"关键决策"，但每一个决策都更硬。</p>
+    </div>
+
+    <div class="flow-grid reveal">
+      <div class="fcard f1">
+        <div class="fno">1</div>
+        <h4>定目标</h4>
+        <div class="cn">值不值得做、给谁做、做到什么程度、不做什么。agent 可协助澄清目标，但<b>目标的取舍必须由人决策</b>。</div>
+        <div class="verdict2 easy">不可外包</div>
+      </div>
+      <div class="fcard f2">
+        <div class="fno">2</div>
+        <h4>做裁决</h4>
+        <div class="cn">评审里能直接改的 A 类问题，agent 自己改；涉及业务口径、范围、验收标准的 B 类，必须回到人这里。<b>人只处理不能自动收敛的部分。</b></div>
+        <div class="verdict2 easy">不可外包</div>
+      </div>
+      <div class="fcard f3">
+        <div class="fno">3</div>
+        <h4>兜底</h4>
+        <div class="cn">线上异常、数据安全、不可逆操作、合规风险。这些事不能只靠"测试全绿"判断，<b>必须有人对后果负责</b>。</div>
+        <div class="verdict2 hard">不可外包</div>
+      </div>
+    </div>
+
+    <div class="warn-band reveal">
+      <div class="wh">⚠ 三件事不能交出去</div>
+      <p><b>目标</b>不能交：agent 不知道业务真正要什么。<b>判定标准</b>不能交：让实现方自己定验收，等于没有验收。<b>上线责任</b>不能交：报告可以自动生成，责任不能自动生成。把这三件事守住，过程才可真正下放。</p>
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        过去担心"AI 会不会取代自己"；现在更值得担心的是：<b>能否把目标定义到让 AI 无需猜测。</b>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 08 可量化 ============ -->
+<section id="metrics">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">08 · 可量化</span>
+      <h2>干预是否减少，<span class="g2">可以用四个指标衡量</span></h2>
+      <p>"能力变强"若无法度量，就是空话。L4 至少让四件事可观察：是否需要持续盯守、返工次数、问题发现时机、验收一次通过率。</p>
+    </div>
+
+    <div class="quant-nums reveal">
+      <div class="qn n1">
+        <div class="big"><span class="arr">↓</span> 人工介入</div>
+        <div class="lab">每个需求，人主动介入几次</div>
+        <div class="sub">只统计<b>必须由人决策</b>的介入；检查 diff、催进度、手工回归不属于产出，属于成本</div>
+      </div>
+      <div class="qn n2">
+        <div class="big"><span class="arr">↓</span> 返工轮次</div>
+        <div class="lab">每个功能项，因方向错误返工几次</div>
+        <div class="sub">目标越清晰、用例越严格，<b>返工越靠前发生</b>，而不是拖到验收</div>
+      </div>
+      <div class="qn n3">
+        <div class="big"><span class="arr">↑</span> 前置发现</div>
+        <div class="lab">缺陷在 T0/T1 被拦截的比例</div>
+        <div class="sub">越早发现越便宜；<b>等到人工验收才发现，成本已经翻了几倍</b></div>
+      </div>
+    </div>
+
+    <div class="art-table reveal">
+      <div class="arow head"><span>指标</span><span>口径</span><span style="text-align:right">看什么</span></div>
+      <div class="arow">
+        <span class="cat">人工介入次数</span>
+        <span class="desc">每个需求中，人做出决策的次数（范围、裁决、验收），不含查看进度</span>
+        <span class="num2">是否下降</span>
+      </div>
+      <div class="arow">
+        <span class="cat">返工轮次</span>
+        <span class="desc">功能项因目标/判据错误而返工的次数；实现 bug 修复不计入</span>
+        <span class="num2">是否前移</span>
+      </div>
+      <div class="arow">
+        <span class="cat">前置发现缺陷占比</span>
+        <span class="desc">T0/T1 拦截的缺陷数 ÷ 本次需求总缺陷数</span>
+        <span class="num2">是否上升</span>
+      </div>
+      <div class="arow">
+        <span class="cat">验收一次通过率</span>
+        <span class="desc">页面验收首次执行即通过的用例数 ÷ 总用例数</span>
+        <span class="num2">是否上升</span>
+      </div>
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        过去"很会写代码"难以量化，变量太多。<br>
+        现在至少有一件事可量化：<b>能否把目标定义到让 agent 一次做对。</b>
+      </div>
+      <div class="src">能被观察，才能被改进</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 09 边界 ============ -->
+<section id="limits">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">09 · 边界</span>
+      <h2>L4 不是"人不管"，<span class="g2">而是"人管得更少但更硬"</span></h2>
+      <p>自动化程度越高，错误方向也会被放大得越快。以下四条，是过程下放后仍需反复检查的事项。</p>
+    </div>
+
+    <div class="limit-grid reveal">
+      <div class="lim a">
+        <span class="tag">可以交</span>
+        <h4>实现、回归、整理、常规评审</h4>
+        <p>写代码、改 bug、补单测、跑回归、整理文档、做常规设计评审——这些有明确判定标准的事，<b>交给 agent 比自己动手更稳</b>。</p>
+      </div>
+      <div class="lim b">
+        <span class="tag">不能交</span>
+        <h4>目标、判定、责任、不可逆操作</h4>
+        <p>业务范围、验收标准、上线决定、数据删除、权限变更——这些<b>一旦错了就很难回头</b>的事，必须有人明确决策并留痕。</p>
+      </div>
+    </div>
+
+    <div class="warn-band reveal">
+      <div class="wh">⚠ 四个会反噬的地方</div>
+      <p><b>垃圾进垃圾出</b>：目标写错，agent 只会更快地做错。<b>验收标准缺失</b>：没有用例的 P0，等于没有完成线。<b>测试腐烂</b>：用例不随 PRD 更新，绿灯就是假绿。<b>成本与漂移</b>：上下文越长、返工越多，token 和时间都会反噬。L4 的前提不是"更信任 AI"，而是<b>更严格地定义什么叫完成</b>。</p>
+    </div>
+
+    <div class="quote-band reveal">
+      <div class="qt">
+        AI 是放大器，好坏都放大。<br>
+        L4 要做的，不是把放大器关小，而是<b>确保被放大的那个信号本身是对的</b>。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 尾声 ============ -->
+<section id="epilogue">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="sec-tag">尾声</span>
+      <h2>L4 的尽头，不是 AI 写完，<span class="g2">而是不再需要盯着它写</span></h2>
+    </div>
+    <div class="epi-card reveal">
+      <div class="epi-paras">
+        <p>
+          从"写代码"到"定验收"，不是能力退化，而是<b>位置变化</b>。
+          过去的价值在于"这段逻辑想得比别人清楚"；现在更重要的是——
+          <b>能否把"什么算对"定义到没有歧义</b>，让 agent 无需猜测。
+        </p>
+        <p>
+          如果只记三句话：<span class="hl">目标写清</span>、<span class="hl">验收固定</span>、<span class="hl">过程下放</span>。
+          前两句是前提，第三句是结果；顺序反了，就会变成"过程下放之后依赖运气"。
+        </p>
+        <p>
+          下放过程不等于放弃责任。人仍在，只是从流水线退到<b>起点与终点</b>：
+          中间交给 agent，两端的决定仍由人承担。
+        </p>
+      </div>
+      <div class="epi-motto">定义验收</div>
+      <div class="epi-motto2">指挥 Agent</div>
+      <div class="epi-divider"></div>
+      <p class="epi-sub">
+        AI 编程框架 3.0 · 从 L3 的计划驱动，走到 L4 的验收驱动<br/>
+        <b>能被验收的目标，才具备交付条件。</b>
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="fm">AI 编程框架 3.0 · <b>指挥 Agent 实现 L4</b> · 继承自 2.0 工程化成熟级 L3</div>
+    <div class="fm">26 Skills · 20 Rules · test catalog · 极简 HTML · 变更记录 2026-10-30 → 2026-11-20</div>
+  </div>
+</footer>
+
+<script>
+/* 入场观察 */
+const io=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}});
+},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>

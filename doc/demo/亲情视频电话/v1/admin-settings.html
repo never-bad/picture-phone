@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理页 · 设置</title>
+<link rel="stylesheet" href="assets/style.css?v=7">
+</head>
+<body>
+<div class="admin">
+  <div class="admin-head"><h1>设置</h1><button class="btn-ghost" onclick="location.href='index.html'">退出</button></div>
+  <nav class="admin-nav">
+    <a href="admin-photos.html">照片</a>
+    <a href="admin-contacts.html">联系人</a>
+    <a href="admin-device.html">设备</a>
+    <a class="on" href="admin-settings.html">设置</a>
+  </nav>
+  <div class="card">
+    <div class="row">
+      <div class="grow"><b>自动接听</b>
+        <div class="sub">开启后家人白名单来电自动接听；关闭后来电显示大接听图标，需手动接</div></div>
+      <button class="switch" id="swAnswer"></button>
+    </div>
+    <div class="row">
+      <div class="grow"><b>自动免提</b>
+        <div class="sub">视频接通后自动打开扬声器</div></div>
+      <button class="switch" id="swSpeaker"></button>
+    </div>
+    <div class="row">
+      <div class="grow"><b>界面主题</b>
+        <div class="sub">照片墙外观，两种都保留，由你远程切换</div></div>
+      <select id="themeSel" style="padding:6px 10px;border:1px solid var(--line);border-radius:6px">
+        <option value="dark">暖色暗底</option>
+        <option value="light">清新白</option>
+      </select>
+    </div>
+  </div>
+  <div class="card" id="pwCard" style="display:none">
+    <h2>修改访问口令（隐藏模块：按 Ctrl+Shift+A 或长按顶部标题 3 秒唤出）</h2>
+    <div class="field"><label>新口令</label><input type="password" id="pw1"></div>
+    <div class="field"><label>再输入一次</label><input type="password" id="pw2"></div>
+    <button class="btn" id="savePw">保存口令</button>
+  </div>
+</div>
+<script src="assets/app.js?v=7"></script>
+<script>
+/* 修改口令模块默认隐藏，防止他人改动；两种方式唤出：
+   1) 电脑键盘：Ctrl+Shift+A（或 Alt+A）
+   2) 手机/平板：长按页面标题 3 秒 */
+function togglePw(){
+  const c=document.getElementById('pwCard');
+  c.style.display=c.style.display==='none'?'block':'none';
+}
+document.addEventListener('keydown',e=>{
+  if(((e.ctrlKey&&e.shiftKey)||e.altKey)&&e.code==='KeyA'){
+    e.preventDefault();togglePw();
+  }
+});
+let pressTimer=null;
+const head=document.querySelector('.admin-head h1');
+head.addEventListener('touchstart',startPress);
+head.addEventListener('mousedown',startPress);
+['touchend','touchmove','mouseup','mouseleave'].forEach(ev=>head.addEventListener(ev,endPress));
+function startPress(){pressTimer=setTimeout(togglePw,3000)}
+function endPress(){clearTimeout(pressTimer)}
+</script>
+<script>
+function sync(){
+  document.getElementById('swAnswer').classList.toggle('on',Demo.S.settings.autoAnswer);
+  document.getElementById('swSpeaker').classList.toggle('on',Demo.S.settings.autoSpeaker);
+  document.getElementById('themeSel').value=Demo.S.flags.theme||'dark';
+}
+document.getElementById('themeSel').onchange=e=>{
+  Demo.S.flags.theme=e.target.value;
+  Demo.bumpVersion();Demo.save();
+  Demo.toast('已保存，照片墙将按新主题显示');
+};
+document.getElementById('swAnswer').onclick=()=>{
+  Demo.S.settings.autoAnswer=!Demo.S.settings.autoAnswer;
+  Demo.bumpVersion();Demo.save();sync();
+  Demo.toast('已保存，平板将自动更新');
+};
+document.getElementById('swSpeaker').onclick=()=>{
+  Demo.S.settings.autoSpeaker=!Demo.S.settings.autoSpeaker;
+  Demo.bumpVersion();Demo.save();sync();
+  Demo.toast('已保存，平板将自动更新');
+};
+document.getElementById('savePw').onclick=()=>{
+  const a=document.getElementById('pw1').value,b=document.getElementById('pw2').value;
+  if(!a||a!==b){Demo.toast('两次输入不一致');return}
+  Demo.S.settings.passcode=a;Demo.save();
+  document.getElementById('pw1').value='';document.getElementById('pw2').value='';
+  Demo.toast('口令已修改，下次登录使用新口令');
+};
+sync();
+</script>
+</body>
+</html>

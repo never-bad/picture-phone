@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>亲情视频电话 · Demo 入口</title>
+<link rel="stylesheet" href="assets/style.css?v=3">
+</head>
+<body>
+<div class="admin">
+  <div class="admin-head"><h1>亲情视频电话 · 交互 Demo（v1，假数据）</h1></div>
+  <p class="demo-hint">
+    这是验证交互观感的假数据 Demo，不连真实微信与服务器。
+    照片墙与管理页共享同一份状态：在管理页改照片/联系人/开关，照片墙会随之变化。
+    数据保存在浏览器本地，想恢复初始数据点「重置数据」。
+  </p>
+
+  <div class="card">
+    <h2>老人端 · 照片墙</h2>
+    <p style="margin:0 0 12px;color:var(--muted);font-size:14.5px">
+      <b>这就是开发完成后老家平板上的最终样子</b>：上半部是家人照片，点一张就自动打微信视频；下半部是子女上传的生活照相册带，老人点开一张后左右滑动翻看。家人来电自动接听。
+      界面上没有任何文字和按钮——老人不需要学任何操作。
+    </p>
+    <a class="btn" href="photo-wall.html" style="text-decoration:none;display:inline-block">打开照片墙</a>
+    <a class="btn gray" href="simulate.html" style="text-decoration:none;display:inline-block;margin-left:8px">打开模拟控制台</a>
+    <p style="font-size:13px;color:var(--muted);margin:12px 0 0">
+      体验方法：先打开「模拟控制台」（开发调试工具，不属于产品），触发「家人来电 / 陌生来电 / 断网 / 拨打失败 / 换肤」，
+      再切到照片墙观察反应；两个页面都保持打开即可。点照片直接体验拨打流程，6 秒后通话自动结束返回。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>子女端 · 管理页</h2>
+    <p style="margin:0 0 12px;color:var(--muted);font-size:14.5px">
+      手机浏览器风格的远程管理：口令登录 → 照片管理 → 联系人管理 → 设备状态与远程指令 → 设置。
+      演示口令：<b>1234</b>
+    </p>
+    <a class="btn" href="admin-login.html" style="text-decoration:none;display:inline-block">打开管理页</a>
+  </div>
+
+  <div class="card">
+    <h2>覆盖的验收场景</h2>
+    <ul style="margin:0 0 4px;padding-left:20px;font-size:14px;color:var(--muted)">
+      <li>照片墙全屏无文字（TC-UI-SMOKE-004）、点纯展示照不拨号（TC-UI-FEAT-002）</li>
+      <li>一键拨打步骤演示与拨打失败变灰重拨（TC-UI-REG-002）</li>
+      <li>家人来电自动接听 / 关闭自动接听开关后手动（TC-UI-FEAT-003）</li>
+      <li>断网图标出现与恢复（TC-UI-REG-001）</li>
+      <li>口令登录（TC-UI-SMOKE-001）、照片上传排序（TC-UI-SMOKE-002 / FEAT-001）</li>
+      <li>设备在线/离线/最后在线时间/离线超时标红（TC-UI-SMOKE-003）与远程指令（REG-003）</li>
+    </ul>
+    <button class="btn gray sm" onclick="Demo.reset();Demo.toast('已重置为初始数据')">重置数据</button>
+  </div>
+
+  <footer style="margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">
+    亲情视频电话 · Demo 仅用于交互验证；真实实现由 frontend-feature / tablet-app 承接。
+  </footer>
+</div>
+<script src="assets/app.js?v=7"></script>
+</body>
+</html>
