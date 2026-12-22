@@ -41,6 +41,23 @@ class SetupActivity : AppCompatActivity() {
         }
         // 设备编号展示（子女设备页排查用）
         app.store.deviceId?.let { deviceIdView.text = "${getString(R.string.setup_device_id)}：$it" }
+
+        // 调试退出按钮（唯一合法退出通道；常驻守护会在退出后停掉）
+        val exitBtn = Button(this)
+        exitBtn.text = getString(R.string.setup_exit_app)
+        exitBtn.setOnClickListener {
+            AppLog.i("调试退出应用")
+            com.family.videotel.keep.KeepAliveService.guardEnabled = false
+            stopService(Intent(this, com.family.videotel.keep.KeepAliveService::class.java))
+            finishAffinity()
+            android.os.Process.killProcess(android.os.Process.myPid())
+        }
+        (findViewById<Button>(R.id.saveBtn).parent as android.view.ViewGroup).addView(exitBtn).let {
+            exitBtn.layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                (56 * resources.displayMetrics.density).toInt()
+            ).apply { topMargin = (12 * resources.displayMetrics.density).toInt() }
+        }
     }
 
     // 引导页是唯一允许返回退出的场景（锁定状态不拦截）

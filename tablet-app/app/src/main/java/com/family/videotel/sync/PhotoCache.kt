@@ -22,7 +22,9 @@ class PhotoCache(context: Context, private val store: LocalStore) {
     fun syncPhotos(photos: List<PhotoDto>, baseUrl: String): Boolean {
         val etags = store.cachedEtags.toMutableMap()
         var allOk = true
-        for (p in PhotoDiff.needDownload(photos, etags)) {
+        // etag 变化 或 本地文件丢失（竞态/清理导致）都需要补拉，否则丢一张就永远缺
+        val need = photos.filter { etags[it.fileName] != it.etag || !fileFor(it.fileName).exists() }
+        for (p in need) {
             try {
                 download(baseUrl, p.fileName)
                 etags[p.fileName] = p.etag
@@ -44,7 +46,7 @@ class PhotoCache(context: Context, private val store: LocalStore) {
     }
 
     private fun download(baseUrl: String, fileName: String) {
-        val base = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
+        val base = baseUrl.trimEnd('/')
         val req = Request.Builder().url("$base/media/$fileName").build()
         Net.mediaClient().newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")

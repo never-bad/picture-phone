@@ -7,6 +7,8 @@ import com.family.videotel.keep.CommandExecutor
 import com.family.videotel.util.AppLog
 import com.family.videotel.util.EventBus
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -19,8 +21,12 @@ class Syncer(
     private val commands: CommandExecutor,
 ) {
 
+    /** 串行化同步轮次：网络回调补拉与 60s 轮询可能并发，竞态会弄丢照片/错乱版本号 */
+    private val syncMutex = Mutex()
+
     /** 一轮完整同步；返回 true 表示本轮有进展（配置有更新并已生效） */
     suspend fun syncOnce(): Boolean = withContext(Dispatchers.IO) {
+        syncMutex.withLock {
         val api = Net.api(store) ?: run {
             AppLog.d("未配置服务端地址，跳过同步")
             return@withContext false
@@ -51,6 +57,7 @@ class Syncer(
             // 断网静默：恢复后第一次轮询全量补齐（详设 §7.6）
             AppLog.d("同步轮询失败：${e.message}")
             false
+        }
         }
     }
 

@@ -1,6 +1,7 @@
 package com.family.videotel.wechat
 
 import android.accessibilityservice.AccessibilityService
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import com.family.videotel.App
 import com.family.videotel.util.AppLog
@@ -14,6 +15,11 @@ class AutomatorService : AccessibilityService() {
     private var engine: CallEngine? = null
     private var monitor: AnswerMonitor? = null
 
+    companion object {
+        /** 微信最近一次无障碍事件时间（守护巡检的「微信活动中」信号） */
+        var lastWeChatEventAt: Long = 0L
+    }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         val app = applicationContext as App
@@ -24,6 +30,8 @@ class AutomatorService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // 记录微信最近活动时间：守护巡检凭它避开拨打/接听中的前台切换（KeepAliveService 用）
+        if (event?.packageName == WeChatNodes.PACKAGE) lastWeChatEventAt = SystemClock.elapsedRealtime()
         // 微信事件驱动两个引擎；rootInActiveWindow 为空（后台）时引擎自行按超时收敛
         val root = rootInActiveWindow ?: return
         engine?.onWindowChanged(root)

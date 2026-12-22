@@ -42,11 +42,21 @@ class PhotoWallRenderer(
 
     /** 构建一个网格页：big 照片独占满页，否则等分网格（宽高为具体像素） */
     fun buildGridPage(items: List<LayoutGridItem>, pageWidth: Int, pageHeight: Int): LinearLayout {
-        val page = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setBackgroundColor(bgColor())
-        }
+        val page = buildEmptyGridPage()
+        fillGridPage(page, items, pageWidth, pageHeight)
+        return page
+    }
+
+    /** 空页骨架（ViewHolder 复用：创建一次，内容在 bind 时重建） */
+    fun buildEmptyGridPage(): LinearLayout = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        setBackgroundColor(bgColor())
+    }
+
+    /** 重建页内容（onBind 每次调用，保证页与位置一致） */
+    fun fillGridPage(page: LinearLayout, items: List<LayoutGridItem>, pageWidth: Int, pageHeight: Int) {
+        page.removeAllViews()
         val big = items.firstOrNull { it.big }
         if (big != null) {
             val cell = dialCell(big, contactNames[big.contactId] ?: "")
@@ -56,14 +66,15 @@ class PhotoWallRenderer(
         } else {
             page.addView(buildGrid(items, pageWidth, pageHeight))
         }
-        return page
     }
 
     private fun buildGrid(items: List<LayoutGridItem>, w: Int, h: Int): GridLayout {
+        val grid = GridLayout(context)
+        if (items.isEmpty()) return grid  // 未配置时避免 rows=0 除零崩溃，渲染空页等 Setup/同步
         val sorted = items.sortedBy { it.sort }
         val cols = ceilSqrt(sorted.size)
         val rows = (sorted.size + cols - 1) / cols
-        val grid = GridLayout(context).apply {
+        grid.apply {
             columnCount = cols
             rowCount = rows
         }
@@ -112,6 +123,7 @@ class PhotoWallRenderer(
     /** 相册带：全部相册照片按 (page, sort) 排列的横向条（点开全屏翻看） */
     fun buildAlbumStrip(album: List<LayoutAlbumItem>, heightPx: Int): HorizontalAlbumStrip {
         val strip = HorizontalAlbumStrip(context)
+        strip.setBackgroundColor(bgColor())
         val sorted = album.sortedWith(compareBy({ it.page }, { it.sort }))
         for ((index, item) in sorted.withIndex()) {
             val img = ImageView(context).apply {

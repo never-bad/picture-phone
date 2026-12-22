@@ -22,7 +22,15 @@ object AppLog {
             buffer.addLast("${ts()} $level $msg")
             while (buffer.size > MAX) buffer.removeFirst()
         }
-        if (BuildConfig.DEBUG) Log.println(level.length.coerceAtMost(5), TAG, msg)
+        if (BuildConfig.DEBUG) {
+            val priority = when (level) {
+                "D" -> Log.DEBUG
+                "I" -> Log.INFO
+                "E" -> Log.ERROR
+                else -> Log.INFO
+            }
+            Log.println(priority, TAG, msg)
+        }
     }
 
     fun snapshot(): List<String> = synchronized(buffer) { buffer.toList() }

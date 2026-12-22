@@ -1,8 +1,11 @@
 package com.family.videotel
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -34,6 +37,8 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
     private lateinit var pager: ViewPager2
     private lateinit var offlineDot: ImageView
     private var albumHolder: FrameLayout? = null
+    private var pagerAdapter: RecyclerView.Adapter<PageHolder>? = null
+    private var pages: List<List<LayoutGridItem>> = emptyList()
     private var layout: PhotoLayout? = null
     private var theme = "dark"
 
@@ -79,6 +84,28 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
                 setMargins(dp(16), dp(16), dp(16), dp(16))
             }
         )
+        setupExitGate()
+    }
+
+    /** 隐藏调试出口：长按左上角 5s 进部署页（唯一人工退出通道，界面零提示零文字） */
+    private fun setupExitGate() {
+        val gate = View(this).apply { isClickable = true }
+        val handler = Handler(mainLooper)
+        val openSetup = Runnable {
+            AppLog.i("调试出口触发，进入部署页")
+            startActivity(
+                Intent(this, com.family.videotel.keep.SetupActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            )
+        }
+        gate.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> handler.postDelayed(openSetup, 5_000)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> handler.removeCallbacks(openSetup)
+            }
+            true
+        }
+        root.addView(gate, FrameLayout.LayoutParams(dp(150), dp(100)))
     }
 
     // ---------- 渲染 ----------
@@ -105,18 +132,39 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
 
     private fun renderPages(r: PhotoWallRenderer) {
         val gridPages = layout?.grid?.groupBy { it.page }?.toSortedMap() ?: sortedMapOf()
-        val pages: List<List<LayoutGridItem>> =
+        val newPages: List<List<LayoutGridItem>> =
             if (gridPages.isEmpty()) listOf(emptyList()) else gridPages.values.toList()
         // 上半区 62%：拨打网格（详设 §7.5）；宽高取具体像素供网格均分
         val pageWidth = root.width.coerceAtLeast(dp(400))
         val pageHeight = (root.height * 0.62f).toInt().coerceAtLeast(dp(200))
-        pager.adapter = object : RecyclerView.Adapter<PageHolder>() {
-            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-                PageHolder(r.buildGridPage(pages[viewType], pageWidth, pageHeight))
+        if (pagerAdapter == null) {
+            // Adapter 只创建一次：反复换 Adapter 会与 ViewPager2 布局竞态（Pages must fill 崩溃）
+            pages = newPages
+            pagerAdapter = object : RecyclerView.Adapter<PageHolder>() {
+                override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+                    PageHolder(r.buildEmptyGridPage()).apply {
+                        // ViewPager2 要求页面必须 match_parent（空页无内边距尺寸时默认 wrap 会崩）
+                        itemView.layoutParams = RecyclerView.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                    }
 
-            override fun getItemCount() = pages.size
-            override fun getItemViewType(position: Int) = position
-            override fun onBindViewHolder(holder: PageHolder, position: Int) = Unit
+                override fun getItemCount() = pages.size
+                override fun getItemViewType(position: Int) = 0
+                override fun onBindViewHolder(holder: PageHolder, position: Int) {
+                    // 双保险：attach 时 ViewPager2 校验 match_parent（复用/重建路径也兜住）
+                    holder.itemView.layoutParams = RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                    r.fillGridPage(holder.itemView as android.widget.LinearLayout, pages[position], pageWidth, pageHeight)
+                }
+            }
+            pager.adapter = pagerAdapter
+        } else {
+            pages = newPages
+            pagerAdapter?.notifyDataSetChanged()
         }
     }
 
@@ -124,7 +172,8 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
         albumHolder?.let { root.removeView(it) }
         val album = layout?.album ?: emptyList()
         val stripHeight = (root.height * 0.34f).toInt().coerceAtLeast(dp(120))
-        val holder = FrameLayout(this).apply { setBackgroundColor(r.bgColor()) }
+        // 容器必须透明：它全屏叠在拨打网格之上，不透明会把照片墙整墙盖住
+        val holder = FrameLayout(this)
         holder.addView(r.buildAlbumStrip(album, stripHeight - dp(16)),
             FrameLayout.LayoutParams(-1, stripHeight, Gravity.BOTTOM))
         // 插在断网红点之下（offlineDot 是最后一个 child）
@@ -204,13 +253,8 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
     @Deprecated("Deprecated in Java")
     @SuppressLint("MissingSuperCall")
     override fun onBackPressed() {
-        // 锁定状态下误触返回不退出照片墙；仅远程 exit_lock 后临时解除（PRD REQ-VTEL-24）
-        val app = application as App
-        if (app.store.lockEnabled) {
-            AppLog.d("锁定状态，返回键被拦截")
-            return
-        }
-        moveTaskToBack(true)
+        // 照片墙永久拦截返回键（驻留平板）：唯一人工出口是左上角 5s 长按进部署页
+        AppLog.d("返回键被拦截")
     }
 
     private fun dp(v: Int): Int =

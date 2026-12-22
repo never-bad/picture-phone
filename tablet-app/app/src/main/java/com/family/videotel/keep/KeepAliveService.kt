@@ -10,12 +10,14 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.IBinder
+import android.os.SystemClock
 import com.family.videotel.R
 import com.family.videotel.data.LocalStore
 import com.family.videotel.sync.Syncer
 import com.family.videotel.util.AppLog
 import com.family.videotel.util.EventBus
 import com.family.videotel.util.NetworkChecker
+import com.family.videotel.wechat.AutomatorService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,6 +54,7 @@ class KeepAliveService : Service() {
         startForeground(NOTIF_ID, buildNotification())
         registerNetworkCallback()
         scope.launch { syncLoop() }
+        scope.launch { guardLoop() }
         AppLog.i("保活服务已启动")
     }
 
@@ -74,6 +77,31 @@ class KeepAliveService : Service() {
                 AppLog.e("同步循环异常", e)
             }
             delay(POLL_INTERVAL_MS)
+        }
+    }
+
+    /**
+     * 守护巡检（驻留平板，老人永不迷失）：
+     * App 不在前台 + 拨打空闲 + 微信 15s 无无障碍事件 → 自动拉回照片墙。
+     * 微信活动期间（拨打/接听/通话中）绝不抢前台。
+     */
+    private suspend fun guardLoop() {
+        val app = application as com.family.videotel.App
+        while (true) {
+            delay(GUARD_INTERVAL_MS)
+            try {
+                if (!guardEnabled || app.appVisible) continue
+                if (app.engine?.isDialing == true) continue
+                val weChatIdle = SystemClock.elapsedRealtime() - AutomatorService.lastWeChatEventAt > 15_000
+                if (!weChatIdle) continue
+                AppLog.i("检测到脱离照片墙，自动拉回")
+                packageManager.getLaunchIntentForPackage(packageName)?.let {
+                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                    startActivity(it)
+                }
+            } catch (e: Exception) {
+                AppLog.e("守护巡检失败", e)
+            }
         }
     }
 
@@ -104,6 +132,11 @@ class KeepAliveService : Service() {
         private const val CHANNEL_ID = "keepalive"
         private const val NOTIF_ID = 1
         const val POLL_INTERVAL_MS = 60_000L
+        private const val GUARD_INTERVAL_MS = 3_000L
+
+        /** 调试退出开关：SetupActivity 退出时置 false，阻止守护拉回 */
+        @Volatile
+        var guardEnabled = true
         var running = false
             private set
     }
