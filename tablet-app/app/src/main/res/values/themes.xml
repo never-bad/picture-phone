@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 老人界面基础主题：全屏、无标题栏，背景色由代码按 uiTheme 动态切换 -->
+    <style name="Theme.VideoTel" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/dark_bg</item>
+        <item name="android:statusBarColor">@color/black</item>
+        <item name="android:navigationBarColor">@color/black</item>
+    </style>
+
+    <style name="Theme.VideoTel.Fullscreen" parent="Theme.VideoTel">
+        <item name="android:windowBackground">@color/black</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>

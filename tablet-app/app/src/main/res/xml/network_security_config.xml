@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- debug 构建在 src/debug/AndroidManifest.xml 中用 usesCleartextTraffic 放开明文 http；
+     release 默认仅 https（规则 §11） -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

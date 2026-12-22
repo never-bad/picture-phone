@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 仅 debug 构建允许明文 http（本地局域网调试） -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>

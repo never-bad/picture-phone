@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 相册翻看关闭按钮：红色大圆（老人界面零文字，用图形表达关闭） -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/close_red" />
+        </shape>
+    </item>
+    <item android:gravity="center" android:top="26dp" android:bottom="26dp" android:left="26dp" android:right="26dp">
+        <vector android:width="24dp" android:height="24dp"
+            android:viewportWidth="24" android:viewportHeight="24">
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M19,6.4L17.6,5L12,10.6L6.4,5L5,6.4L10.6,12L5,17.6L6.4,19L12,13.4L17.6,19L19,17.6L13.4,12z" />
+        </vector>
+    </item>
+</layer-list>

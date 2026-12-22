@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 老人界面零文字（规则 §5）；本文件文案仅出现在首次引导/部署页（SetupActivity） -->
+<resources>
+    <string name="app_name">亲情视频电话</string>
+    <string name="accessibility_label">亲情视频电话助手</string>
+    <string name="setup_title">亲情视频电话 · 部署引导</string>
+    <string name="setup_server_hint">服务端地址（如 http://192.168.1.10:8000/）</string>
+    <string name="setup_save">保存并开始</string>
+    <string name="setup_guide">
+        部署步骤：\n
+        1. 填入服务端地址后保存，平板会自动注册并拉取照片；\n
+        2. 在系统设置里开启「无障碍服务」→「亲情视频电话助手」；\n
+        3. 关闭电池优化、开启自启动（小米：设置 → 应用管理 → 亲情视频电话 → 省电策略 → 无限制）；\n
+        4. 在系统设置 → 默认应用 → 桌面，把「亲情视频电话」设为默认桌面；\n
+        5. 平板登录家人微信并保持后台运行。\n
+        完成后本页不会再出现，老人只会看到照片墙。
+    </string>
+    <string name="setup_device_id">本机设备编号</string>
+    <string name="setup_invalid_url">地址格式不对，应以 http:// 或 https:// 开头</string>
+    <string name="keepalive_channel">保活</string>
+</resources>

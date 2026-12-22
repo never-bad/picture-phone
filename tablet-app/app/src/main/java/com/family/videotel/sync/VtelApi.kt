@@ -1,0 +1,28 @@
+package com.family.videotel.sync
+
+import com.family.videotel.data.ApiResponse
+import com.family.videotel.data.DeviceConfig
+import com.family.videotel.data.EmptyData
+import com.family.videotel.data.RegisterResult
+import com.family.videotel.data.ReportRequest
+import retrofit2.http.Body
+import retrofit2.http.POST
+
+/** 平板端 API（device_0001..0003，无口令，device_id 区分） */
+interface VtelApi {
+
+    @POST("api/device/register")
+    suspend fun register(@Body body: RegisterBody): ApiResponse<RegisterResult>
+
+    @POST("api/device/pull_config")
+    suspend fun pullConfig(@Body body: PullBody): ApiResponse<DeviceConfig>
+
+    @POST("api/device/report")
+    suspend fun report(@Body body: ReportRequest): ApiResponse<EmptyData>
+
+    @kotlinx.serialization.Serializable
+    data class RegisterBody(val name: String)
+
+    @kotlinx.serialization.Serializable
+    data class PullBody(val deviceId: String, val version: Int)
+}

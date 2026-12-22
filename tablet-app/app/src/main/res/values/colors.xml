@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 暖色暗底主题（uiTheme=dark，默认） -->
+    <color name="dark_bg">#2B2018</color>
+    <color name="dark_accent">#E8A85C</color>
+    <!-- 清新白主题（uiTheme=light） -->
+    <color name="light_bg">#F7F5F0</color>
+    <color name="light_accent">#3E8E6B</color>
+    <!-- 通用 -->
+    <color name="call_badge_green">#2D9D5B</color>
+    <color name="offline_red">#C0392B</color>
+    <color name="grayed_overlay">#8A6E6E6E</color>
+    <color name="redial_orange">#E8A85C</color>
+    <color name="close_red">#C0392B</color>
+    <color name="black">#000000</color>
+    <color name="white">#FFFFFF</color>
+</resources>

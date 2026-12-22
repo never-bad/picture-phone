@@ -1,0 +1,55 @@
+package com.family.videotel.keep
+
+import android.content.Context
+import android.content.Intent
+import com.family.videotel.MainActivity
+import com.family.videotel.data.LocalStore
+import com.family.videotel.util.AppLog
+
+/**
+ * 远程指令执行（详设 §7.4）：restart_app / exit_lock / enter_lock。
+ * 只做指令落地，不碰微信自动化。
+ */
+class CommandExecutor(private val context: Context, private val store: LocalStore) {
+
+    /** @return 是否执行成功（回报 executed/failed 的依据） */
+    fun execute(action: String): Boolean = try {
+        when (action) {
+            "restart_app" -> {
+                AppLog.i("指令执行：重启程序")
+                val i = Intent(context, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                context.startActivity(i)
+                // 延迟自杀，让 launcher 拉起新进程（launcher 常驻天然恢复照片墙）
+                android.os.Handler(context.mainLooper).postDelayed({
+                    Runtime.getRuntime().exit(0)
+                }, 500)
+                true
+            }
+            "exit_lock" -> {
+                AppLog.i("指令执行：退出锁定")
+                store.lockEnabled = false
+                // 回到桌面（我们是 launcher，家人可再进其他 App；再次锁定或重启恢复拦截）
+                val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(home)
+                true
+            }
+            "enter_lock" -> {
+                AppLog.i("指令执行：恢复锁定")
+                store.lockEnabled = true
+                val i = Intent(context, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                context.startActivity(i)
+                true
+            }
+            else -> {
+                AppLog.e("未知指令：$action")
+                false
+            }
+        }
+    } catch (e: Exception) {
+        AppLog.e("指令执行异常：$action", e)
+        false
+    }
+}

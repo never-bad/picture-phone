@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 照片墙：零文字。布局由代码按 photo_layout 动态构建，本文件只搭骨架 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/photoWallRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent" />
