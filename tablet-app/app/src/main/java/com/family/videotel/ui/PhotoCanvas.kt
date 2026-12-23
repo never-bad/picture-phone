@@ -90,6 +90,7 @@ class PhotoCanvas @JvmOverloads constructor(
     /** photoId → 当前归一化状态（内存态，落盘在 prefs） */
     private val tiles = mutableMapOf<Int, Tile>()
     private val tileHandles = mutableListOf<View>()
+    private val tileViews = mutableMapOf<Int, FrameLayout>()
 
     /**
      * 重建画布：items 为全部拨打照片（后端 photoLayout.grid 按 page+sort 展平），
@@ -99,6 +100,7 @@ class PhotoCanvas @JvmOverloads constructor(
     fun setTiles(items: List<LayoutGridItem>, cellFactory: (LayoutGridItem) -> FrameLayout) {
         removeAllViews()
         tileHandles.clear()
+        tileViews.clear()
         tiles.clear()
         tiles.putAll(loadSavedTiles())
 
@@ -164,6 +166,7 @@ class PhotoCanvas @JvmOverloads constructor(
             tile.layoutParams = LayoutParams(newW, newH)
             tile.translationX = cx * w - newW / 2f
             tile.translationY = cy * h - newH / 2f
+            tileViews[item.photoId] = tile
             addView(tile)
         }
         // 空白处长按进入整理模式（照片格子消费自己的触摸，不会传到这里）
@@ -185,8 +188,79 @@ class PhotoCanvas @JvmOverloads constructor(
     /** 把拖动/缩放/变形结果写回 tiles 并落盘（w/h 归一化到画布宽高） */
     private fun commitTile(photoId: Int, cx: Float, cy: Float, wNorm: Float, hNorm: Float) {
         tiles[photoId] = Tile(cx, cy, w = wNorm, h = hNorm)
+        saveTiles()
+    }
+
+    private fun saveTiles() {
         val serializer = MapSerializer(Int.serializer(), Tile.serializer())
         prefs.edit { putString("tiles", json.encodeToString(serializer, tiles.toMap())) }
+    }
+
+    /**
+     * 落位后自动防重叠：若与任何照片距离小于安全间距，就在画布里网格扫描
+     * 「离落点最近的空位」把这张照片挪过去——只动被拖的照片，别的照片永不位移，
+     * 无连锁反应无死锁。找不到空位（画布太挤）就保持原地不折腾。
+     */
+    private fun separateFromOthers(photoId: Int) {
+        val view = tileViews[photoId] ?: return
+        if (tileViews.size < 2) return
+        val w = width.coerceAtLeast(1)
+        val h = height.coerceAtLeast(1)
+        val usableH = (h * usableHeightFraction).toInt()
+        val spacing = dp(10)
+        val step = dp(16)
+        val vw = view.layoutParams.width
+        val vh = view.layoutParams.height
+        val desX = view.translationX
+        val desY = view.translationY
+
+        fun free(x: Float, y: Float): Boolean {
+            if (x < 0 || y < 0 || x + vw > w || y + vh > usableH) return false
+            for ((_, o) in tileViews) {
+                if (o === view) continue
+                val ol = o.translationX - spacing
+                val ot = o.translationY - spacing
+                val orr = o.translationX + o.layoutParams.width + spacing
+                val ob = o.translationY + o.layoutParams.height + spacing
+                if (x + vw > ol && x < orr && y + vh > ot && y < ob) return false
+            }
+            return true
+        }
+
+        // 落点本身合法（不压人不越界）就不折腾
+        if (free(desX, desY)) return
+
+        var bestX = 0f
+        var bestY = 0f
+        var bestDist = Float.MAX_VALUE
+        var found = false
+        var x = 0f
+        while (x + vw <= w) {
+            var y = 0f
+            while (y + vh <= usableH) {
+                if (free(x, y)) {
+                    val d = (x - desX) * (x - desX) + (y - desY) * (y - desY)
+                    if (d < bestDist) {
+                        bestDist = d
+                        bestX = x; bestY = y
+                        found = true
+                    }
+                }
+                y += step
+            }
+            x += step
+        }
+        if (found) {
+            view.translationX = bestX
+            view.translationY = bestY
+            commitTile(
+                photoId,
+                (bestX + vw / 2f) / w,
+                (bestY + vh / 2f) / h,
+                vw.toFloat() / w,
+                vh.toFloat() / h,
+            )
+        }
     }
 
     private fun loadSavedTiles(): Map<Int, Tile> = runCatching {
@@ -266,6 +340,8 @@ class PhotoCanvas @JvmOverloads constructor(
             tile.translationY = cy * h - curH / 2f
             tile.requestLayout()
             commitTile(photoId, cx, cy, curW.toFloat() / w, curH.toFloat() / h)
+            // 落位后自动防重叠：与别的照片太近/压上就沿最短方向弹开再落盘
+            separateFromOthers(photoId)
         }
 
         tile.setOnTouchListener { _, ev ->
