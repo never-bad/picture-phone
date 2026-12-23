@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- 自愈：微信 8.0.52+ 需系统内置辅助服务才开放节点树，部署时 adb 授权一次以自动追加 -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <!-- 误触中断：拨打期间悬浮取消条悬浮于微信之上，部署时 adb appops 授权一次 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application
         android:name=".App"

@@ -48,6 +48,17 @@ class PhotoCanvas @JvmOverloads constructor(
     /** 画布可用高度比例：拨打区只占屏幕上部（下部留给相册带），拖动不允许越界 */
     var usableHeightFraction: Float = 1f
 
+    /**
+     * 整理模式（类安卓桌面长按空白处）：长按画布空白处进入，所有照片免长按直接拖动/缩放，
+     * 点击照片不拨打；由宿主显示「完成」按钮退出。
+     */
+    var editMode = false
+        set(value) {
+            field = value
+            onEditModeChanged?.invoke(value)
+        }
+    var onEditModeChanged: ((Boolean) -> Unit)? = null
+
     private val json = Json { ignoreUnknownKeys = true }
     private val prefs = context.getSharedPreferences("photo_canvas_layout", Context.MODE_PRIVATE)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -97,6 +108,20 @@ class PhotoCanvas @JvmOverloads constructor(
             attachTileGesture(tile, item.photoId, baseW, minSide, maxW, maxH)
             layoutTile(tile, saved?.cx ?: defCx, saved?.cy ?: defCy, saved?.s ?: 1f, baseW, baseH)
             addView(tile)
+        }
+        // 空白处长按进入整理模式（照片格子消费自己的触摸，不会传到这里）
+        isClickable = true
+        isLongClickable = true
+        setOnLongClickListener {
+            if (!editMode) {
+                vibrator?.vibrate(
+                    VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE)
+                )
+                editMode = true
+                true
+            } else {
+                false
+            }
         }
     }
 
@@ -167,7 +192,14 @@ class PhotoCanvas @JvmOverloads constructor(
                     startTx = tile.translationX; startTy = tile.translationY
                     longPressed = false; moved = false; pinched = false
                     scale = tile.layoutParams.width.toFloat() / baseW
-                    tile.postDelayed(haptic, 1500)
+                    if (editMode) {
+                        // 整理模式：免长按，直接浮起进入拖动，松手落位
+                        longPressed = true
+                        tile.bringToFront()
+                        tile.translationZ = dp(8).toFloat()
+                    } else {
+                        tile.postDelayed(haptic, 1500)
+                    }
                 }
                 MotionEvent.ACTION_POINTER_DOWN -> {
                     if (ev.pointerCount >= 2) {
@@ -224,8 +256,8 @@ class PhotoCanvas @JvmOverloads constructor(
                         val cy = (tile.translationY + tile.layoutParams.height / 2f) / height.coerceAtLeast(1)
                         commitTile(photoId, cx, cy, scale)
                         tile.translationZ = 0f
-                    } else if (ev.actionMasked == MotionEvent.ACTION_UP && !moved) {
-                        // 干净的单击 → 拨打
+                    } else if (ev.actionMasked == MotionEvent.ACTION_UP && !moved && !editMode) {
+                        // 干净的单击 → 拨打（整理模式下点击一律不拨打）
                         tile.performClick()
                     }
                     longPressed = false; moved = false; pinched = false

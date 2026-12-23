@@ -46,10 +46,7 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
     // 变灰重拨：photoId → 覆盖层，10s 自动恢复（PRD REQ-VTEL-06）
     private val grayOverlays = mutableMapOf<Int, FrameLayout>()
 
-    // 误触保护：拨打前确认窗内的待执行拨打任务与取消条
-    private var pendingDial: Runnable? = null
-    private var cancelBar: TextView? = null
-    private val PRE_DIAL_WINDOW_MS = 2_500L
+    // 误触中断由 CallEngine 的悬浮取消条承担；整理模式顶栏状态见下方 editBar
     private var grayTimer: Timer? = null
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -91,6 +88,7 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
             }
         )
         setupExitGate()
+        setupEditModeListener()
     }
 
     /** 隐藏调试出口：长按左上角 5s 进部署页（唯一人工退出通道，界面零提示零文字） */
@@ -171,48 +169,60 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
 
     override fun onDialPhotoClicked(item: LayoutGridItem, contactName: String) {
         val engine = (application as App).engine ?: return
+        // 整理模式下点击照片一律不拨打
+        if (canvas.editMode) return
         AppLog.i("点照片拨打：photo=${item.photoId} $contactName")
-        // 误触保护：2.5s 确认窗，顶部红色大条可一键取消，之后才真正拉起微信
-        pendingDial?.let { root.removeCallbacks(it) }
-        showCancelBar(contactName)
-        val r = Runnable {
-            pendingDial = null
-            hideCancelBar()
-            engine.startCall(item.contactId ?: -1, contactName, item.photoId)
-        }
-        pendingDial = r
-        root.postDelayed(r, PRE_DIAL_WINDOW_MS)
+        // 立即拨打；误触中断靠引擎的悬浮取消条（全程悬停，随时可点）
+        engine.startCall(item.contactId ?: -1, contactName, item.photoId)
     }
 
-    /** 取消待拨打的电话（误触保护确认窗内点击取消条） */
-    private fun cancelPendingDial() {
-        pendingDial?.let { root.removeCallbacks(it) }
-        pendingDial = null
-        hideCancelBar()
-        AppLog.i("误触保护：已取消拨打")
+    // ---------- 整理模式（长按画布空白处进入，类安卓桌面） ----------
+
+    private var editBar: View? = null
+
+    private fun setupEditModeListener() {
+        canvas.onEditModeChanged = { active ->
+            runOnUiThread { if (active) showEditBar() else hideEditBar() }
+        }
     }
 
-    private fun showCancelBar(name: String) {
-        hideCancelBar()
-        val bar = TextView(this).apply {
-            text = "正在拨打 $name · 点这里取消"
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 26f
-            setTypeface(Typeface.DEFAULT_BOLD, Typeface.BOLD)
-            gravity = Gravity.CENTER
-            setBackgroundColor(0xE6C62828.toInt())
-            setOnClickListener { cancelPendingDial() }
+    /** 整理模式顶栏：提示文案 + 「完成」退出按钮 */
+    private fun showEditBar() {
+        hideEditBar()
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(0xE6263238.toInt())
+            setPadding(dp(24), 0, dp(16), 0)
         }
-        cancelBar = bar
-        root.addView(
-            bar,
-            FrameLayout.LayoutParams(-1, dp(92), Gravity.TOP)
+        row.addView(
+            TextView(this).apply {
+                text = "整理模式：拖动照片挪位置 · 双指捏合改大小"
+                setTextColor(0xFFFFFFFF.toInt())
+                textSize = 20f
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            }
         )
+        row.addView(
+            TextView(this).apply {
+                text = "完成"
+                setTextColor(0xFFFFFFFF.toInt())
+                textSize = 22f
+                setTypeface(Typeface.DEFAULT_BOLD, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setBackgroundColor(0xFF4CAF50.toInt())
+                setPadding(dp(28), dp(10), dp(28), dp(10))
+                setOnClickListener { canvas.editMode = false }
+            }
+        )
+        editBar = row
+        root.addView(row, FrameLayout.LayoutParams(-1, dp(72), Gravity.TOP))
     }
 
-    private fun hideCancelBar() {
-        cancelBar?.let { root.removeView(it) }
-        cancelBar = null
+    private fun hideEditBar() {
+        editBar?.let { root.removeView(it) }
+        editBar = null
     }
 
     override fun onAlbumPhotoClicked(albumItems: List<LayoutAlbumItem>, index: Int) {
@@ -231,13 +241,6 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
 
     override fun onNetworkChanged(online: Boolean) {
         runOnUiThread { updateOfflineDot() }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        // 页面销毁时取消确认窗内的待拨打，避免离开界面后突然拨出
-        pendingDial?.let { root.removeCallbacks(it) }
-        pendingDial = null
     }
 
     private fun updateOfflineDot() {

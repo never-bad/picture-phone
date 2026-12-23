@@ -2,6 +2,14 @@ package com.family.videotel.wechat
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.TextView
 import com.family.videotel.data.CallEvent
 import com.family.videotel.data.LocalStore
 import com.family.videotel.util.AppLog
@@ -40,6 +48,13 @@ class CallEngine(
     private var fastUsed = false
     private var fastDeadline = 0L
 
+    // 悬浮取消条（TYPE_APPLICATION_OVERLAY，悬浮在微信之上，整个拨打/通话期间可点）
+    private val windowManager =
+        appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    private var cancelView: View? = null
+    /** 已拨出后的取消请求：等窗口事件找到微信挂断键时点掉 */
+    private var cancelRequested = false
+
     // 每步超时（规则 §6：5s）；整体超时只在进 RINGING 前兜底
     private val stepTimeoutMs = 5_000L
     private val overallTimeoutMs = 30_000L
@@ -66,6 +81,8 @@ class CallEngine(
         fastDeadline = System.currentTimeMillis() + FAST_PATH_WINDOW_MS
         fsm.start()
         scheduleTimeouts()
+        cancelRequested = false
+        showCancelOverlay(name)
         AppLog.i("拨打开始：$name${if (useFastPath) "（快速通道）" else ""}")
         // 拉起微信（老人点照片后的全部后续由无障碍接管）
         // 显式 component 启动：MIUI/HyperOS 上 getLaunchIntentForPackage 的隐式 intent 会被静默拒
@@ -194,6 +211,16 @@ class CallEngine(
     }
 
     private fun onRinging(roots: List<AccessibilityNodeInfo>) {
+        // 用户点了悬浮取消条（已拨出阶段）：找到微信挂断键就点掉，通话结束自然走 CALL_GONE
+        if (cancelRequested) {
+            val hangup = NodeMatcher.byViewId(roots, WeChatNodes.inCallHangupViewIds)
+                ?: NodeMatcher.byText(roots, listOf(WeChatNodes.IN_CALL_HANGUP_DESC))
+            if (hangup != null && NodeMatcher.click(hangup)) {
+                cancelRequested = false
+                AppLog.i("已点挂断（用户取消通话）")
+            }
+            return
+        }
         val inCall = roots.any { isCallScreen(it) }
         if (inCall) {
             inCallSeen = true
@@ -276,6 +303,7 @@ class CallEngine(
 
     private fun goHome() {
         cancelTimeouts()
+        removeCancelOverlay()
         // 我们就是 HOME launcher，拉起 Home 即回照片墙
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -283,6 +311,62 @@ class CallEngine(
         fsm.reset()
         contactName = ""
         dialingPhotoId = -1
+    }
+
+    // ---------- 悬浮取消条（误触中断：全程悬停，点一下即中断） ----------
+
+    /**
+     * 拨打开始即悬浮在屏幕最上层（微信之上），页面该跳转跳转；
+     * 拨打流程中点击 = 直接取消回照片墙；已拨出（响铃/通话中）点击 = 点微信挂断。
+     * 需要悬浮窗权限（部署时 adb appops 授权一次），无权限则静默降级为无取消条。
+     */
+    private fun showCancelOverlay(name: String) {
+        if (!Settings.canDrawOverlays(appContext)) return
+        removeCancelOverlay()
+        val bar = TextView(appContext).apply {
+            text = "拨打 $name · 点此取消"
+            setTextColor(Color.WHITE)
+            textSize = 20f
+            setTypeface(Typeface.DEFAULT_BOLD, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setBackgroundColor(0xE6C62828.toInt())
+            setOnClickListener { cancelDial() }
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            (appContext.resources.displayMetrics.density * 64).toInt(),
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = (appContext.resources.displayMetrics.density * 16).toInt()
+        }
+        runCatching { windowManager.addView(bar, params) }
+            .onSuccess { cancelView = bar }
+            .onFailure { AppLog.e("取消条悬浮失败：${it.message}") }
+    }
+
+    private fun removeCancelOverlay() {
+        cancelView?.let { runCatching { windowManager.removeView(it) } }
+        cancelView = null
+    }
+
+    /** 悬浮取消条被点击：拨打流程中随时中断；已拨出则等窗口事件点微信挂断键 */
+    fun cancelDial() {
+        if (!fsm.isActive || fsm.state == CallStateMachine.State.IDLE) {
+            removeCancelOverlay()
+            return
+        }
+        if (fsm.state == CallStateMachine.State.RINGING) {
+            cancelRequested = true
+            AppLog.i("用户取消：已拨出，待点挂断")
+            return
+        }
+        store.enqueueCallEvent(CallEvent("dial_cancel", contactName, nowIso()))
+        AppLog.i("用户取消拨打：$contactName")
+        goHome()
     }
 
     private fun nowIso(): String =
