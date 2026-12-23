@@ -15,6 +15,11 @@
   </div>
 
   <div class="card">
+    <h2>近 7 天通话</h2>
+    <div id="weeklyCard"><p class="muted">加载中…</p></div>
+  </div>
+
+  <div class="card">
     <h2>远程指令</h2>
     <p class="muted">平板离线也可以下发，联网拉配置时会自动执行。</p>
     <div class="row">
@@ -70,6 +75,19 @@
           .map((ev) => `<tr><td>${fmtTime(ev.ts)}</td><td>${EVENT_TEXT[ev.event] || ev.event}</td>
             <td>${ev.contactName || "—"}</td></tr>`).join("")
           || '<tr><td colspan="3" class="muted">暂无通话记录</td></tr>';
+        // 近 7 天通话统计
+        const s = d.weeklyStats || {};
+        const tops = d.weeklyTopContacts || [];
+        const lines = [
+          `来电已接听 <b>${s.answer || 0}</b> 次 · 拨打失败 <b>${s.dialFail || 0}</b> 次 · 拨打超时 <b>${s.dialTimeout || 0}</b> 次`,
+        ];
+        if (tops.length) {
+          lines.push("最活跃联系人：" + tops.map((t) =>
+            `${t.contactName}（${t.count}）`).join("、"));
+        }
+        document.getElementById("weeklyCard").innerHTML =
+          lines.map((l) => `<p style="margin:4px 0">${l}</p>`).join("")
+          || '<p class="muted">暂无数据</p>';
       } catch (err) {
         document.getElementById("statusCard").innerHTML =
           `<p class="warn-text">${err.message}（平板首次启动注册后这里会显示）</p>`;

@@ -1,9 +1,11 @@
 """业务逻辑层：admin 14 接口 + device 3 接口 + 媒体文件（路由层只做参数接转）。"""
 import hashlib
+import io
 import json
 import re
 import secrets
 import uuid
+from datetime import timedelta
 from pathlib import Path
 from typing import List, Optional
 
@@ -22,6 +24,7 @@ from src.utils.time_util import parse_utc, utc_after_str, utc_now, utc_now_str
 MEDIA_NAME_RE = re.compile(r"^[A-Za-z0-9_]+\.(jpg|png|webp)$")
 ALLOWED_EXT = {"jpg", "png", "webp"}
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10MB
+MAX_IMAGE_EDGE = 1600  # 上传图片长边上限（超过则等比压缩，平板加载提速省内存）
 VALID_ACTIONS = {"restart_app", "exit_lock", "enter_lock", "reset_photo_layout"}
 HHMM_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 SORT_OFF_WALL = -1  # 约定：sort=-1 表示在素材库但未上墙
@@ -57,11 +60,42 @@ def _file_etag(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
 
 
+def _compress_image(content: bytes, ext: str) -> bytes:
+    """上传图片压缩：长边超过 MAX_IMAGE_EDGE 等比缩小 + 重编码（JPEG q85 / WEBP q85 / PNG optimize）。
+
+    结果不小于原图时回退原图；任何异常（缺 Pillow、非法图片）都回退原图，绝不阻断上传。
+    """
+    try:
+        from PIL import Image
+
+        img = Image.open(io.BytesIO(content))
+        img.load()
+        w, h = img.size
+        edge = max(w, h)
+        scale = MAX_IMAGE_EDGE / edge if edge > MAX_IMAGE_EDGE else 1.0
+        if scale < 1.0:
+            img = img.resize((round(w * scale), round(h * scale)), Image.LANCZOS)
+        buf = io.BytesIO()
+        if ext in ("jpg", "jpeg"):
+            img.convert("RGB").save(buf, "JPEG", quality=85, optimize=True)
+        elif ext == "webp":
+            img.save(buf, "WEBP", quality=85)
+        else:  # png
+            img.save(buf, "PNG", optimize=True)
+            if scale >= 1.0 and buf.tell() >= len(content):
+                return content  # 小 PNG 不折腾
+        out = buf.getvalue()
+        return out if len(out) < len(content) else content
+    except Exception:
+        return content
+
+
 def _save_upload(content: bytes, ext: str, prefix: str) -> tuple[str, str]:
-    """落盘上传文件，返回 (file_name, etag)。"""
+    """落盘上传文件（大图自动压缩），返回 (file_name, etag)。etag 按最终落盘内容计算。"""
     file_name = f"{prefix}_{uuid.uuid4().hex[:12]}.{ext}"
-    etag = hashlib.sha256(content).hexdigest()[:16]
-    (settings.media_dir / file_name).write_bytes(content)
+    data = _compress_image(content, ext)
+    etag = hashlib.sha256(data).hexdigest()[:16]
+    (settings.media_dir / file_name).write_bytes(data)
     return file_name, etag
 
 
@@ -377,6 +411,31 @@ def query_device(db: Session) -> dict:
             except json.JSONDecodeError:
                 continue
 
+    # 近 7 天通话统计：子女远程也能看老人拨打/接听情况
+    weekly = {"dialFail": 0, "dialTimeout": 0, "answer": 0, "unknownCaller": 0}
+    weekly_contacts: dict[str, int] = {}
+    cutoff = utc_now() - timedelta(days=7)
+    if settings.call_event_log.is_file():
+        for line in settings.call_event_log.read_text(encoding="utf-8").splitlines():
+            try:
+                ev = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            ts = parse_utc(ev.get("ts") or "")
+            if ts is None or ts < cutoff:
+                continue
+            kind = ev.get("event") or ""
+            key = {"dial_fail": "dialFail", "dial_timeout": "dialTimeout",
+                   "answer": "answer", "unknown_caller": "unknownCaller"}.get(kind)
+            if key:
+                weekly[key] += 1
+            # 主动拨打类事件按联系人聚合（answer 也算，说明这个联系人活跃）
+            name = (ev.get("contactName") or "").strip()
+            if name and kind != "unknown_caller":
+                weekly_contacts[name] = weekly_contacts.get(name, 0) + 1
+    top_contacts = [{"contactName": n, "count": c}
+                    for n, c in sorted(weekly_contacts.items(), key=lambda kv: -kv[1])[:5]]
+
     return {
         "deviceId": device.id,
         "name": device.name,
@@ -385,6 +444,8 @@ def query_device(db: Session) -> dict:
         "syncedVersion": device.synced_version,
         "latestVersion": get_config_version(db),
         "recentCallEvents": events,
+        "weeklyStats": weekly,
+        "weeklyTopContacts": top_contacts,
     }
 
 
