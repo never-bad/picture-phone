@@ -335,8 +335,10 @@ class PhotoCanvas @JvmOverloads constructor(
                             tile.scaleY = curH.toFloat() / tile.layoutParams.height
                         }
                         GestureMode.DRAG -> {
-                            val dx = ev.x - downX
-                            val dy = ev.y - downY
+                            // 必须用屏幕绝对坐标（raw）：ev.x 是视图本地坐标，而照片本身在移动，
+                            // 本地坐标系跟着照片动会造成「追自己影子」的来回震荡（频闪）
+                            val dx = ev.rawX - downRawX
+                            val dy = ev.rawY - downRawY
                             if (!moved && hypot(dx, dy) > touchSlop) moved = true
                             if (moved) {
                                 // 拖动夹在画布可用区内，不允许跑到相册带下面
