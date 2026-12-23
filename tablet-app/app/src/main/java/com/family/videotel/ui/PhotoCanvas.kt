@@ -210,8 +210,10 @@ class PhotoCanvas @JvmOverloads constructor(
                             tile.translationY = newTy
                         }
                     } else if (hypot(ev.x - downX, ev.y - downY) > touchSlop) {
-                        // 未长按就滑走：取消长按定时，本次不拨打不移动
-                        tile.removeCallbacks(haptic)
+                        // 未长按就滑走：只要滑过就不再算「干净单击」——绝不因按压滑动而拨打。
+                        // 注意不取消长按定时：老人按压时手指常漂移，一旦取消长按就永远进不了编辑，
+                        // 1.5 秒后仍会震动进入拖动（按压满 1.5 秒本身就是明确的编辑意图）。
+                        moved = true
                     }
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
