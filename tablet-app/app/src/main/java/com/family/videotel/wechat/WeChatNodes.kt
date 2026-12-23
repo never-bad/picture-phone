@@ -18,6 +18,8 @@ package com.family.videotel.wechat
 object WeChatNodes {
 
     const val PACKAGE = "com.tencent.mm"
+    /** 微信主 Activity（显式 component 启动；MIUI/HyperOS 上 getLaunchIntentForPackage 的隐式 intent 会被静默拒） */
+    const val LAUNCHER_ACTIVITY = "com.tencent.mm.ui.LauncherUI"
 
     /** 小米/HyperOS 隐藏的 TalkBack 增强服务：开启后微信才向无障碍开放节点树 */
     const val MIUI_ENHANCE_TB_SERVICE =

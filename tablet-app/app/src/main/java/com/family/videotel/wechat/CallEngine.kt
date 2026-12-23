@@ -55,11 +55,11 @@ class CallEngine(
         scheduleTimeouts()
         AppLog.i("拨打开始：$name")
         // 拉起微信（老人点照片后的全部后续由无障碍接管）
-        val pm = appContext.packageManager
-        pm.getLaunchIntentForPackage(WeChatNodes.PACKAGE)?.let {
-            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            appContext.startActivity(it)
-        }
+        // 显式 component 启动：MIUI/HyperOS 上 getLaunchIntentForPackage 的隐式 intent 会被静默拒
+        val launch = Intent().setClassName(WeChatNodes.PACKAGE, WeChatNodes.LAUNCHER_ACTIVITY)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { appContext.startActivity(launch) }
+            .onFailure { AppLog.e("拉起微信失败：${it.message}") }
     }
 
     /** 无障碍服务每收到一次窗口/内容事件回调这里；roots 为微信所有窗口根节点（平板分栏含多个） */
