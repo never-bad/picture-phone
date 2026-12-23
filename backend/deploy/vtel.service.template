@@ -1,0 +1,17 @@
+[Unit]
+# 亲情视频电话服务端 systemd 单元（deploy.sh 会把 __APP_DIR__ 替换为实际路径）
+Description=vtel backend (FastAPI + SQLite)
+After=network.target
+
+[Service]
+# 轻量应用服务器单机场景：root 运行最省事；介意可改专用用户并 chown 数据目录
+WorkingDirectory=__APP_DIR__
+ExecStart=__APP_DIR__/.venv/bin/uvicorn src.main:app --host 0.0.0.0 --port 8000
+Restart=always
+RestartSec=5
+# 环境变量：首次建库的初始管理口令（建库后此变量失效，口令存库可在管理页改）
+Environment=VTel__ADMIN_PASSCODE=123456
+EnvironmentFile=-__APP_DIR__/.env
+
+[Install]
+WantedBy=multi-user.target
