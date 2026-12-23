@@ -64,6 +64,16 @@ class PhotoCanvas @JvmOverloads constructor(
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val vibrator = context.getSystemService(Vibrator::class.java)
 
+    /** 震动反馈：失败静默（缺权限/不支持时绝不能把长按流程炸成闪退） */
+    private fun haptic() {
+        try {
+            vibrator?.vibrate(
+                VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE)
+            )
+        } catch (_: Exception) {
+        }
+    }
+
     /** photoId → 当前归一化状态（内存态，落盘在 prefs） */
     private val tiles = mutableMapOf<Int, Tile>()
 
@@ -114,9 +124,7 @@ class PhotoCanvas @JvmOverloads constructor(
         isLongClickable = true
         setOnLongClickListener {
             if (!editMode) {
-                vibrator?.vibrate(
-                    VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE)
-                )
+                haptic()
                 editMode = true
                 true
             } else {
@@ -177,9 +185,7 @@ class PhotoCanvas @JvmOverloads constructor(
 
         val haptic = Runnable {
             longPressed = true
-            vibrator?.vibrate(
-                VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE)
-            )
+            haptic()
             // 进入编辑：提到最上层 + 阴影悬浮，避免拖动时被别的照片盖住/看不清
             tile.bringToFront()
             tile.translationZ = dp(8).toFloat()
