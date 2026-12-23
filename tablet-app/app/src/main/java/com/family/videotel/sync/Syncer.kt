@@ -52,6 +52,7 @@ class Syncer(
 
             // 3. 心跳与待上报队列（每轮都发）
             drainReport(api)
+            drainWorkflow(api)
             changed
         } catch (e: Exception) {
             // 断网静默：恢复后第一次轮询全量补齐（详设 §7.6）
@@ -128,6 +129,26 @@ class Syncer(
             }
         } catch (e: Exception) {
             AppLog.d("上报失败，下轮重试：${e.message}")
+        }
+    }
+
+    private suspend fun drainWorkflow(api: VtelApi) {
+        val raw = store.pendingWorkflow ?: return
+        try {
+            val steps = json.parseToJsonElement(raw)
+            val resp = api.uploadWorkflow(
+                VtelApi.UploadWorkflowBody(
+                    deviceId = store.deviceId ?: return,
+                    recordedAt = System.currentTimeMillis(),
+                    steps = steps,
+                )
+            )
+            if (resp.code == 200) {
+                store.pendingWorkflow = null
+                AppLog.i("工作流录制已上传服务端")
+            }
+        } catch (e: Exception) {
+            AppLog.d("工作流上传失败，下轮重试：${e.message}")
         }
     }
 

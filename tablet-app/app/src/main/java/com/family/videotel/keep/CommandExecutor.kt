@@ -53,6 +53,15 @@ class CommandExecutor(private val context: Context, private val store: LocalStor
                 EventBus.emitConfigChanged()
                 true
             }
+            "start_workflow_recording" -> {
+                AppLog.i("指令执行：开始录制拨打工作流（家属手动点一遍，抓节点特征）")
+                com.family.videotel.wechat.WorkflowRecorder.start()
+                true
+            }
+            "stop_workflow_recording" -> {
+                AppLog.i("指令执行：结束录制并上传")
+                com.family.videotel.wechat.WorkflowRecorder.stop(store)
+            }
             else -> {
                 AppLog.e("未知指令：$action")
                 false

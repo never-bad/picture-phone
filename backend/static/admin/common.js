@@ -87,6 +87,7 @@ function renderNav(cur) {
     ["photos.html", "照片", "photos"],
     ["contacts.html", "联系人", "contacts"],
     ["device.html", "设备", "device"],
+    ["workflow.html", "工作流", "workflow"],
     ["settings.html", "设置", "settings"],
   ];
   const nav = document.querySelector("nav.admin-nav");

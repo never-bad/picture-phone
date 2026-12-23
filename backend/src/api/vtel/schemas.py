@@ -114,3 +114,17 @@ class ReportRequest(CamelModel):
     synced_version: Optional[int] = Field(default=None, alias="syncedVersion")
     executed_commands: Optional[List[ExecutedCommandItem]] = Field(default=None, alias="executedCommands")
     call_events: Optional[List[CallEventItem]] = Field(default=None, alias="callEvents")
+
+
+class UploadWorkflowRequest(CamelModel):
+    """device_0004 工作流录制上传请求：steps 为平板录制器产出的原始步骤数组。"""
+
+    device_id: str = Field(alias="deviceId")
+    recorded_at: int = Field(alias="recordedAt")
+    steps: List[dict]
+
+
+class SaveWorkflowRequest(CamelModel):
+    """admin_0015 手工编辑工作流请求：整组步骤替换保存。"""
+
+    steps: List[dict]

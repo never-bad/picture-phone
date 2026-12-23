@@ -20,9 +20,20 @@ interface VtelApi {
     @POST("api/device/report")
     suspend fun report(@Body body: ReportRequest): ApiResponse<EmptyData>
 
+    @POST("api/device/upload_workflow")
+    suspend fun uploadWorkflow(@Body body: UploadWorkflowBody): ApiResponse<EmptyData>
+
     @kotlinx.serialization.Serializable
     data class RegisterBody(val name: String)
 
     @kotlinx.serialization.Serializable
     data class PullBody(val deviceId: String, val version: Int)
+
+    /** 工作流录制上传：steps 为录制器产出的原始 JSON（服务端按原样存储） */
+    @kotlinx.serialization.Serializable
+    data class UploadWorkflowBody(
+        val deviceId: String,
+        val recordedAt: Long,
+        val steps: kotlinx.serialization.json.JsonElement,
+    )
 }

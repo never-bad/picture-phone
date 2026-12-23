@@ -61,6 +61,11 @@ class LocalStore(context: Context) {
         get() = prefs.getString(KEY_LAST_CONFIG, null) ?: ""
         set(value) = prefs.edit().putString(KEY_LAST_CONFIG, value).apply()
 
+    /** 待上传的工作流录制 JSON（WorkflowRecorder 产出，Syncer 上报成功后清除；重启不丢） */
+    var pendingWorkflow: String?
+        get() = prefs.getString(KEY_PENDING_WORKFLOW, null)
+        set(value) = prefs.edit().putString(KEY_PENDING_WORKFLOW, value).apply()
+
     /** 专用机锁定状态：true = 返回键不退出照片墙（默认锁定） */
     var lockEnabled: Boolean
         get() = prefs.getBoolean(KEY_LOCK, true)
@@ -90,6 +95,7 @@ class LocalStore(context: Context) {
         private const val KEY_CALL_EVENTS = "pending_call_events"
         private const val KEY_EXEC_CMDS = "pending_exec_cmds"
         private const val KEY_LAST_CONFIG = "last_config"
+        private const val KEY_PENDING_WORKFLOW = "pending_workflow"
         private const val KEY_LOCK = "lock_enabled"
         private const val KEY_SETTINGS = "settings_snapshot"
         private val EtagMapSerializer = MapSerializer(String.serializer(), String.serializer())

@@ -20,7 +20,9 @@ from src.api.vtel.schemas import (
     SaveContactRequest,
     SaveLayoutRequest,
     SaveSettingsRequest,
+    SaveWorkflowRequest,
     SendCommandRequest,
+    UploadWorkflowRequest,
 )
 from src.core.database import get_db
 from src.core.security import require_token
@@ -159,6 +161,24 @@ def device_report(body: ReportRequest, db: Session = Depends(get_db)):
         [event.model_dump(by_alias=True) for event in body.call_events or []],
     )
     return success(None)
+
+
+@router.post("/api/device/upload_workflow")
+def device_upload_workflow(body: UploadWorkflowRequest, db: Session = Depends(get_db)):
+    """device_0004 工作流录制上传（原样存储，覆盖旧版）。"""
+    return success(service.upload_workflow(db, body.device_id, body.recorded_at, body.steps))
+
+
+@router.post("/api/admin/query_workflow")
+def admin_query_workflow(db: Session = Depends(get_db), _: str = Depends(require_token)):
+    """admin_0014 查看当前拨打工作流步骤。"""
+    return success(service.query_workflow(db))
+
+
+@router.post("/api/admin/save_workflow")
+def admin_save_workflow(body: SaveWorkflowRequest, db: Session = Depends(get_db), _: str = Depends(require_token)):
+    """admin_0015 手工编辑拨打工作流步骤。"""
+    return success(service.save_workflow(db, body.steps))
 
 
 # ---------- media（GET 例外登记） ----------

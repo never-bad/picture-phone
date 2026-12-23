@@ -25,7 +25,9 @@ MEDIA_NAME_RE = re.compile(r"^[A-Za-z0-9_]+\.(jpg|png|webp)$")
 ALLOWED_EXT = {"jpg", "png", "webp"}
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10MB
 MAX_IMAGE_EDGE = 1600  # 上传图片长边上限（超过则等比压缩，平板加载提速省内存）
-VALID_ACTIONS = {"restart_app", "exit_lock", "enter_lock", "reset_photo_layout"}
+VALID_ACTIONS = {"restart_app", "exit_lock", "enter_lock", "reset_photo_layout",
+                 "start_workflow_recording", "stop_workflow_recording"}
+WORKFLOW_KEY = "dial_workflow"  # 拨打工作流（录制步骤 JSON）的 AppSetting 键
 HHMM_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 SORT_OFF_WALL = -1  # 约定：sort=-1 表示在素材库但未上墙
 
@@ -464,6 +466,56 @@ def send_command(db: Session, action: str) -> dict:
     bump_config_version(db)
     db.commit()
     return {"commandId": command.id}
+
+
+# ---------- 可控工作流：录制上传 / 后台查看编辑 ----------
+
+def _upsert_setting(db: Session, key: str, value: str) -> None:
+    """AppSetting 键值 upsert（工作流等非配置版本内容用）。"""
+    row = db.get(AppSetting, key)
+    if row is None:
+        db.add(AppSetting(key=key, value=value))
+    else:
+        row.value = value
+
+
+def upload_workflow(db: Session, device_id: str, recorded_at: int, steps: list) -> dict:
+    """device_0004 平板上传录制的拨打工作流步骤（原样存储，覆盖旧版）。"""
+    device = db.get(Device, device_id)
+    if device is None:
+        raise AppException("设备不存在", code=404)
+    if not steps:
+        raise AppException("steps 为空（可能录制期间节点树被微信屏蔽）", code=400)
+    _upsert_setting(db, WORKFLOW_KEY, json.dumps(
+        {"steps": steps, "recordedAt": recorded_at, "source": "recorded"},
+        ensure_ascii=False,
+    ))
+    db.commit()
+    return {"stepCount": len(steps)}
+
+
+def query_workflow(db: Session) -> dict:
+    """admin_0014 查看当前拨打工作流（未录制过返回 exists=False）。"""
+    raw = get_setting(db, WORKFLOW_KEY)
+    if not raw:
+        return {"exists": False, "steps": []}
+    data = json.loads(raw)
+    return {"exists": True, "recordedAt": data.get("recordedAt"),
+            "source": data.get("source"), "steps": data.get("steps", [])}
+
+
+def save_workflow(db: Session, steps: list) -> dict:
+    """admin_0015 手工编辑工作流步骤（页面变化后家属直接改特征字段，不用重新录制）。"""
+    if not isinstance(steps, list):
+        raise AppException("steps 应为步骤数组", code=400)
+    existing = get_setting(db, WORKFLOW_KEY)
+    recorded_at = json.loads(existing).get("recordedAt") if existing else None
+    _upsert_setting(db, WORKFLOW_KEY, json.dumps(
+        {"steps": steps, "recordedAt": recorded_at, "source": "manual"},
+        ensure_ascii=False,
+    ))
+    db.commit()
+    return {"stepCount": len(steps)}
 
 
 # ---------- admin_0011 / 0012 设置 ----------

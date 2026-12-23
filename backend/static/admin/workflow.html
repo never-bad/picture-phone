@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>拨打工作流 · 亲情视频电话</title>
+  <link rel="stylesheet" href="common.css">
+</head>
+<body>
+  <nav class="admin-nav"></nav>
+  <h1>拨打工作流</h1>
+  <p class="muted">微信改版后拨打自动化的「可控」方案：录制的是按钮特征（文字/描述/资源 id），不是坐标。
+     页面变化时特征通常还在；特征也变了就在下方直接改字段，不用重新录制。</p>
+
+  <div class="card">
+    <h2>录制（手动点一遍生成步骤）</h2>
+    <p class="muted">流程：点「开始录制」→ 在平板上手动操作一遍微信拨打（打开微信 → 搜索联系人 → 视频通话）
+       → 回这里点「结束录制」。平板会在下一轮同步时把步骤上传，无需其他操作。</p>
+    <div class="row">
+      <button id="btnStart">开始录制</button>
+      <button class="ghost" id="btnStop">结束录制</button>
+      <button class="ghost" id="btnReload">刷新</button>
+    </div>
+    <p class="muted" id="recTip" style="margin-top:8px"></p>
+  </div>
+
+  <div class="card">
+    <h2>当前工作流步骤</h2>
+    <div id="stepsCard"><p class="muted">加载中…</p></div>
+  </div>
+
+  <div class="card">
+    <h2>编辑步骤（JSON）</h2>
+    <p class="muted">微信改版后直接改对应步骤的特征字段（如 desc 从旧值改成新值），保存即生效于下一版引擎。</p>
+    <textarea id="stepJson" style="width:100%;min-height:220px;font-family:monospace;font-size:12px"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="btnSave">保存工作流</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <script src="common.js"></script>
+  <script>
+    requireLogin();
+    renderNav("workflow");
+
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    async function loadWorkflow() {
+      const data = await API.post("/api/admin/query_workflow");
+      const box = document.getElementById("stepsCard");
+      if (!data.exists) {
+        box.innerHTML = '<p class="muted">还没有录制过工作流。点上方「开始录制」，在平板上手动点一遍拨打流程即可。</p>';
+        document.getElementById("stepJson").value = "";
+        return;
+      }
+      const recorded = data.recordedAt ? new Date(data.recordedAt).toLocaleString() : "—";
+      const source = data.source === "recorded" ? "录制生成" : "手工编辑";
+      const rows = data.steps.map((s, i) => {
+        const target = s.desc || s.text || s.viewId || "(无特征)";
+        const detail = [
+          s.viewId ? "id=" + s.viewId : null,
+          s.text ? "text=" + s.text : null,
+          s.desc ? "desc=" + s.desc : null,
+          s.cls ? "class=" + s.cls : null,
+          s.clickable ? "可点击" : null,
+          (s.cx != null ? "参考点(" + s.cx + "," + s.cy + ")" : null),
+        ].filter(Boolean).join(" · ");
+        return `<tr><td>${i + 1}</td><td>${esc(target)}</td><td>${esc(detail)}</td><td>${s.t != null ? s.t + "ms" : "—"}</td></tr>`;
+      }).join("");
+      box.innerHTML = `
+        <p class="muted">共 ${data.steps.length} 步 · 来源：${esc(source)} · 录制时间：${esc(recorded)}</p>
+        <table class="list"><thead><tr><th>#</th><th>目标</th><th>特征</th><th>相对时间</th></tr></thead>
+        <tbody>${rows}</tbody></table>`;
+      document.getElementById("stepJson").value = JSON.stringify(data.steps, null, 2);
+    }
+
+    document.getElementById("btnStart").onclick = async () => {
+      await tryToast(() => API.post("/api/admin/send_command", { action: "start_workflow_recording" }),
+        "已下发「开始录制」：请在平板上手动点一遍拨打流程");
+    };
+
+    document.getElementById("btnStop").onclick = async () => {
+      await tryToast(() => API.post("/api/admin/send_command", { action: "stop_workflow_recording" }),
+        "已下发「结束录制」：平板会在联网同步时自动上传，稍后点「刷新」查看");
+    };
+
+    document.getElementById("btnReload").onclick = () => tryToast(loadWorkflow);
+
+    document.getElementById("btnSave").onclick = async () => {
+      let steps;
+      try {
+        steps = JSON.parse(document.getElementById("stepJson").value);
+      } catch (e) {
+        toast("JSON 格式不正确：" + e.message);
+        return;
+      }
+      if (!Array.isArray(steps)) { toast("内容应为步骤数组"); return; }
+      await tryToast(() => API.post("/api/admin/save_workflow", { steps }), "工作流已保存");
+      loadWorkflow();
+    };
+
+    loadWorkflow();
+  </script>
+</body>
+</html>

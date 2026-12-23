@@ -62,6 +62,8 @@ class AutomatorService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // 工作流录制：优先捕捉微信点击特征（与业务引擎互不干扰）
+        if (WorkflowRecorder.active) WorkflowRecorder.onEvent(event)
         if (event?.packageName == WeChatNodes.PACKAGE) lastWeChatEventAt = SystemClock.elapsedRealtime()
         val roots = collectWeChatRoots()
         if (roots.isEmpty()) return
