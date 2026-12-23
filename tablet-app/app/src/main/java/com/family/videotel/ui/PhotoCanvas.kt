@@ -276,13 +276,14 @@ class PhotoCanvas @JvmOverloads constructor(
                     startTx = tile.translationX; startTy = tile.translationY
                     startW = tile.layoutParams.width
                     startH = tile.layoutParams.height
+                    curW = startW   // 所有手势都要带起始尺寸：拖动抬手提交时用，漏了会被钳成最小格
+                    curH = startH
                     longPressed = false; moved = false
                     tile.pivotX = startW / 2f
                     tile.pivotY = startH / 2f
                     if (editMode && ev.x >= startW - handleZone && ev.y >= startH - handleZone) {
                         // 整理模式抓到形状把手：左上角锚定，拖动 = 任意改宽高
                         mode = GestureMode.RESIZE
-                        curW = startW; curH = startH
                         tile.pivotX = 0f
                         tile.pivotY = 0f
                         tile.bringToFront()
