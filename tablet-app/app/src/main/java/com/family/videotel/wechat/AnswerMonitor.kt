@@ -19,6 +19,8 @@ import com.family.videotel.util.Dnd
 class AnswerMonitor(
     private val appContext: Context,
     private val store: LocalStore,
+    /** 自动接听的通话结束后回调（回照片墙），由宿主注入避免依赖 Activity */
+    private val goHomeAfterCall: () -> Unit = {},
 ) {
 
     private val audio = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -30,6 +32,10 @@ class AnswerMonitor(
     private var savedMusicVol = -1
     private var speakerOnForThisCall = false
     private var answeredThisCall = false
+    /** 本通是我们自动接听的（只有这种通话结束才自动回照片墙；老人手动接的不打扰） */
+    private var weAnswered = false
+    private var inCallSeen = false
+    private var callGoneStreak = 0
 
     // ---------- TTS ----------
 
@@ -69,13 +75,28 @@ class AnswerMonitor(
                     AppLog.i("视频接通，已开免提")
                 }
             }
-            if (!inCall) {
-                // 通话/来电界面都消失：本轮结束，复位状态
-                answeredThisCall = false
-                speakerOnForThisCall = false
+            if (inCall) {
+                inCallSeen = true
+                callGoneStreak = 0
+            } else if (inCallSeen) {
+                // 通话画面连续两次窗口事件未见才认定挂断（防窗口切换抖动）
+                callGoneStreak++
+                if (callGoneStreak >= 2) {
+                    inCallSeen = false
+                    callGoneStreak = 0
+                    answeredThisCall = false
+                    speakerOnForThisCall = false
+                    // 只对我们自动接听的通话回照片墙；老人手动接的通话结束不干预
+                    if (weAnswered) {
+                        weAnswered = false
+                        AppLog.i("通话结束，自动回照片墙")
+                        runCatching { goHomeAfterCall() }
+                    }
+                }
             }
             return
         }
+        // 来电响铃中（有接听按钮）：通话尚未接通
 
         if (settings.dndEnabled && isDndNow(settings)) {
             // 免打扰：完全静音，不播报不自动接（优先级最高，规则 §6）
@@ -97,6 +118,7 @@ class AnswerMonitor(
         announce(callerName!!)
         if (NodeMatcher.click(answerBtn)) {
             answeredThisCall = true
+            weAnswered = true
             speakerOnForThisCall = true
             AppLog.i("自动接听：$callerName")
             store.enqueueCallEvent(CallEvent("answer", callerName, nowIso()))

@@ -25,6 +25,7 @@ class CallEngine(
 
     private val fsm = CallStateMachine()
     private val handler = Handler(Looper.getMainLooper())
+    private val profiles = DialProfileStore(appContext)
 
     private var contactName = ""
     private var dialingPhotoId = -1
@@ -34,6 +35,10 @@ class CallEngine(
     private var lastVideoClickAt = 0L
     /** 平板版点「+」面板「视频通话」后会弹二级菜单（视频通话/语音通话/取消），需二次确认 */
     private var videoMenuOpened = false
+    /** 快速通道：档案标记可直达时，跳过搜索环节直接点最近聊天列表条目 */
+    private var useFastPath = false
+    private var fastUsed = false
+    private var fastDeadline = 0L
 
     // 每步超时（规则 §6：5s）；整体超时只在进 RINGING 前兜底
     private val stepTimeoutMs = 5_000L
@@ -56,9 +61,12 @@ class CallEngine(
         callGoneStreak = 0
         lastVideoClickAt = 0L
         videoMenuOpened = false
+        fastUsed = false
+        useFastPath = profiles.useFastPath(name)
+        fastDeadline = System.currentTimeMillis() + FAST_PATH_WINDOW_MS
         fsm.start()
         scheduleTimeouts()
-        AppLog.i("拨打开始：$name")
+        AppLog.i("拨打开始：$name${if (useFastPath) "（快速通道）" else ""}")
         // 拉起微信（老人点照片后的全部后续由无障碍接管）
         // 显式 component 启动：MIUI/HyperOS 上 getLaunchIntentForPackage 的隐式 intent 会被静默拒
         val launch = Intent().setClassName(WeChatNodes.PACKAGE, WeChatNodes.LAUNCHER_ACTIVITY)
@@ -72,7 +80,22 @@ class CallEngine(
         if (!fsm.isActive || roots.isEmpty()) return
         when (fsm.state) {
             CallStateMachine.State.OPENING -> {
-                // 点主界面搜索入口，进入搜索页（分栏时搜索入口可能在左半栏）
+                // 快速通道：微信主界面最近聊天列表直接点该联系人（免搜索，约省一半时间）
+                if (useFastPath) {
+                    val entry = NodeMatcher.byExactListItem(roots, contactName)
+                    if (entry != null && NodeMatcher.click(entry)) {
+                        fastUsed = true
+                        AppLog.i("快速通道命中，直达聊天页")
+                        fsm.handle(CallStateMachine.Event.ENTERED_CHAT)
+                        rescheduleStepTimeout()
+                        return
+                    }
+                    if (System.currentTimeMillis() < fastDeadline) return // 窗口期内继续等列表出现
+                    AppLog.i("快速通道未命中，回退搜索流程")
+                    profiles.markFastFailed(contactName)
+                    useFastPath = false
+                }
+                // 常规路径：点主界面搜索入口，进入搜索页（分栏时搜索入口可能在左半栏）
                 val entry = NodeMatcher.byViewId(roots, WeChatNodes.searchEntryViewIds)
                     ?: NodeMatcher.byText(roots, listOf(WeChatNodes.SEARCH_ENTRY_TEXT))
                 if (entry != null && NodeMatcher.click(entry)) {
@@ -136,6 +159,7 @@ class CallEngine(
         // 已进入通话画面：无需再点菜单
         if (roots.any { isCallScreen(it) }) {
             fsm.handle(CallStateMachine.Event.VIDEO_BUTTON_FOUND)
+            onVideoDialOut()
             AppLog.i("已点出视频通话，等待接通")
             cancelTimeouts()
             return
@@ -153,6 +177,7 @@ class CallEngine(
             if (NodeMatcher.clickByGesture(confirm)) {
                 lastVideoClickAt = System.currentTimeMillis()
                 fsm.handle(CallStateMachine.Event.VIDEO_BUTTON_FOUND)
+                onVideoDialOut()
                 AppLog.i("已点出视频通话，等待接通")
                 cancelTimeouts()
             }
@@ -186,6 +211,11 @@ class CallEngine(
 
     private fun isChatPage(root: AccessibilityNodeInfo?): Boolean =
         findPlusButton(root) != null
+
+    /** 成功拨出：记录档案，下次该联系人走快速通道 */
+    private fun onVideoDialOut() {
+        runCatching { profiles.markSuccess(contactName, fastUsed) }
+    }
 
     private fun findPlusButton(root: AccessibilityNodeInfo?): AccessibilityNodeInfo? =
         NodeMatcher.byViewId(root, WeChatNodes.plusButtonViewIds)
@@ -260,5 +290,7 @@ class CallEngine(
 
     companion object {
         private val STEP_TOKEN = Any()
+        /** 快速通道等待最近列表出现的时间窗；超窗未命中即回退全流程搜索 */
+        private const val FAST_PATH_WINDOW_MS = 3_500L
     }
 }

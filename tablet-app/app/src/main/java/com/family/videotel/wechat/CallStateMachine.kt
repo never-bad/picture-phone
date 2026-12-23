@@ -35,7 +35,8 @@ class CallStateMachine {
     /** 每个状态对应的等待事件；不在表内的事件在当前状态被忽略 */
     val expected: Map<State, Set<Event>> = mapOf(
         State.IDLE to setOf(Event.START),
-        State.OPENING to setOf(Event.WECHAT_OPENED, Event.STEP_TIMEOUT, Event.OVERALL_TIMEOUT, Event.CANCELLED),
+        // ENTERED_CHAT 在 OPENING 也合法：快速通道（最近列表直达）跳过搜索环节
+        State.OPENING to setOf(Event.WECHAT_OPENED, Event.ENTERED_CHAT, Event.STEP_TIMEOUT, Event.OVERALL_TIMEOUT, Event.CANCELLED),
         State.SEARCHING to setOf(Event.SEARCH_BOX_FOUND, Event.TEXT_SET, Event.RESULT_FOUND, Event.STEP_TIMEOUT, Event.OVERALL_TIMEOUT, Event.CANCELLED),
         State.PICKING to setOf(Event.ENTERED_CHAT, Event.STEP_TIMEOUT, Event.OVERALL_TIMEOUT, Event.CANCELLED),
         State.PRESSING_PLUS to setOf(Event.PLUS_FOUND, Event.PANEL_OPENED, Event.STEP_TIMEOUT, Event.OVERALL_TIMEOUT, Event.CANCELLED),

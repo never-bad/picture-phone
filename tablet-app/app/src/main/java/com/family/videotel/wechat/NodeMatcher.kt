@@ -100,6 +100,30 @@ object NodeMatcher {
         return if (!b.isEmpty) gestureTapper?.invoke(b.centerX(), b.centerY()) ?: false else false
     }
 
+    /**
+     * 最近聊天列表/主界面：text 全等且存在可点击祖先的条目（快速通道直达聊天页）。
+     * 与 byExactResultText 不同，这里不限定搜索页 viewId；排除按钮类控件（接听/挂断等），
+     * 避免误点固定文案按钮。
+     */
+    fun byExactListItem(roots: List<AccessibilityNodeInfo>, name: String): AccessibilityNodeInfo? {
+        if (name.isBlank()) return null
+        for (root in roots) {
+            val found = root.findAccessibilityNodeInfosByText(name) ?: continue
+            for (n in found) {
+                if (n.text?.toString() != name) continue
+                if (n.className?.toString()?.endsWith("Button") == true) continue
+                var cur: AccessibilityNodeInfo? = n
+                var depth = 0
+                while (cur != null && depth < 8) {
+                    if (cur.isClickable) return n
+                    cur = cur.parent
+                    depth++
+                }
+            }
+        }
+        return null
+    }
+
     /** 在多个窗口根中找 text 精确等于给定值、且位置最靠上的节点（二级菜单项在面板项上方） */
     fun byExactTextTopMost(roots: List<AccessibilityNodeInfo>, text: String): AccessibilityNodeInfo? {
         val b = android.graphics.Rect()

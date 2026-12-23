@@ -47,6 +47,17 @@ class CallStateMachineTest {
     }
 
     @Test
+    fun `快速通道从 OPENING 直达聊天页`() {
+        val fsm = CallStateMachine()
+        fsm.start()
+        // 最近列表命中联系人，跳过搜索环节
+        assertEquals(State.PRESSING_PLUS, fsm.handle(Event.ENTERED_CHAT))
+        assertEquals(State.CHOOSING_VIDEO, fsm.handle(Event.PANEL_OPENED))
+        assertEquals(State.RINGING, fsm.handle(Event.VIDEO_BUTTON_FOUND))
+        assertTrue(fsm.isActive)
+    }
+
+    @Test
     fun `不匹配的事件被忽略`() {
         val fsm = CallStateMachine()
         fsm.start()
