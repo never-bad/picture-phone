@@ -67,7 +67,8 @@ class PhotoCanvas @JvmOverloads constructor(
         tiles.putAll(loadSavedTiles())
 
         val w = width.coerceAtLeast(1)
-        val usableH = (height * usableHeightFraction).toInt().coerceAtLeast(1)
+        val h = height.coerceAtLeast(1)
+        val usableH = (h * usableHeightFraction).toInt().coerceAtLeast(1)
         val sorted = items.sortedWith(compareBy({ it.page }, { it.sort }))
         if (sorted.isEmpty()) return
 
@@ -84,8 +85,10 @@ class PhotoCanvas @JvmOverloads constructor(
             val saved = tiles[item.photoId]
             val col = index % cols
             val row = index / cols
+            // 归一化基准必须与 layoutTile/commitTile 一致：一律相对整屏高度 h。
+            // 之前用 usableH 归一化、摆放时乘 h，导致第二行照片整体下坠叠进相册带。
             val defCx = ((col + 0.5f) * cellW + dp(8)) / w
-            val defCy = ((row + 0.5f) * cellH + dp(8)) / usableH
+            val defCy = ((row + 0.5f) * cellH + dp(8)) / h
             val baseW = (cellW - dp(8)).coerceAtLeast(minSide)
             val baseH = (cellH - dp(8)).coerceAtLeast(minSide)
 

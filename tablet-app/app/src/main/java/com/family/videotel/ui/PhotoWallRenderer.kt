@@ -1,6 +1,8 @@
 package com.family.videotel.ui
 
 import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
@@ -8,6 +10,7 @@ import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
 import coil.Coil
 import coil.request.ImageRequest
 import com.family.videotel.R
@@ -93,7 +96,7 @@ class PhotoWallRenderer(
         return grid
     }
 
-    /** 拨打照片格子：图片 + 右上角绿色电话角标（点击即拨打）。网格页与自由画布（PhotoCanvas）共用 */
+    /** 拨打照片格子：图片 + 右上角绿色电话角标 + 底部联系人名条（点击即拨打）。网格页与自由画布（PhotoCanvas）共用 */
     fun buildDialCell(item: LayoutGridItem, contactName: String): FrameLayout {
         val cell = FrameLayout(context)
         val img = ImageView(context).apply {
@@ -111,6 +114,20 @@ class PhotoWallRenderer(
                 setMargins(dp(6), dp(6), dp(6), dp(6))
             }
         )
+        // 底部名字条：半透明黑底 + 白色粗体大字，点这张照片就是打给这个人；
+        // 不同联系人用同一张图、或照片裁切看不清人像时，靠名字区分
+        if (contactName.isNotBlank()) {
+            val label = TextView(context).apply {
+                text = contactName
+                setTextColor(Color.WHITE)
+                textSize = 22f
+                setTypeface(Typeface.DEFAULT_BOLD, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                setBackgroundResource(R.drawable.dial_name_bar_bg)
+            }
+            cell.addView(label, FrameLayout.LayoutParams(-1, dp(52), Gravity.BOTTOM))
+        }
         cell.minimumWidth = dp(96)
         cell.minimumHeight = dp(96)
         cell.tag = "photo_${item.photoId}"

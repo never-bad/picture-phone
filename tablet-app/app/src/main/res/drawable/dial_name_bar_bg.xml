@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 拨打照片底部联系人名条：上圆角半透明黑底，与照片卡片贴合 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#B3000000" />
+    <corners android:bottomLeftRadius="16dp" android:bottomRightRadius="16dp" />
+</shape>
