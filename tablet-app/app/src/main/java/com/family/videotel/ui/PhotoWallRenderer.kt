@@ -59,7 +59,7 @@ class PhotoWallRenderer(
         page.removeAllViews()
         val big = items.firstOrNull { it.big }
         if (big != null) {
-            val cell = dialCell(big, contactNames[big.contactId] ?: "")
+            val cell = buildDialCell(big, contactNames[big.contactId] ?: "")
             page.addView(cell, LinearLayout.LayoutParams(pageWidth, pageHeight).apply {
                 setMargins(dp(8), dp(8), dp(8), dp(8))
             })
@@ -88,13 +88,13 @@ class PhotoWallRenderer(
                 columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1, 1f)
                 rowSpec = GridLayout.spec(GridLayout.UNDEFINED, 1, 1f)
             }
-            grid.addView(dialCell(item, contactNames[item.contactId] ?: ""), lp)
+            grid.addView(buildDialCell(item, contactNames[item.contactId] ?: ""), lp)
         }
         return grid
     }
 
-    /** 拨打照片格子：图片 + 右上角绿色电话角标（点击即拨打） */
-    private fun dialCell(item: LayoutGridItem, contactName: String): FrameLayout {
+    /** 拨打照片格子：图片 + 右上角绿色电话角标（点击即拨打）。网格页与自由画布（PhotoCanvas）共用 */
+    fun buildDialCell(item: LayoutGridItem, contactName: String): FrameLayout {
         val cell = FrameLayout(context)
         val img = ImageView(context).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP

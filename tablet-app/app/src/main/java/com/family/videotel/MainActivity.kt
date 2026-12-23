@@ -18,7 +18,7 @@ import com.family.videotel.data.LayoutAlbumItem
 import com.family.videotel.data.LayoutGridItem
 import com.family.videotel.data.PhotoLayout
 import com.family.videotel.ui.AlbumViewerActivity
-import com.family.videotel.ui.PhotoPager
+import com.family.videotel.ui.PhotoCanvas
 import com.family.videotel.ui.PhotoWallRenderer
 import com.family.videotel.util.AppLog
 import com.family.videotel.util.EventBus
@@ -34,10 +34,9 @@ import kotlin.concurrent.timerTask
 class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.Callbacks {
 
     private lateinit var root: FrameLayout
-    private lateinit var pager: PhotoPager
+    private lateinit var canvas: PhotoCanvas
     private lateinit var offlineDot: ImageView
     private var albumHolder: FrameLayout? = null
-    private var pages: List<List<LayoutGridItem>> = emptyList()
     private var currentRenderer: PhotoWallRenderer? = null
     private var layout: PhotoLayout? = null
     private var theme = "dark"
@@ -72,14 +71,12 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
     // ---------- 视图骨架 ----------
 
     private fun setupViews() {
-        pager = PhotoPager(this).apply {
-            pageFactory = { index -> buildPageView(index) }
-        }
+        canvas = PhotoCanvas(this)
         offlineDot = ImageView(this).apply {
             setImageResource(R.drawable.ic_offline_dot)
             visibility = View.GONE
         }
-        root.addView(pager, FrameLayout.LayoutParams(-1, -1))
+        root.addView(canvas, FrameLayout.LayoutParams(-1, -1))
         root.addView(
             offlineDot,
             FrameLayout.LayoutParams(dp(40), dp(40), Gravity.TOP or Gravity.END).apply {
@@ -128,30 +125,25 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
         currentRenderer = r
 
         root.setBackgroundColor(r.bgColor())
-        renderPages(r)
+        renderCanvas(r, contactNames)
         renderAlbum(r)
         updateOfflineDot()
     }
 
-    /** 构建单页视图：空页骨架 + 内容填充（始终 match_parent，由 PhotoPager 承载） */
-    private fun buildPageView(index: Int): LinearLayout {
-        val r = currentRenderer ?: PhotoWallRenderer(this, (application as App).photoCache.dir, theme)
-        val pageWidth = root.width.coerceAtLeast(dp(400))
-        val pageHeight = (root.height * 0.62f).toInt().coerceAtLeast(dp(200))
-        return r.buildEmptyGridPage().apply {
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-            r.fillGridPage(this, pages.getOrNull(index) ?: emptyList(), pageWidth, pageHeight)
+    /** 自由拼贴画布：全部拨打照片平铺，长按拖动挪位、双指捏合缩放、点击拨打（PhotoCanvas） */
+    private fun renderCanvas(r: PhotoWallRenderer, contactNames: Map<Int, String>) {
+        val items = layout?.grid
+            ?.sortedWith(compareBy({ it.page }, { it.sort }))
+            ?: emptyList()
+        canvas.usableHeightFraction = 0.62f
+        if (canvas.width <= 0) {
+            // 首帧尚未完成布局：等布局好再量尺寸摆位
+            canvas.post { renderCanvas(r, contactNames) }
+            return
         }
-    }
-
-    private fun renderPages(r: PhotoWallRenderer) {
-        val gridPages = layout?.grid?.groupBy { it.page }?.toSortedMap() ?: sortedMapOf()
-        pages = if (gridPages.isEmpty()) listOf(emptyList()) else gridPages.values.toList()
-        pager.pageCount = pages.size
-        pager.showCurrentPage()
+        canvas.setTiles(items) { item ->
+            r.buildDialCell(item, contactNames[item.contactId] ?: "")
+        }
     }
 
     private fun renderAlbum(r: PhotoWallRenderer) {
@@ -220,8 +212,8 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
 
     /** 在当前渲染树中找带 photoId 标记的照片格子 */
     private fun findPhotoCell(photoId: Int): FrameLayout? {
-        for (i in 0 until pager.childCount) {
-            val found = (pager.getChildAt(i) as? ViewGroup)?.findViewWithTag<View?>("photo_$photoId")
+        for (i in 0 until canvas.childCount) {
+            val found = (canvas.getChildAt(i) as? ViewGroup)?.findViewWithTag<View?>("photo_$photoId")
             if (found is FrameLayout) return found
         }
         return null

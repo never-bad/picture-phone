@@ -28,3 +28,8 @@ tablet-app/build/
 tablet-app/app/build/
 tablet-app/local.properties
 tablet-app/.idea/
+# 调试临时产物（真机 dump/截图），不入库
+/ui_*.xml
+/wx_nodes.txt
+/s.png
+/s_small.png
