@@ -9,7 +9,7 @@
 <body>
   <nav class="admin-nav"></nav>
   <h1>照片管理 <span id="dirtyTag" class="warn-text" style="display:none">● 未保存</span></h1>
-  <p class="muted">照片多时平板照片墙分多页，老人左右滑动翻页。把下方「素材库」的照片拖到虚拟平板上编排，也可以点照片上的按钮操作。改完点「保存排列」才生效。</p>
+  <p class="muted">平板照片墙是自由拼贴画布：上墙照片平铺一整张画布，老人可长按拖动、双指缩放。这里决定哪些照片上墙及默认排列顺序（老人拖乱后可在「设备状态」页一键重置）。把下方「素材库」的照片拖到虚拟平板上编排，改完点「保存排列」才生效。</p>
 
   <!-- 虚拟平板 -->
   <div class="card">
@@ -19,10 +19,8 @@
       <span style="flex:1"></span>
       <button id="btnSave">保存排列</button>
     </div>
-    <!-- 页签 -->
-    <div class="row" id="pageTabs" style="margin:8px 0"></div>
     <div id="pvTablet">
-      <p class="muted" style="margin:4px 0">上半区 · 拨打网格（点老人照片即打电话）</p>
+      <p class="muted" style="margin:4px 0">上半区 · 拨打画布（点老人照片即打电话；从左到右为默认排列顺序）</p>
       <div id="pvGrid"></div>
       <p class="muted" style="margin:12px 0 4px">底部 · 相册带（老人翻看的照片）</p>
       <div id="pvStrip"></div>
@@ -73,9 +71,9 @@
     let photos = [];              // 素材库全部照片（服务端 enabled=1）
     let contacts = [];            // 联系人（含停用，仅用于关联下拉）
     let tab = "dial";             // 素材库当前标签
-    // 上墙照片按页存放：pages[页码] = {grid: [photoId...], album: [photoId...]}
-    let pages = [{ grid: [], album: [] }];
-    let curPage = 0;              // 当前编排页
+    // 上墙照片：wall.grid = 拨打画布顺序（即默认排列），wall.album = 相册带顺序
+    // （平板已是单画布自由拼贴，后台不再分页；旧的分页数据会按 页码+序号 展平成一条顺序）
+    let wall = { grid: [], album: [] };
     let bigMap = {};              // photoId -> 是否大图（仅 grid 有效）
     let configVersion = null;
     let dirty = false;
@@ -94,25 +92,22 @@
       photos = photoData.photos;
       contacts = contactData.contacts;
       configVersion = deviceData ? deviceData.latestVersion : null;
-      // 由照片投影还原布局：dial→grid、album→album（page>=0 且 sort>=0 为上墙，按页分组）
-      pages = [{ grid: [], album: [] }];
+      // 由照片投影还原上墙顺序：dial→画布、album→相册带（sort>=0 为上墙，按 页码+序号 展平）
+      wall = { grid: [], album: [] };
       bigMap = {};
       photos
         .filter((p) => p.sort >= 0)
         .sort((a, b) => a.page - b.page || a.sort - b.sort)
         .forEach((p) => {
-          while (pages.length <= p.page) pages.push({ grid: [], album: [] });
-          pages[p.page][p.kind === "dial" ? "grid" : "album"].push(p.photoId);
+          wall[p.kind === "dial" ? "grid" : "album"].push(p.photoId);
           bigMap[p.photoId] = p.big;
         });
-      curPage = Math.min(curPage, pages.length - 1);
       renderAll();
     }
 
     // ---------- 渲染 ----------
     function renderAll() {
       renderVer();
-      renderPageTabs();
       renderTablet();
       renderLibrary();
       renderContactSelect();
@@ -127,37 +122,6 @@
       document.getElementById("dirtyTag").style.display = "inline";
     }
 
-    function renderPageTabs() {
-      const el = document.getElementById("pageTabs");
-      let html = pages.map((_, i) =>
-        `<button class="mini ${i === curPage ? "" : "ghost"}" data-page="${i}">第${i + 1}页</button>`).join("");
-      html += `<button class="mini ghost" data-page="${pages.length}" title="新增一页">＋新页</button>`;
-      if (pages.length > 1) html += `<button class="mini danger" data-op="clearPage">清空本页</button>`;
-      el.innerHTML = html;
-    }
-
-    document.getElementById("pageTabs").addEventListener("click", (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      if (b.dataset.op === "clearPage") {
-        // 清空本页：照片移回素材库（保存后生效）
-        pages[curPage] = { grid: [], album: [] };
-        setDirty();
-        renderTablet();
-        renderLibrary();
-        return toast("本页照片已移回素材库，点「保存排列」后生效", true);
-      }
-      const target = +b.dataset.page;
-      if (target === pages.length) pages.push({ grid: [], album: [] });  // ＋新页
-      curPage = target;
-      setDirtyIfBeyond();
-      renderAll();
-    });
-
-    function setDirtyIfBeyond() {
-      if (curPage > 0 || pages.some((p) => p.grid.length || p.album.length)) setDirty();
-    }
-
     function pvItemHTML(p, area) {
       const big = area === "grid" && bigMap[p.photoId];
       const badge = p.contactId ? '<span class="tel-badge">📞</span>' : "";
@@ -170,10 +134,9 @@
     }
 
     function renderTablet() {
-      const page = pages[curPage];
-      document.getElementById("pvGrid").innerHTML = page.grid.map((id) => pvItemHTML(photoById(id), "grid")).join("")
+      document.getElementById("pvGrid").innerHTML = wall.grid.map((id) => pvItemHTML(photoById(id), "grid")).join("")
         || '<div class="pv-slot">拖照片到这里</div>';
-      document.getElementById("pvStrip").innerHTML = page.album.map((id) => pvItemHTML(photoById(id), "album")).join("")
+      document.getElementById("pvStrip").innerHTML = wall.album.map((id) => pvItemHTML(photoById(id), "album")).join("")
         || '<div class="pv-slot">拖照片到这里</div>';
     }
 
@@ -187,7 +150,7 @@
 
       const list = photos.filter((p) => p.kind === tab);
       const onPage = (p) => {
-        const arr = pages[p.page] && pages[p.page][p.kind === "dial" ? "grid" : "album"];
+        const arr = wall[p.kind === "dial" ? "grid" : "album"];
         return p.sort >= 0 && arr && arr.includes(p.photoId);
       };
       document.getElementById("libList").innerHTML = list.map((p) => {
@@ -199,7 +162,7 @@
           <img src="${imgUrl(p.fileName)}">
           <div class="muted">${linkText} ${onPage(p) ? "· 已上墙" : "· 未上墙"}</div>
           <div class="ops">
-            ${onPage(p) ? "" : `<button class="mini" data-op="place" data-id="${p.photoId}">上到第${curPage + 1}页</button>`}
+            ${onPage(p) ? "" : `<button class="mini" data-op="place" data-id="${p.photoId}">上墙</button>`}
             ${p.kind === "dial" ? `<button class="mini ghost" data-op="link" data-id="${p.photoId}">改关联</button>` : ""}
             <button class="mini ghost" data-op="reimg" data-id="${p.photoId}">换图</button>
             <button class="mini danger" data-op="del" data-id="${p.photoId}">删除</button>
@@ -222,16 +185,12 @@
 
     // ---------- 布局操作 ----------
     function familyOnWall(contactId) {
-      // 该家人是否已有电话照片上墙（含页码），返回 photoId 或 null
+      // 该家人是否已有电话照片上墙，返回 photoId 或 null
       if (contactId == null) return null;
-      for (let i = 0; i < pages.length; i++) {
-        const hit = pages[i].grid.find((id) => {
-          const p = photoById(id);
-          return p && p.contactId === contactId;
-        });
-        if (hit != null) return hit;
-      }
-      return null;
+      return wall.grid.find((id) => {
+        const p = photoById(id);
+        return p && p.contactId === contactId;
+      }) || null;
     }
 
     function placePhoto(id, area, beforeId) {
@@ -245,22 +204,20 @@
           return;
         }
       }
-      // 从所有页中先移除，再放入当前页
-      pages.forEach((pg) => {
-        pg.grid = pg.grid.filter((x) => x !== id);
-        pg.album = pg.album.filter((x) => x !== id);
-      });
-      const target = pages[curPage][area];
+      // 先从上墙区移除，再插入目标位置
+      wall.grid = wall.grid.filter((x) => x !== id);
+      wall.album = wall.album.filter((x) => x !== id);
+      const target = wall[area];
       const idx = beforeId != null ? target.indexOf(beforeId) : -1;
       if (idx >= 0) target.splice(idx, 0, id); else target.push(id);
-      if (photo) { photo.page = curPage; photo.sort = target.indexOf(id); }
+      if (photo) { photo.page = 0; photo.sort = target.indexOf(id); }
       setDirty();
       renderTablet();
       renderLibrary();
     }
 
     function removeFromWall(id, area) {
-      pages[curPage][area] = pages[curPage][area].filter((x) => x !== id);
+      wall[area] = wall[area].filter((x) => x !== id);
       setDirty();
       renderTablet();
       renderLibrary();
@@ -295,9 +252,9 @@
         const id = +e.dataTransfer.getData("text/plain");
         const photo = photoById(id);
         if (!photo) return;
-        if (area === "grid" && photo.kind !== "dial") { toast("相册照片不能放进拨打网格"); return; }
-        if (area === "album" && photo.kind !== "album") { toast("电话照片请放进拨打网格"); return; }
-        // 命中某项 → 插到它前面；否则追加；都进当前页
+        if (area === "grid" && photo.kind !== "dial") { toast("相册照片不能放进拨打画布"); return; }
+        if (area === "album" && photo.kind !== "album") { toast("电话照片请放进拨打画布"); return; }
+        // 命中某项 → 插到它前面；否则追加
         const targetItem = e.target.closest(".pv-item");
         placePhoto(id, area, targetItem ? +targetItem.dataset.id : null);
       });
@@ -314,7 +271,7 @@
       if (btn.dataset.op === "place") {
         // 素材库标签是 kind（dial/album），布局区名是 grid/album，需映射
         placePhoto(id, tab === "dial" ? "grid" : "album");
-        toast(`已上到第${curPage + 1}页，记得点「保存排列」`, true);
+        toast("已上墙，记得点「保存排列」", true);
       } else if (btn.dataset.op === "reimg") {
         // 换图：记住目标照片，弹文件选择，选完直接替换（位置/大小/关联保留）
         document.getElementById("replaceInput").dataset.photoId = id;
@@ -372,18 +329,15 @@
       if (photo) {
         photo.contactId = null;
         photo.contactName = null;
-        // 若照片在拨打网格上，同步移出（网格照片必须关联家人，否则保存会被拦）
-        let wasOnGrid = false;
-        pages.forEach((pg) => {
-          const before = pg.grid.length;
-          pg.grid = pg.grid.filter((x) => x !== linkTargetId);
-          if (pg.grid.length !== before) wasOnGrid = true;
-        });
+        // 若照片在拨打画布上，同步移出（画布照片必须关联家人，否则保存会被拦）
+        const before = wall.grid.length;
+        wall.grid = wall.grid.filter((x) => x !== linkTargetId);
+        const wasOnWall = wall.grid.length !== before;
         setDirty();
         renderTablet();
         renderLibrary();
-        toast(wasOnGrid
-          ? "已取消关联并移出拨打网格，点「保存排列」后生效"
+        toast(wasOnWall
+          ? "已取消关联并移出拨打画布，点「保存排列」后生效"
           : "已取消关联，点「保存排列」后生效", true);
       }
       closeLinkModal();
@@ -433,18 +387,16 @@
 
     // ---------- 保存排列 ----------
     document.getElementById("btnSave").onclick = async () => {
-      // 未关联家人的电话照片不能进网格
-      const unlinked = pages.flatMap((pg) => pg.grid)
+      // 未关联家人的电话照片不能进画布
+      const unlinked = wall.grid
         .filter((id) => { const p = photoById(id); return p && !p.contactId; });
       if (unlinked.length) return toast("有电话照片还没关联家人，先点素材库里的「改关联」");
       const items = [];
-      pages.forEach((pg, page) => {
-        pg.grid.forEach((id, i) => {
-          const p = photoById(id);
-          items.push({ photoId: id, area: "grid", page, sort: i, big: !!bigMap[id], contactId: p ? p.contactId : null });
-        });
-        pg.album.forEach((id, i) => items.push({ photoId: id, area: "album", page, sort: i, big: false }));
+      wall.grid.forEach((id, i) => {
+        const p = photoById(id);
+        items.push({ photoId: id, area: "grid", page: 0, sort: i, big: !!bigMap[id], contactId: p ? p.contactId : null });
       });
+      wall.album.forEach((id, i) => items.push({ photoId: id, area: "album", page: 0, sort: i, big: false }));
       const done = await tryToast(() => API.post("/api/admin/save_layout", { items }), "保存成功");
       if (done) {
         configVersion = done.configVersion;
