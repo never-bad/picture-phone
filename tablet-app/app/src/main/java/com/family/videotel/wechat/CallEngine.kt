@@ -62,53 +62,55 @@ class CallEngine(
         }
     }
 
-    /** 无障碍服务每收到一次窗口/内容事件回调这里；root 为当前微信界面根节点 */
-    fun onWindowChanged(root: AccessibilityNodeInfo?) {
-        if (!fsm.isActive) return
+    /** 无障碍服务每收到一次窗口/内容事件回调这里；roots 为微信所有窗口根节点（平板分栏含多个） */
+    fun onWindowChanged(roots: List<AccessibilityNodeInfo>) {
+        if (!fsm.isActive || roots.isEmpty()) return
         when (fsm.state) {
             CallStateMachine.State.OPENING -> {
-                if (root != null) {
-                    // 点主界面搜索入口，进入搜索页
-                    val entry = NodeMatcher.byViewId(root, WeChatNodes.searchEntryViewIds)
-                        ?: NodeMatcher.byText(root, listOf(WeChatNodes.SEARCH_ENTRY_TEXT))
-                    if (entry != null && NodeMatcher.click(entry)) {
-                        fsm.handle(CallStateMachine.Event.WECHAT_OPENED)
-                        rescheduleStepTimeout()
-                    }
+                // 点主界面搜索入口，进入搜索页（分栏时搜索入口可能在左半栏）
+                val entry = NodeMatcher.byViewId(roots, WeChatNodes.searchEntryViewIds)
+                    ?: NodeMatcher.byText(roots, listOf(WeChatNodes.SEARCH_ENTRY_TEXT))
+                if (entry != null && NodeMatcher.click(entry)) {
+                    fsm.handle(CallStateMachine.Event.WECHAT_OPENED)
+                    rescheduleStepTimeout()
                 }
             }
-            CallStateMachine.State.SEARCHING -> onSearching(root)
+            CallStateMachine.State.SEARCHING -> onSearching(roots)
             CallStateMachine.State.PICKING -> {
                 // 点击搜索结果后等待聊天页出现
-                if (isChatPage(root)) {
+                if (roots.any { isChatPage(it) }) {
                     fsm.handle(CallStateMachine.Event.ENTERED_CHAT)
                     rescheduleStepTimeout()
                 }
             }
             CallStateMachine.State.PRESSING_PLUS -> {
-                val plus = findPlusButton(root) ?: return
+                val plus = NodeMatcher.byViewId(roots, WeChatNodes.plusButtonViewIds)
+                    ?: NodeMatcher.byText(roots, WeChatNodes.PLUS_CONTENT_DESCS)
+                    ?: return
                 if (NodeMatcher.click(plus)) {
                     fsm.handle(CallStateMachine.Event.PANEL_OPENED)
                     rescheduleStepTimeout()
                 }
             }
             CallStateMachine.State.CHOOSING_VIDEO -> {
-                val video = findVideoCallItem(root) ?: return
+                val video = NodeMatcher.byViewId(roots, WeChatNodes.videoCallViewIds)
+                    ?: NodeMatcher.byText(roots, listOf(WeChatNodes.VIDEO_CALL_TEXT))
+                    ?: return
                 if (NodeMatcher.click(video)) {
                     fsm.handle(CallStateMachine.Event.VIDEO_BUTTON_FOUND)
                     AppLog.i("已点出视频通话，等待接通")
                     cancelTimeouts()
                 }
             }
-            CallStateMachine.State.RINGING -> onRinging(root)
+            CallStateMachine.State.RINGING -> onRinging(roots)
             CallStateMachine.State.IDLE -> Unit
         }
     }
 
-    private fun onSearching(root: AccessibilityNodeInfo?) {
+    private fun onSearching(roots: List<AccessibilityNodeInfo>) {
         if (!textInjected) {
-            val input = NodeMatcher.byViewId(root, listOf(WeChatNodes.SEARCH_INPUT_VIEW_ID))
-                ?: NodeMatcher.byText(root, WeChatNodes.SEARCH_INPUT_HINTS)
+            val input = NodeMatcher.byViewId(roots, listOf(WeChatNodes.SEARCH_INPUT_VIEW_ID))
+                ?: NodeMatcher.byText(roots, WeChatNodes.SEARCH_INPUT_HINTS)
                 ?: return
             if (NodeMatcher.setText(input, contactName)) {
                 textInjected = true
@@ -118,19 +120,19 @@ class CallEngine(
             return
         }
         // 注入后等待第一条含备注名的搜索结果并点击
-        val result = NodeMatcher.byTextContains(root, contactName) ?: return
+        val result = NodeMatcher.byTextContains(roots, contactName) ?: return
         if (NodeMatcher.click(result)) {
             fsm.handle(CallStateMachine.Event.RESULT_FOUND)
             rescheduleStepTimeout()
         }
     }
 
-    private fun onRinging(root: AccessibilityNodeInfo?) {
-        val inCall = isCallScreen(root)
+    private fun onRinging(roots: List<AccessibilityNodeInfo>) {
+        val inCall = roots.any { isCallScreen(it) }
         if (inCall) {
             inCallSeen = true
             callGoneStreak = 0
-        } else if (inCallSeen || root == null) {
+        } else if (inCallSeen) {
             // 连续两次窗口事件未见通话画面才认定挂断（防窗口切换抖动）
             callGoneStreak++
             if (callGoneStreak >= 2) {

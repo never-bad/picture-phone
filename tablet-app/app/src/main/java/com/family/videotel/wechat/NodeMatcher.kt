@@ -8,6 +8,33 @@ import android.view.accessibility.AccessibilityNodeInfo
  */
 object NodeMatcher {
 
+    /** 在多个窗口根中依次查找 viewId 命中的节点（平板分栏时跨窗口） */
+    fun byViewId(roots: List<AccessibilityNodeInfo>, viewIds: List<String>): AccessibilityNodeInfo? {
+        for (root in roots) {
+            val found = byViewId(root, viewIds)
+            if (found != null) return found
+        }
+        return null
+    }
+
+    /** 在多个窗口根中依次查找文案命中的节点 */
+    fun byText(roots: List<AccessibilityNodeInfo>, texts: List<String>): AccessibilityNodeInfo? {
+        for (root in roots) {
+            val found = byText(root, texts)
+            if (found != null) return found
+        }
+        return null
+    }
+
+    /** 在多个窗口根中依次查找文本包含 keyword 的节点 */
+    fun byTextContains(roots: List<AccessibilityNodeInfo>, keyword: String): AccessibilityNodeInfo? {
+        for (root in roots) {
+            val found = byTextContains(root, keyword)
+            if (found != null) return found
+        }
+        return null
+    }
+
     /** 在树中查找第一个 viewId 命中的节点（含自身） */
     fun byViewId(root: AccessibilityNodeInfo?, viewIds: List<String>): AccessibilityNodeInfo? {
         if (root == null) return null

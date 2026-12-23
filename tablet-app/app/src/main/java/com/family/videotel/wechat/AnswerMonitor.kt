@@ -53,20 +53,23 @@ class AnswerMonitor(
 
     // ---------- 主入口：每个微信窗口/内容事件 ----------
 
-    fun onWindowChanged(root: AccessibilityNodeInfo?) {
+    fun onWindowChanged(roots: List<AccessibilityNodeInfo>) {
         val settings = store.settings
         refreshDndMute(settings)
+        val root = roots.firstOrNull()
+        val inCall = roots.any { isInCallScreen(it) }
 
-        val answerBtn = findAnswerButton(root)
+        val answerBtn = NodeMatcher.byViewId(roots, WeChatNodes.answerButtonViewIds)
+            ?: NodeMatcher.byText(roots, listOf(WeChatNodes.ANSWER_CONTENT_DESC))
         if (answerBtn == null) {
             // 已接通的通话画面：按需开免提（只在接通后调用一次）
-            if (speakerOnForThisCall && isInCallScreen(root)) {
+            if (speakerOnForThisCall && inCall) {
                 if (settings.autoSpeakerphone) {
                     audio.isSpeakerphoneOn = true
                     AppLog.i("视频接通，已开免提")
                 }
             }
-            if (!isInCallScreen(root)) {
+            if (!inCall) {
                 // 通话/来电界面都消失：本轮结束，复位状态
                 answeredThisCall = false
                 speakerOnForThisCall = false

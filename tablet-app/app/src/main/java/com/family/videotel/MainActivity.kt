@@ -11,14 +11,14 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.RecyclerView
-import androidx.viewpager2.widget.ViewPager2
 import com.family.videotel.data.DeviceConfig
 import com.family.videotel.data.LayoutAlbumItem
 import com.family.videotel.data.LayoutGridItem
 import com.family.videotel.data.PhotoLayout
 import com.family.videotel.ui.AlbumViewerActivity
+import com.family.videotel.ui.PhotoPager
 import com.family.videotel.ui.PhotoWallRenderer
 import com.family.videotel.util.AppLog
 import com.family.videotel.util.EventBus
@@ -34,11 +34,11 @@ import kotlin.concurrent.timerTask
 class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.Callbacks {
 
     private lateinit var root: FrameLayout
-    private lateinit var pager: ViewPager2
+    private lateinit var pager: PhotoPager
     private lateinit var offlineDot: ImageView
     private var albumHolder: FrameLayout? = null
-    private var pagerAdapter: RecyclerView.Adapter<PageHolder>? = null
     private var pages: List<List<LayoutGridItem>> = emptyList()
+    private var currentRenderer: PhotoWallRenderer? = null
     private var layout: PhotoLayout? = null
     private var theme = "dark"
 
@@ -72,7 +72,9 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
     // ---------- 视图骨架 ----------
 
     private fun setupViews() {
-        pager = ViewPager2(this)
+        pager = PhotoPager(this).apply {
+            pageFactory = { index -> buildPageView(index) }
+        }
         offlineDot = ImageView(this).apply {
             setImageResource(R.drawable.ic_offline_dot)
             visibility = View.GONE
@@ -123,6 +125,7 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
         val r = PhotoWallRenderer(this, app.photoCache.dir, theme)
         r.callbacks = this
         r.contactNames = contactNames
+        currentRenderer = r
 
         root.setBackgroundColor(r.bgColor())
         renderPages(r)
@@ -130,42 +133,25 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
         updateOfflineDot()
     }
 
-    private fun renderPages(r: PhotoWallRenderer) {
-        val gridPages = layout?.grid?.groupBy { it.page }?.toSortedMap() ?: sortedMapOf()
-        val newPages: List<List<LayoutGridItem>> =
-            if (gridPages.isEmpty()) listOf(emptyList()) else gridPages.values.toList()
-        // 上半区 62%：拨打网格（详设 §7.5）；宽高取具体像素供网格均分
+    /** 构建单页视图：空页骨架 + 内容填充（始终 match_parent，由 PhotoPager 承载） */
+    private fun buildPageView(index: Int): LinearLayout {
+        val r = currentRenderer ?: PhotoWallRenderer(this, (application as App).photoCache.dir, theme)
         val pageWidth = root.width.coerceAtLeast(dp(400))
         val pageHeight = (root.height * 0.62f).toInt().coerceAtLeast(dp(200))
-        if (pagerAdapter == null) {
-            // Adapter 只创建一次：反复换 Adapter 会与 ViewPager2 布局竞态（Pages must fill 崩溃）
-            pages = newPages
-            pagerAdapter = object : RecyclerView.Adapter<PageHolder>() {
-                override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-                    PageHolder(r.buildEmptyGridPage()).apply {
-                        // ViewPager2 要求页面必须 match_parent（空页无内边距尺寸时默认 wrap 会崩）
-                        itemView.layoutParams = RecyclerView.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT
-                        )
-                    }
-
-                override fun getItemCount() = pages.size
-                override fun getItemViewType(position: Int) = 0
-                override fun onBindViewHolder(holder: PageHolder, position: Int) {
-                    // 双保险：attach 时 ViewPager2 校验 match_parent（复用/重建路径也兜住）
-                    holder.itemView.layoutParams = RecyclerView.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    )
-                    r.fillGridPage(holder.itemView as android.widget.LinearLayout, pages[position], pageWidth, pageHeight)
-                }
-            }
-            pager.adapter = pagerAdapter
-        } else {
-            pages = newPages
-            pagerAdapter?.notifyDataSetChanged()
+        return r.buildEmptyGridPage().apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            r.fillGridPage(this, pages.getOrNull(index) ?: emptyList(), pageWidth, pageHeight)
         }
+    }
+
+    private fun renderPages(r: PhotoWallRenderer) {
+        val gridPages = layout?.grid?.groupBy { it.page }?.toSortedMap() ?: sortedMapOf()
+        pages = if (gridPages.isEmpty()) listOf(emptyList()) else gridPages.values.toList()
+        pager.pageCount = pages.size
+        pager.showCurrentPage()
     }
 
     private fun renderAlbum(r: PhotoWallRenderer) {
@@ -181,8 +167,6 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
             FrameLayout.LayoutParams(-1, -1))
         albumHolder = holder
     }
-
-    private class PageHolder(val view: View) : RecyclerView.ViewHolder(view)
 
     // ---------- 交互回调 ----------
 
