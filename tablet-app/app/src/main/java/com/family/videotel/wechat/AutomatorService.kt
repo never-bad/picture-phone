@@ -27,6 +27,18 @@ class AutomatorService : AccessibilityService() {
     private val dumpHandler = Handler(Looper.getMainLooper())
     private var dumpPending = false
     private var lastEnhanceTryAt = 0L
+    private val probeHandler = Handler(Looper.getMainLooper())
+    private val probeRunnable = object : Runnable {
+        override fun run() {
+            // 拨打期间主动探测窗口：平板版微信展开「+」面板等静态界面不产生无障碍事件，
+            // 仅靠事件驱动会让 CHOOSING_VIDEO 卡到超时；状态机 handle 同步改状态，重复探测安全。
+            if (engine?.isDialing == true) {
+                val roots = collectWeChatRoots()
+                if (roots.isNotEmpty()) engine?.onWindowChanged(roots)
+            }
+            probeHandler.postDelayed(this, PROBE_INTERVAL_MS)
+        }
+    }
 
     companion object {
         /** 微信最近一次无障碍事件时间（守护巡检的「微信活动中」信号） */
@@ -35,6 +47,7 @@ class AutomatorService : AccessibilityService() {
         private const val DUMP_FLAG = "dump_wx_nodes"
         private const val DUMP_FILE = "wx_nodes.txt"
         private const val ENHANCE_THROTTLE_MS = 60_000L
+        private const val PROBE_INTERVAL_MS = 400L
     }
 
     override fun onServiceConnected() {
@@ -42,7 +55,9 @@ class AutomatorService : AccessibilityService() {
         val app = applicationContext as App
         engine = app.engine
         monitor = app.monitor
+        NodeMatcher.gestureTapper = { x, y -> tapByGesture(x, y) }
         monitor?.ensureTts()
+        probeHandler.postDelayed(probeRunnable, PROBE_INTERVAL_MS)
         AppLog.i("无障碍服务已连接")
     }
 
@@ -82,6 +97,15 @@ class AutomatorService : AccessibilityService() {
         }.onFailure {
             AppLog.d("无法自动启用 MIUI 增强服务（需 adb 授权 WRITE_SECURE_SETTINGS）")
         }
+    }
+
+    /** 用无障碍手势在屏幕坐标模拟一次真实点击（API 24+；performAction 失效时兜底） */
+    private fun tapByGesture(x: Int, y: Int): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
+        val path = android.graphics.Path().apply { moveTo(x.toFloat(), y.toFloat()) }
+        val stroke = android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, 60L)
+        val gesture = android.accessibilityservice.GestureDescription.Builder().addStroke(stroke).build()
+        return dispatchGesture(gesture, null, null)
     }
 
     /** 收集微信所有窗口的根节点（兼容平板分栏 / 单窗口） */

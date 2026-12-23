@@ -31,6 +31,9 @@ class CallEngine(
     private var textInjected = false
     private var inCallSeen = false
     private var callGoneStreak = 0
+    private var lastVideoClickAt = 0L
+    /** 平板版点「+」面板「视频通话」后会弹二级菜单（视频通话/语音通话/取消），需二次确认 */
+    private var videoMenuOpened = false
 
     // 每步超时（规则 §6：5s）；整体超时只在进 RINGING 前兜底
     private val stepTimeoutMs = 5_000L
@@ -51,6 +54,8 @@ class CallEngine(
         textInjected = false
         inCallSeen = false
         callGoneStreak = 0
+        lastVideoClickAt = 0L
+        videoMenuOpened = false
         fsm.start()
         scheduleTimeouts()
         AppLog.i("拨打开始：$name")
@@ -87,21 +92,13 @@ class CallEngine(
                 val plus = NodeMatcher.byViewId(roots, WeChatNodes.plusButtonViewIds)
                     ?: NodeMatcher.byText(roots, WeChatNodes.PLUS_CONTENT_DESCS)
                     ?: return
+                AppLog.d("找到+按钮，点击")
                 if (NodeMatcher.click(plus)) {
                     fsm.handle(CallStateMachine.Event.PANEL_OPENED)
                     rescheduleStepTimeout()
                 }
             }
-            CallStateMachine.State.CHOOSING_VIDEO -> {
-                val video = NodeMatcher.byViewId(roots, WeChatNodes.videoCallViewIds)
-                    ?: NodeMatcher.byText(roots, listOf(WeChatNodes.VIDEO_CALL_TEXT))
-                    ?: return
-                if (NodeMatcher.click(video)) {
-                    fsm.handle(CallStateMachine.Event.VIDEO_BUTTON_FOUND)
-                    AppLog.i("已点出视频通话，等待接通")
-                    cancelTimeouts()
-                }
-            }
+            CallStateMachine.State.CHOOSING_VIDEO -> onChoosingVideo(roots)
             CallStateMachine.State.RINGING -> onRinging(roots)
             CallStateMachine.State.IDLE -> Unit
         }
@@ -119,11 +116,55 @@ class CallEngine(
             }
             return
         }
-        // 注入后等待第一条含备注名的搜索结果并点击
-        val result = NodeMatcher.byTextContains(roots, contactName) ?: return
+        // 注入后只等"联系人"分组下的精确匹配结果（绝不回退 contains，否则会误点同名的群聊/小程序/聊天记录）
+        val result = NodeMatcher.byExactResultText(roots, contactName) ?: return
         if (NodeMatcher.click(result)) {
             fsm.handle(CallStateMachine.Event.RESULT_FOUND)
             rescheduleStepTimeout()
+        }
+    }
+
+    /**
+     * 平板版微信「+」面板的「视频通话」是二级入口：
+     * ① 点面板「视频通话」→ 弹「视频通话/语音通话/取消」菜单；
+     * ② 点菜单里的「视频通话」→ 进入 VideoActivity 响铃。
+     * 手机版无二级菜单，若一步就进了通话画面则直接完成。
+     */
+    private fun onChoosingVideo(roots: List<AccessibilityNodeInfo>) {
+        // 点击后 1.2s 内不再重复点（主动探测 400ms 一次，防重复点击）
+        if (System.currentTimeMillis() - lastVideoClickAt < 1_200L) return
+        // 已进入通话画面：无需再点菜单
+        if (roots.any { isCallScreen(it) }) {
+            fsm.handle(CallStateMachine.Event.VIDEO_BUTTON_FOUND)
+            AppLog.i("已点出视频通话，等待接通")
+            cancelTimeouts()
+            return
+        }
+        if (videoMenuOpened) {
+            // 二级菜单特征：「语音通话」「取消」出现；只点位于面板上方的菜单「视频通话」
+            val hasMenu = NodeMatcher.byText(roots, listOf("语音通话", "取消")) != null
+            if (!hasMenu) return // 菜单尚未弹出，继续等下一次探测
+            // 二级菜单的「视频通话」坐标 y<1000（面板项在 y≈1067）
+            val confirm = NodeMatcher.byExactTextTopMost(roots, WeChatNodes.VIDEO_CALL_TEXT)
+                ?: return
+            val cb = android.graphics.Rect(); confirm.getBoundsInScreen(cb)
+            if (cb.top >= 1000) return // 还没拿到二级菜单项
+            AppLog.d("点二级菜单视频通话 bounds=$cb")
+            if (NodeMatcher.clickByGesture(confirm)) {
+                lastVideoClickAt = System.currentTimeMillis()
+                fsm.handle(CallStateMachine.Event.VIDEO_BUTTON_FOUND)
+                AppLog.i("已点出视频通话，等待接通")
+                cancelTimeouts()
+            }
+        } else {
+            val panelItem = NodeMatcher.byText(roots, listOf(WeChatNodes.VIDEO_CALL_TEXT)) ?: return
+            val pb = android.graphics.Rect(); panelItem.getBoundsInScreen(pb)
+            AppLog.d("点面板视频通话 bounds=$pb")
+            if (NodeMatcher.clickByGesture(panelItem)) {
+                lastVideoClickAt = System.currentTimeMillis()
+                videoMenuOpened = true
+                rescheduleStepTimeout()
+            }
         }
     }
 

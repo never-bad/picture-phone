@@ -38,8 +38,8 @@ object WeChatNodes {
     const val SEARCH_INPUT_VIEW_ID = "com.tencent.mm:id/d98"
     val SEARCH_INPUT_HINTS = listOf("搜索本地或网络结果", "搜索", "微信搜索")
 
-    /** 搜索结果列表项（联系人）：点击第一条含备注名的可点击节点 */
-    const val SEARCH_RESULT_LIST_ID = "com.tencent.mm:id/rlv"
+    /** 搜索结果里各条目的名称文本（联系人/群聊/小程序/聊天记录共用）；须精确匹配联系人名 */
+    const val SEARCH_RESULT_NAME_ID = "com.tencent.mm:id/odf"
 
     /** 聊天页右下角「+」功能按钮（真机 id=bjz，desc='更多功能按钮，已折叠'） */
     val plusButtonViewIds = listOf(
