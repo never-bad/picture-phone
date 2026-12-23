@@ -22,7 +22,7 @@ from src.utils.time_util import parse_utc, utc_after_str, utc_now, utc_now_str
 MEDIA_NAME_RE = re.compile(r"^[A-Za-z0-9_]+\.(jpg|png|webp)$")
 ALLOWED_EXT = {"jpg", "png", "webp"}
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10MB
-VALID_ACTIONS = {"restart_app", "exit_lock", "enter_lock"}
+VALID_ACTIONS = {"restart_app", "exit_lock", "enter_lock", "reset_photo_layout"}
 HHMM_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 SORT_OFF_WALL = -1  # 约定：sort=-1 表示在素材库但未上墙
 
@@ -393,7 +393,7 @@ def query_device(db: Session) -> dict:
 def send_command(db: Session, action: str) -> dict:
     """下发远程指令：平板离线也接受（pending 待领）。"""
     if action not in VALID_ACTIONS:
-        raise AppException("action 取值应为 restart_app / exit_lock / enter_lock", code=400)
+        raise AppException("action 取值应为 restart_app / exit_lock / enter_lock / reset_photo_layout", code=400)
     device = _get_only_device(db)
     if device is None:
         raise AppException("设备尚未注册", code=404)

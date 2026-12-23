@@ -152,6 +152,9 @@ class PhotoCanvas @JvmOverloads constructor(
             vibrator?.vibrate(
                 VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE)
             )
+            // 进入编辑：提到最上层 + 阴影悬浮，避免拖动时被别的照片盖住/看不清
+            tile.bringToFront()
+            tile.translationZ = dp(8).toFloat()
         }
 
         tile.setOnTouchListener { _, ev ->
@@ -169,6 +172,8 @@ class PhotoCanvas @JvmOverloads constructor(
                         // 双指即明确意图：无论是否已长按，都进入缩放
                         longPressed = true
                         pinched = true
+                        tile.bringToFront()
+                        tile.translationZ = dp(8).toFloat()
                         pinchStartDist = pointerDist(ev)
                         pinchStartW = tile.layoutParams.width
                         pinchStartH = tile.layoutParams.height
@@ -209,10 +214,11 @@ class PhotoCanvas @JvmOverloads constructor(
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     tile.removeCallbacks(haptic)
                     if (longPressed) {
-                        // 拖动/缩放结束：归一化落位并保存
+                        // 拖动/缩放结束：归一化落位并保存，取消悬浮
                         val cx = (tile.translationX + tile.layoutParams.width / 2f) / width.coerceAtLeast(1)
                         val cy = (tile.translationY + tile.layoutParams.height / 2f) / height.coerceAtLeast(1)
                         commitTile(photoId, cx, cy, scale)
+                        tile.translationZ = 0f
                     } else if (ev.actionMasked == MotionEvent.ACTION_UP && !moved) {
                         // 干净的单击 → 拨打
                         tile.performClick()
