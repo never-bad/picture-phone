@@ -304,10 +304,12 @@ class CallEngine(
     private fun goHome() {
         cancelTimeouts()
         removeCancelOverlay()
-        // 我们就是 HOME launcher，拉起 Home 即回照片墙
-        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        appContext.startActivity(home)
+        // 直接拉起自己的照片墙：设备默认桌面可能仍是 MIUI（HOME intent 会回到系统桌面而不是照片墙）
+        val home = appContext.packageManager.getLaunchIntentForPackage(appContext.packageName)
+            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { appContext.startActivity(home) }
         fsm.reset()
         contactName = ""
         dialingPhotoId = -1

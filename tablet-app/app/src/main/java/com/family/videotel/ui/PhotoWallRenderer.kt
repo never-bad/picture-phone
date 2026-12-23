@@ -99,9 +99,12 @@ class PhotoWallRenderer(
     /** 拨打照片格子：图片 + 右上角绿色电话角标 + 底部联系人名条（点击即拨打）。网格页与自由画布（PhotoCanvas）共用 */
     fun buildDialCell(item: LayoutGridItem, contactName: String): FrameLayout {
         val cell = FrameLayout(context)
+        // 图片加载完成前：格子半透明灰且【不可点击】——否则"看不见的照片"会在空白处被误触拨打
+        var imageReady = false
+        cell.setBackgroundColor(0x22888888)
         val img = ImageView(context).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            loadImage(File(cacheDir, item.file).absolutePath)
+            loadImage(File(cacheDir, item.file).absolutePath) { imageReady = true }
         }
         cell.addView(img, FrameLayout.LayoutParams(-1, -1))
         // 圆角白底（观感：照片卡片化）
@@ -131,7 +134,8 @@ class PhotoWallRenderer(
         cell.minimumWidth = dp(96)
         cell.minimumHeight = dp(96)
         cell.tag = "photo_${item.photoId}"
-        cell.setOnClickListener { callbacks?.onDialPhotoClicked(item, contactName) }
+        // 图片没加载出来（透明不可见）时点击一律忽略，杜绝空白处误触拨打
+        cell.setOnClickListener { if (imageReady) callbacks?.onDialPhotoClicked(item, contactName) }
         return cell
     }
 
@@ -164,11 +168,15 @@ class PhotoWallRenderer(
 
     // ---------- 工具 ----------
 
-    private fun ImageView.loadImage(path: String) {
+    private fun ImageView.loadImage(path: String, onLoaded: (() -> Unit)? = null) {
         val request = ImageRequest.Builder(context)
             .data(path)
             .crossfade(false)
             .target(this)
+            .listener(
+                onSuccess = { _, _ -> onLoaded?.invoke() },
+                onError = { _, _ -> onLoaded?.invoke() },
+            )
             .build()
         Coil.imageLoader(context).enqueue(request)
     }

@@ -35,12 +35,11 @@ class App : Application() {
         store = LocalStore(this)
         photoCache = PhotoCache(this, store)
         engine = com.family.videotel.wechat.CallEngine(this, store)
-        // 自动接听的通话结束后回照片墙（我们即 HOME，拉起 Home 即可）
+        // 自动接听的通话结束后回照片墙：直接拉起自己的入口（默认桌面可能是 MIUI，HOME intent 不可靠）
         monitor = com.family.videotel.wechat.AnswerMonitor(this, store) {
-            startActivity(
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
+            val launch = packageManager.getLaunchIntentForPackage(packageName)
+                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            runCatching { startActivity(launch) }
         }
         installCrashRecovery()
         installVisibilityTracker()
