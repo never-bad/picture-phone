@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.family.videotel.data.DeviceConfig
 import com.family.videotel.data.LayoutAlbumItem
@@ -186,7 +187,7 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
         }
     }
 
-    /** 整理模式顶栏：提示文案 + 「完成」退出按钮 */
+    /** 整理模式顶栏：提示文案 + 「设为默认」「重置」「完成」按钮 */
     private fun showEditBar() {
         hideEditBar()
         val row = LinearLayout(this).apply {
@@ -197,13 +198,35 @@ class MainActivity : AppCompatActivity(), EventBus.Listener, PhotoWallRenderer.C
         }
         row.addView(
             TextView(this).apply {
-                text = "整理模式：拖动照片挪位置 · 双指捏合改大小"
+                text = "整理模式：拖动挪位置 · 双指捏合改大小 · 拖角把手改形状"
                 setTextColor(0xFFFFFFFF.toInt())
                 textSize = 20f
                 gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             }
         )
+        fun barButton(label: String, bg: Int, onClick: () -> Unit) =
+            TextView(this).apply {
+                text = label
+                setTextColor(0xFFFFFFFF.toInt())
+                textSize = 20f
+                setTypeface(Typeface.DEFAULT_BOLD, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setBackgroundColor(bg)
+                setPadding(dp(22), dp(10), dp(22), dp(10))
+                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(14) }
+                setOnClickListener { onClick() }
+            }
+        // 设为默认：记住当前排版，之后「重置」就回到这里
+        row.addView(barButton("设为默认", 0xFF1E88E5.toInt()) {
+            canvas.saveLayoutAsDefault()
+            Toast.makeText(this, "已保存为默认排版", Toast.LENGTH_SHORT).show()
+        })
+        // 重置：恢复到默认排版（没保存过默认则回到自动网格）
+        row.addView(barButton("重置", 0xFFFB8C00.toInt()) {
+            canvas.resetToDefaultLayout()
+            Toast.makeText(this, "已恢复默认排版", Toast.LENGTH_SHORT).show()
+        })
         row.addView(
             TextView(this).apply {
                 text = "完成"

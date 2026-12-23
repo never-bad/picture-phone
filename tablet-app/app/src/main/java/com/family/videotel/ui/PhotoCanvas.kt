@@ -37,6 +37,12 @@ import kotlin.math.hypot
  * 布局持久化：本地 SharedPreferences 存归一化数据（cx/cy 中心点占画布宽高比例，
  * w/h 为宽高占画布宽高比例；旧版仅有等比倍率 s，读取时兼容换算），
  * 后端配置变更（version bump 重渲染）后仍可恢复；已删除的照片自动丢弃对应条目。
+ *
+ * 边界锁定：拖动/捏合/改形状全程钳制，照片任何时刻都完整落在画面可用区内
+ * （不出屏幕、不压相册带），恢复旧布局时同样钳制。
+ *
+ * 默认排版：整理模式中可「设为默认」保存当前排版；「重置」恢复到该默认
+ * （从未保存过默认时，重置 = 清空用户调整回到自动等分网格）。
  */
 class PhotoCanvas @JvmOverloads constructor(
     context: Context,
@@ -102,6 +108,7 @@ class PhotoCanvas @JvmOverloads constructor(
         tileHandles.clear()
         tileViews.clear()
         tiles.clear()
+        gridDefaults.clear()
         tiles.putAll(loadSavedTiles())
 
         val w = width.coerceAtLeast(1)
@@ -120,7 +127,6 @@ class PhotoCanvas @JvmOverloads constructor(
         val maxH = (usableH * 0.95f).toInt()
 
         sorted.forEachIndexed { index, item ->
-            val saved = tiles[item.photoId]
             val col = index % cols
             val row = index / cols
             // 归一化基准与 commitTile 一致：cy 相对整屏高 h。
@@ -128,20 +134,11 @@ class PhotoCanvas @JvmOverloads constructor(
             val defCy = ((row + 0.5f) * cellH + dp(8)) / h
             val baseW = (cellW - dp(8)).coerceAtLeast(minSide)
             val baseH = (cellH - dp(8)).coerceAtLeast(minSide)
+            // 记录自动网格默认位：重置排版时没有保存记录的照片恢复到这里
+            gridDefaults[item.photoId] = GridDefault(defCx, defCy, baseW, baseH)
 
-            // 恢复尺寸：优先新版 w/h（任意形状），兼容旧版等比 s
-            val newW = when {
-                saved?.w != null -> (saved.w * w).toInt().coerceIn(minSide, maxW)
-                saved?.s != null -> (baseW * saved.s).toInt().coerceIn(minSide, maxW)
-                else -> baseW
-            }
-            val newH = when {
-                saved?.h != null -> (saved.h * h).toInt().coerceIn(minSide, maxH)
-                saved?.s != null -> (baseH * saved.s).toInt().coerceIn(minSide, maxH)
-                else -> baseH
-            }
-            val cx = saved?.cx ?: defCx
-            val cy = saved?.cy ?: defCy
+            // 恢复尺寸与位置（统一走 resolvePlacement：含边界钳制，照片永远完整落在画面内）
+            val p = resolvePlacement(tiles[item.photoId], defCx, defCy, baseW, baseH, w, h, usableH)
 
             val tile = cellFactory(item)
             tile.isClickable = true
@@ -163,9 +160,9 @@ class PhotoCanvas @JvmOverloads constructor(
             tileHandles.add(handle)
 
             attachTileGesture(tile, item.photoId, baseW, minSide, maxW, maxH)
-            tile.layoutParams = LayoutParams(newW, newH)
-            tile.translationX = cx * w - newW / 2f
-            tile.translationY = cy * h - newH / 2f
+            tile.layoutParams = LayoutParams(p.w, p.h)
+            tile.translationX = p.tx
+            tile.translationY = p.ty
             tileViews[item.photoId] = tile
             addView(tile)
         }
@@ -184,6 +181,88 @@ class PhotoCanvas @JvmOverloads constructor(
     }
 
     // ---------- 持久化 ----------
+
+    /** 自动网格默认位（重置排版时，没有保存记录的照片恢复到这里） */
+    private data class GridDefault(val cx: Float, val cy: Float, val baseW: Int, val baseH: Int)
+
+    /** 解析后的最终落位：像素尺寸 + 左上角像素坐标（已钳制在画面内） */
+    private data class Placement(val w: Int, val h: Int, val tx: Float, val ty: Float)
+
+    private val gridDefaults = mutableMapOf<Int, GridDefault>()
+
+    /**
+     * 统一落位计算（恢复渲染 / 重置排版共用）：
+     * 尺寸优先新版 w/h（任意形状），兼容旧版等比 s；
+     * 位置按中心点换算后钳制在画面内（边界锁定：照片永远完整落在拨打区内）。
+     */
+    private fun resolvePlacement(
+        saved: Tile?,
+        defCx: Float,
+        defCy: Float,
+        baseW: Int,
+        baseH: Int,
+        w: Int,
+        h: Int,
+        usableH: Int,
+    ): Placement {
+        val minSide = dp(96)
+        val maxW = (w * 0.95f).toInt()
+        val maxH = (usableH * 0.95f).toInt()
+        val nw = when {
+            saved?.w != null -> (saved.w * w).toInt().coerceIn(minSide, maxW)
+            saved?.s != null -> (baseW * saved.s).toInt().coerceIn(minSide, maxW)
+            else -> baseW
+        }
+        val nh = when {
+            saved?.h != null -> (saved.h * h).toInt().coerceIn(minSide, maxH)
+            saved?.s != null -> (baseH * saved.s).toInt().coerceIn(minSide, maxH)
+            else -> baseH
+        }
+        val tx = ((saved?.cx ?: defCx) * w - nw / 2f).coerceIn(0f, (w - nw).toFloat().coerceAtLeast(0f))
+        val ty = ((saved?.cy ?: defCy) * h - nh / 2f).coerceIn(0f, (usableH - nh).toFloat().coerceAtLeast(0f))
+        return Placement(nw, nh, tx, ty)
+    }
+
+    // ---------- 默认排版 ----------
+
+    /**
+     * 把当前排版保存为默认：之后点「重置」就恢复到这里。
+     * 只保存用户动过的照片（tiles 语义与常规持久化一致），没动过的恢复时落回自动网格。
+     */
+    fun saveLayoutAsDefault() {
+        val serializer = MapSerializer(Int.serializer(), Tile.serializer())
+        prefs.edit { putString("default_tiles", json.encodeToString(serializer, tiles.toMap())) }
+    }
+
+    /**
+     * 重置排版：恢复到「设为默认」保存过的布局；
+     * 从未保存过默认排版时，清空用户记录回到自动等分网格。
+     */
+    fun resetToDefaultLayout() {
+        tiles.clear()
+        tiles.putAll(loadSavedTiles("default_tiles"))
+        saveTiles()
+        applyTiles()
+    }
+
+    /** 把 tiles 内存态实时套到已渲染的格子上（重置排版用，不必整墙重渲染） */
+    private fun applyTiles() {
+        val w = width.coerceAtLeast(1)
+        val h = height.coerceAtLeast(1)
+        val usableH = (h * usableHeightFraction).toInt().coerceAtLeast(1)
+        for ((photoId, view) in tileViews) {
+            val def = gridDefaults[photoId] ?: continue
+            val p = resolvePlacement(tiles[photoId], def.cx, def.cy, def.baseW, def.baseH, w, h, usableH)
+            view.pivotX = p.w / 2f
+            view.pivotY = p.h / 2f
+            view.scaleX = 1f
+            view.scaleY = 1f
+            view.layoutParams = LayoutParams(p.w, p.h)
+            view.translationX = p.tx
+            view.translationY = p.ty
+        }
+        requestLayout()
+    }
 
     /** 把拖动/缩放/变形结果写回 tiles 并落盘（w/h 归一化到画布宽高） */
     private fun commitTile(photoId: Int, cx: Float, cy: Float, wNorm: Float, hNorm: Float) {
@@ -263,8 +342,8 @@ class PhotoCanvas @JvmOverloads constructor(
         }
     }
 
-    private fun loadSavedTiles(): Map<Int, Tile> = runCatching {
-        val raw = prefs.getString("tiles", null) ?: return emptyMap()
+    private fun loadSavedTiles(key: String = "tiles"): Map<Int, Tile> = runCatching {
+        val raw = prefs.getString(key, null) ?: return emptyMap()
         val serializer = MapSerializer(Int.serializer(), Tile.serializer())
         json.decodeFromString(serializer, raw)
     }.getOrDefault(emptyMap())
@@ -312,25 +391,12 @@ class PhotoCanvas @JvmOverloads constructor(
             val h = height.coerceAtLeast(1)
             curW = curW.coerceIn(minSide, maxW)
             curH = curH.coerceIn(minSide, maxH)
-            val cx: Float
-            val cy: Float
-            if (mode == GestureMode.RESIZE) {
-                // 角把手：以左上角为锚（pivot 0,0），topLeft 不动（夹在画布内保证至少露出一半）
-                val tx = tile.translationX.coerceIn(-curW / 2f, w - curW / 2f)
-                val ty = tile.translationY
-                    .coerceIn(-curH / 2f, h * usableHeightFraction - curH / 2f)
-                cx = (tx + curW / 2f) / w
-                cy = (ty + curH / 2f) / h
-            } else {
-                // 拖动/捏合：中心不变（像素），换算回归一化
-                val usableH = h * usableHeightFraction
-                val halfW = curW / 2f
-                val halfH = curH / 2f
-                val tx = tile.translationX.coerceIn(-halfW, w - halfW)
-                val ty = tile.translationY.coerceIn(-halfH, usableH - halfH)
-                cx = (tx + halfW) / w
-                cy = (ty + halfH) / h
-            }
+            // 边界锁定：整张照片必须完整落在画面可用区内（不超出屏幕、不压相册带）
+            val usableH = h * usableHeightFraction
+            val tx = tile.translationX.coerceIn(0f, (w - curW).toFloat().coerceAtLeast(0f))
+            val ty = tile.translationY.coerceIn(0f, (usableH - curH).coerceAtLeast(0f))
+            val cx = (tx + curW / 2f) / w
+            val cy = (ty + curH / 2f) / h
             tile.pivotX = tile.layoutParams.width / 2f
             tile.pivotY = tile.layoutParams.height / 2f
             tile.scaleX = 1f
@@ -392,13 +458,17 @@ class PhotoCanvas @JvmOverloads constructor(
                 MotionEvent.ACTION_MOVE -> {
                     when (mode) {
                         GestureMode.RESIZE -> {
-                            // 拖角把手：宽高独立跟随手指（raw 坐标不受 scale 影响）
+                            // 拖角把手：宽高独立跟随手指（raw 坐标不受 scale 影响），
+                            // 同时钳制在画面内：左上角锚定，宽高不得越过右/下边界
                             val dx = ev.rawX - downRawX
                             val dy = ev.rawY - downRawY
                             if (!moved && hypot(dx, dy) > touchSlop) moved = true
                             if (moved) {
-                                curW = (startW + dx).toInt().coerceIn(minSide, maxW)
-                                curH = (startH + dy).toInt().coerceIn(minSide, maxH)
+                                val maxWNow = (width - tile.translationX).toInt().coerceAtLeast(minSide)
+                                val maxHNow = (height * usableHeightFraction - tile.translationY)
+                                    .toInt().coerceAtLeast(minSide)
+                                curW = (startW + dx).toInt().coerceIn(minSide, maxW).coerceAtMost(maxWNow)
+                                curH = (startH + dy).toInt().coerceIn(minSide, maxH).coerceAtMost(maxHNow)
                                 // 预览走 scale 变换，零 requestLayout
                                 tile.scaleX = curW.toFloat() / startW
                                 tile.scaleY = curH.toFloat() / startH
@@ -410,6 +480,18 @@ class PhotoCanvas @JvmOverloads constructor(
                             curH = (startH * ratio).toInt().coerceIn(minSide, maxH)
                             tile.scaleX = curW.toFloat() / tile.layoutParams.width
                             tile.scaleY = curH.toFloat() / tile.layoutParams.height
+                            // 缩放围绕中心，但中心实时钳制：放大后的照片不得越出画面（边界锁定）
+                            val vw = tile.layoutParams.width.toFloat()
+                            val vh = tile.layoutParams.height.toFloat()
+                            val halfW = vw * tile.scaleX / 2f
+                            val halfH = vh * tile.scaleY / 2f
+                            val usableH = height * usableHeightFraction
+                            val cx = tile.translationX + vw / 2f
+                            val cy = tile.translationY + vh / 2f
+                            tile.translationX =
+                                cx.coerceIn(halfW, (width - halfW).coerceAtLeast(halfW)) - vw / 2f
+                            tile.translationY =
+                                cy.coerceIn(halfH, (usableH - halfH).coerceAtLeast(halfH)) - vh / 2f
                         }
                         GestureMode.DRAG -> {
                             // 必须用屏幕绝对坐标（raw）：ev.x 是视图本地坐标，而照片本身在移动，
@@ -418,12 +500,14 @@ class PhotoCanvas @JvmOverloads constructor(
                             val dy = ev.rawY - downRawY
                             if (!moved && hypot(dx, dy) > touchSlop) moved = true
                             if (moved) {
-                                // 拖动夹在画布可用区内，不允许跑到相册带下面
-                                val halfW = tile.layoutParams.width / 2f
-                                val halfH = tile.layoutParams.height / 2f
+                                // 拖动全程钳制：整张照片完整落在画面可用区内（边界锁定，不压相册带）
+                                val vw = tile.layoutParams.width.toFloat()
+                                val vh = tile.layoutParams.height.toFloat()
                                 val usableH = height * usableHeightFraction
-                                tile.translationX = (startTx + dx).coerceIn(-halfW, width - halfW)
-                                tile.translationY = (startTy + dy).coerceIn(-halfH, usableH - halfH)
+                                tile.translationX =
+                                    (startTx + dx).coerceIn(0f, (width - vw).coerceAtLeast(0f))
+                                tile.translationY =
+                                    (startTy + dy).coerceIn(0f, (usableH - vh).coerceAtLeast(0f))
                             }
                         }
                         GestureMode.NONE -> {
