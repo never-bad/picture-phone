@@ -186,6 +186,7 @@ def test_settings_flow(client, auth_headers):
     assert resp.json()["data"] == {
         "autoAnswer": True, "autoSpeakerphone": True, "dndEnabled": False,
         "dndStart": "21:00", "dndEnd": "07:00", "uiTheme": "dark",
+        "workflowEngineEnabled": False,
     }
 
     # 开免打扰不传时间 → 400

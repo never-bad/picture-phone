@@ -69,6 +69,7 @@ class SaveSettingsRequest(CamelModel):
     dnd_start: Optional[str] = Field(default=None, alias="dndStart")
     dnd_end: Optional[str] = Field(default=None, alias="dndEnd")
     ui_theme: Optional[str] = Field(default=None, alias="uiTheme")
+    workflow_engine_enabled: Optional[bool] = Field(default=None, alias="workflowEngineEnabled")
 
 
 class ChangePasscodeRequest(CamelModel):
@@ -117,14 +118,16 @@ class ReportRequest(CamelModel):
 
 
 class UploadWorkflowRequest(CamelModel):
-    """device_0004 工作流录制上传请求：steps 为平板录制器产出的原始步骤数组。"""
+    """device_0004 工作流录制上传请求：steps 为 v2 剧本步骤数组（兼容旧版扁平步骤）。"""
 
     device_id: str = Field(alias="deviceId")
     recorded_at: int = Field(alias="recordedAt")
     steps: List[dict]
+    version: int = 2
 
 
 class SaveWorkflowRequest(CamelModel):
     """admin_0015 手工编辑工作流请求：整组步骤替换保存。"""
 
     steps: List[dict]
+    version: int = 2

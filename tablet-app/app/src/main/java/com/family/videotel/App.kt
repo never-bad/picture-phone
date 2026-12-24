@@ -35,6 +35,8 @@ class App : Application() {
         store = LocalStore(this)
         photoCache = PhotoCache(this, store)
         engine = com.family.videotel.wechat.CallEngine(this, store)
+        // 重启后从本地缓存载入拨打剧本（Syncer 下轮同步会刷新；空缓存 = 引擎回退硬编码）
+        com.family.videotel.wechat.WorkflowEngine.loadScript(store.scriptJson)
         // 自动接听的通话结束后回照片墙：直接拉起自己的入口（默认桌面可能是 MIUI，HOME intent 不可靠）
         monitor = com.family.videotel.wechat.AnswerMonitor(this, store) {
             val launch = packageManager.getLaunchIntentForPackage(packageName)

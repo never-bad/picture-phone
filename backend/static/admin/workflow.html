@@ -25,13 +25,23 @@
   </div>
 
   <div class="card">
+    <h2>工作流引擎（灰度）</h2>
+    <p class="muted">开关开启且剧本可用时，拨打按下方剧本逐步执行（找不到目标自动回退硬编码流程，不会更糟）；
+       关闭时 100% 走原有硬编码流程。默认关闭。</p>
+    <div class="row">
+      <button id="btnEngine" class="ghost">加载中…</button>
+    </div>
+  </div>
+
+  <div class="card">
     <h2>当前工作流步骤</h2>
     <div id="stepsCard"><p class="muted">加载中…</p></div>
   </div>
 
   <div class="card">
     <h2>编辑步骤（JSON）</h2>
-    <p class="muted">微信改版后直接改对应步骤的特征字段（如 desc 从旧值改成新值），保存即生效于下一版引擎。</p>
+    <p class="muted">微信改版后直接改对应步骤的 match 特征字段（如 desc 从旧值改成新值），保存即生效。
+       搜索框步骤可用 inputText: "{{contact}}" 占位符，拨打时自动替换为联系人名。</p>
     <textarea id="stepJson" style="width:100%;min-height:220px;font-family:monospace;font-size:12px"></textarea>
     <div class="row" style="margin-top:8px">
       <button id="btnSave">保存工作流</button>
@@ -59,20 +69,22 @@
       const recorded = data.recordedAt ? new Date(data.recordedAt).toLocaleString() : "—";
       const source = data.source === "recorded" ? "录制生成" : "手工编辑";
       const rows = data.steps.map((s, i) => {
-        const target = s.desc || s.text || s.viewId || "(无特征)";
+        const m = s.match || {};
+        const target = s.goal || m.desc || m.text || m.viewId || "(无特征)";
         const detail = [
-          s.viewId ? "id=" + s.viewId : null,
-          s.text ? "text=" + s.text : null,
-          s.desc ? "desc=" + s.desc : null,
-          s.cls ? "class=" + s.cls : null,
-          s.clickable ? "可点击" : null,
-          (s.cx != null ? "参考点(" + s.cx + "," + s.cy + ")" : null),
+          m.viewId ? "id=" + m.viewId : null,
+          m.text ? "text=" + m.text : null,
+          m.desc ? "desc=" + m.desc : null,
+          m.cls ? "class=" + m.cls : null,
+          m.clickable ? "可点击" : null,
+          s.action && s.action !== "click" ? "动作=" + s.action + (s.inputText ? "(输入=" + s.inputText + ")" : "") : null,
+          (s.refPoint ? "参考点(" + s.refPoint.cx + "," + s.refPoint.cy + ")" : null),
         ].filter(Boolean).join(" · ");
-        return `<tr><td>${i + 1}</td><td>${esc(target)}</td><td>${esc(detail)}</td><td>${s.t != null ? s.t + "ms" : "—"}</td></tr>`;
+        return `<tr><td>${i + 1}</td><td>${esc(target)}</td><td>${esc(detail)}</td><td>${esc(s.id || ("s" + (i + 1)))}</td></tr>`;
       }).join("");
       box.innerHTML = `
-        <p class="muted">共 ${data.steps.length} 步 · 来源：${esc(source)} · 录制时间：${esc(recorded)}</p>
-        <table class="list"><thead><tr><th>#</th><th>目标</th><th>特征</th><th>相对时间</th></tr></thead>
+        <p class="muted">共 ${data.steps.length} 步 · v${data.version || 2} · 来源：${esc(source)} · 录制时间：${esc(recorded)}</p>
+        <table class="list"><thead><tr><th>#</th><th>目标</th><th>特征</th><th>步骤 id</th></tr></thead>
         <tbody>${rows}</tbody></table>`;
       document.getElementById("stepJson").value = JSON.stringify(data.steps, null, 2);
     }
@@ -89,6 +101,20 @@
 
     document.getElementById("btnReload").onclick = () => tryToast(loadWorkflow);
 
+    // ---------- 工作流引擎灰度开关 ----------
+    async function loadEngine() {
+      const s = await API.post("/api/admin/query_settings");
+      const btn = document.getElementById("btnEngine");
+      btn.textContent = s.workflowEngineEnabled ? "引擎已开启（点击关闭）" : "引擎已关闭（点击开启）";
+      btn.className = s.workflowEngineEnabled ? "" : "ghost";
+      btn.onclick = async () => {
+        await tryToast(() => API.post("/api/admin/save_settings",
+          { workflowEngineEnabled: !s.workflowEngineEnabled }),
+          !s.workflowEngineEnabled ? "引擎已开启：下次配置同步后按剧本拨打" : "引擎已关闭：拨打回退硬编码流程");
+        loadEngine();
+      };
+    }
+
     document.getElementById("btnSave").onclick = async () => {
       let steps;
       try {
@@ -103,6 +129,7 @@
     };
 
     loadWorkflow();
+    loadEngine();
   </script>
 </body>
 </html>

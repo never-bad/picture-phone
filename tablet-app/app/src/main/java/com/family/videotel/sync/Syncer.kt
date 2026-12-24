@@ -85,6 +85,12 @@ class Syncer(
         store.lastConfig = json.encodeToString(DeviceConfig.serializer(), config)
         store.whitelistNames = config.whitelistNames
         config.settings?.let { store.settings = it }
+        // 拨打剧本下发：落本地缓存（离线可拨打）+ 引擎即时换装；null 视为清空（回退硬编码）
+        val scriptRaw = config.script?.toString()
+        store.scriptJson = scriptRaw
+        if (!com.family.videotel.wechat.WorkflowEngine.loadScript(scriptRaw)) {
+            AppLog.d("无可用拨打剧本，工作流引擎回退硬编码流程")
+        }
 
         store.syncedVersion = config.latestVersion
         AppLog.i("配置已生效 version=${config.latestVersion}")
@@ -135,12 +141,18 @@ class Syncer(
     private suspend fun drainWorkflow(api: VtelApi) {
         val raw = store.pendingWorkflow ?: return
         try {
-            val steps = json.parseToJsonElement(raw)
+            // pendingWorkflow 为完整 v2 剧本对象（version/recordedAt/source/steps）
+            val obj = json.parseToJsonElement(raw) as? kotlinx.serialization.json.JsonObject
+                ?: run { store.pendingWorkflow = null; return }
+            val steps = obj["steps"] ?: run { store.pendingWorkflow = null; return }
+            val recordedAt = (obj["recordedAt"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                ?.toLongOrNull() ?: System.currentTimeMillis()
             val resp = api.uploadWorkflow(
                 VtelApi.UploadWorkflowBody(
                     deviceId = store.deviceId ?: return,
-                    recordedAt = System.currentTimeMillis(),
+                    recordedAt = recordedAt,
                     steps = steps,
+                    version = (obj["version"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 2,
                 )
             )
             if (resp.code == 200) {

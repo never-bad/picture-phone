@@ -71,6 +71,16 @@ class LocalStore(context: Context) {
         get() = prefs.getBoolean(KEY_LOCK, true)
         set(value) = prefs.edit().putBoolean(KEY_LOCK, value).apply()
 
+    /** 录制期临时解锁的残留标记（崩溃后 KeepAliveService 启动时据此恢复锁定） */
+    var recordingUnlocked: Boolean
+        get() = prefs.getBoolean(KEY_REC_UNLOCKED, false)
+        set(value) = prefs.edit().putBoolean(KEY_REC_UNLOCKED, value).apply()
+
+    /** 服务端下发的拨打剧本 JSON 缓存（WorkflowEngine 离线可按最近版本执行；空 = 回退硬编码流程） */
+    var scriptJson: String?
+        get() = prefs.getString(KEY_SCRIPT, null)
+        set(value) = prefs.edit().putString(KEY_SCRIPT, value).apply()
+
     /** 最近一次下发到照片墙的设置快照（供接听监测读取，避免每次解析整包配置） */
     var settings: SettingsDto
         get() = prefs.getString(KEY_SETTINGS, null)?.let { runCatching {
@@ -97,6 +107,8 @@ class LocalStore(context: Context) {
         private const val KEY_LAST_CONFIG = "last_config"
         private const val KEY_PENDING_WORKFLOW = "pending_workflow"
         private const val KEY_LOCK = "lock_enabled"
+        private const val KEY_REC_UNLOCKED = "recording_unlocked"
+        private const val KEY_SCRIPT = "script_cache"
         private const val KEY_SETTINGS = "settings_snapshot"
         private val EtagMapSerializer = MapSerializer(String.serializer(), String.serializer())
         private val StrListSerializer = ListSerializer(String.serializer())

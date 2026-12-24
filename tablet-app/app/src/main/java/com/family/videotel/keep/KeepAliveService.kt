@@ -87,10 +87,14 @@ class KeepAliveService : Service() {
      */
     private suspend fun guardLoop() {
         val app = application as com.family.videotel.App
+        // 录制中断的解锁残留回滚（崩溃/重启后 recording 标志已随进程消失）
+        com.family.videotel.wechat.WorkflowRecorder.recoverIfCrashed(app.store)
         while (true) {
             delay(GUARD_INTERVAL_MS)
             try {
                 if (!guardEnabled || app.appVisible) continue
+                // 录制期暂停拉回（家属正在微信里手动点拨打流程，被拉回就录不了）
+                if (com.family.videotel.wechat.WorkflowRecorder.active) continue
                 if (app.engine?.isDialing == true) continue
                 val weChatIdle = SystemClock.elapsedRealtime() - AutomatorService.lastWeChatEventAt > 15_000
                 if (!weChatIdle) continue

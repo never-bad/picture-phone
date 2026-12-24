@@ -81,6 +81,11 @@ class CallStateMachine {
     fun isFailure(event: Event): Boolean =
         event == Event.STEP_TIMEOUT || event == Event.OVERALL_TIMEOUT
 
+    /** 工作流引擎模式：剧本步骤跑完直接进入 RINGING 监测（绕过状态转移表，引擎已保证顺序合法） */
+    fun jumpToRing() {
+        state = State.RINGING
+    }
+
     fun reset() {
         state = State.IDLE
     }

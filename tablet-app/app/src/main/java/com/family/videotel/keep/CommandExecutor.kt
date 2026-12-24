@@ -54,8 +54,8 @@ class CommandExecutor(private val context: Context, private val store: LocalStor
                 true
             }
             "start_workflow_recording" -> {
-                AppLog.i("指令执行：开始录制拨打工作流（家属手动点一遍，抓节点特征）")
-                com.family.videotel.wechat.WorkflowRecorder.start()
+                AppLog.i("指令执行：开始录制拨打工作流（守护拉回暂停+临时解锁，10 分钟超时兜底）")
+                com.family.videotel.wechat.WorkflowRecorder.start(store)
                 true
             }
             "stop_workflow_recording" -> {

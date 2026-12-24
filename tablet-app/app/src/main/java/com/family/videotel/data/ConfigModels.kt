@@ -26,6 +26,8 @@ data class DeviceConfig(
     val photoLayout: PhotoLayout? = null,
     val whitelistNames: List<String> = emptyList(),
     val settings: SettingsDto? = null,
+    /** 服务端下发的拨打剧本（dial_workflow 内容；null = 未录制过/未启用） */
+    val script: kotlinx.serialization.json.JsonObject? = null,
     val pendingCommands: List<PendingCommandDto> = emptyList(),
 )
 
@@ -79,6 +81,8 @@ data class SettingsDto(
     val dndStart: String = "21:00",
     val dndEnd: String = "07:00",
     val uiTheme: String = "dark",
+    /** 工作流引擎灰度开关（默认关：false 时拨打 100% 走硬编码流程，可随时回退） */
+    val workflowEngineEnabled: Boolean = false,
 )
 
 /** 远程指令：随配置拉取一次性下发（service 置 pending），执行结果经 report 回报 */

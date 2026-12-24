@@ -47,6 +47,8 @@ class CallEngine(
     private var useFastPath = false
     private var fastUsed = false
     private var fastDeadline = 0L
+    /** 工作流引擎灰度（二期 A）：true 时窗口事件委托 WorkflowEngine，剧本跑完交还 RINGING */
+    private var engineMode = false
 
     // 悬浮取消条（TYPE_APPLICATION_OVERLAY，悬浮在微信之上，整个拨打/通话期间可点）
     private val windowManager =
@@ -79,6 +81,11 @@ class CallEngine(
         fastUsed = false
         useFastPath = profiles.useFastPath(name)
         fastDeadline = System.currentTimeMillis() + FAST_PATH_WINDOW_MS
+        // 工作流引擎灰度：设置开关开 + 剧本可用才接管；否则/不可用 → 100% 硬编码流程（可回退）
+        engineMode = store.settings.workflowEngineEnabled && WorkflowEngine.begin(name)
+        if (store.settings.workflowEngineEnabled && !engineMode) {
+            AppLog.i("工作流剧本不可用，本次拨打回退硬编码流程")
+        }
         fsm.start()
         scheduleTimeouts()
         cancelRequested = false
@@ -95,6 +102,31 @@ class CallEngine(
     /** 无障碍服务每收到一次窗口/内容事件回调这里；roots 为微信所有窗口根节点（平板分栏含多个） */
     fun onWindowChanged(roots: List<AccessibilityNodeInfo>) {
         if (!fsm.isActive || roots.isEmpty()) return
+        // 工作流引擎分支：剧本步骤驱动（OPENING 起接管，跑完/通话界面出现交还 RINGING）
+        if (engineMode) {
+            if (roots.any { isCallScreen(it) }) {
+                engineMode = false
+                fsm.jumpToRing()
+                rescheduleStepTimeout()
+                return
+            }
+            when (WorkflowEngine.onWindowChanged(roots)) {
+                WorkflowEngine.Result.PROGRESS -> rescheduleStepTimeout()
+                WorkflowEngine.Result.DONE -> {
+                    // 剧本最后一步（视频通话项）已点出：直接进入响铃监测
+                    engineMode = false
+                    fsm.jumpToRing()
+                    rescheduleStepTimeout()
+                }
+                WorkflowEngine.Result.TIMEOUT, WorkflowEngine.Result.FAIL -> {
+                    WorkflowEngine.abort()
+                    engineMode = false
+                    stepTimeout()
+                }
+                WorkflowEngine.Result.WAIT -> Unit
+            }
+            return
+        }
         when (fsm.state) {
             CallStateMachine.State.OPENING -> {
                 // 快速通道：微信主界面最近聊天列表直接点该联系人（免搜索，约省一半时间）
@@ -311,6 +343,8 @@ class CallEngine(
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { appContext.startActivity(home) }
         fsm.reset()
+        WorkflowEngine.abort()
+        engineMode = false
         contactName = ""
         dialingPhotoId = -1
     }
@@ -368,6 +402,8 @@ class CallEngine(
         }
         store.enqueueCallEvent(CallEvent("dial_cancel", contactName, nowIso()))
         AppLog.i("用户取消拨打：$contactName")
+        WorkflowEngine.abort()
+        engineMode = false
         goHome()
     }
 

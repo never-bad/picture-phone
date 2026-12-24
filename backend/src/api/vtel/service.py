@@ -479,15 +479,44 @@ def _upsert_setting(db: Session, key: str, value: str) -> None:
         row.value = value
 
 
-def upload_workflow(db: Session, device_id: str, recorded_at: int, steps: list) -> dict:
-    """device_0004 平板上传录制的拨打工作流步骤（原样存储，覆盖旧版）。"""
+def _upgrade_steps(steps: list) -> list:
+    """旧版扁平步骤（一期录制器字段）升格为 v2 统一步骤模型；已是 v2（含 match）原样保留。
+
+    v2：{"id","goal","match":{viewId,text,desc,cls,clickable},"refPoint","action","timeoutMs","onFail"}
+    """
+    out = []
+    for i, s in enumerate(steps or []):
+        if not isinstance(s, dict):
+            continue
+        if "match" in s and isinstance(s["match"], dict):
+            out.append(s)
+            continue
+        match = {k: s[k] for k in ("viewId", "text", "desc", "cls", "clickable") if s.get(k) is not None}
+        ref = {"cx": s["cx"], "cy": s["cy"]} if s.get("cx") is not None and s.get("cy") is not None else None
+        v2 = {
+            "id": f"s{i + 1}",
+            "goal": f"步骤 {i + 1}",
+            "match": match,
+            "action": "click",
+            "timeoutMs": 3500,
+            "onFail": "next_level",
+        }
+        if ref:
+            v2["refPoint"] = ref
+        out.append(v2)
+    return out
+
+
+def upload_workflow(db: Session, device_id: str, recorded_at: int, steps: list, version: int = 2) -> dict:
+    """device_0004 平板上传录制的拨打工作流（v2 剧本，旧版自动升格，覆盖旧版）。"""
     device = db.get(Device, device_id)
     if device is None:
         raise AppException("设备不存在", code=404)
     if not steps:
         raise AppException("steps 为空（可能录制期间节点树被微信屏蔽）", code=400)
     _upsert_setting(db, WORKFLOW_KEY, json.dumps(
-        {"steps": steps, "recordedAt": recorded_at, "source": "recorded"},
+        {"version": version, "steps": _upgrade_steps(steps),
+         "recordedAt": recorded_at, "source": "recorded"},
         ensure_ascii=False,
     ))
     db.commit()
@@ -498,20 +527,22 @@ def query_workflow(db: Session) -> dict:
     """admin_0014 查看当前拨打工作流（未录制过返回 exists=False）。"""
     raw = get_setting(db, WORKFLOW_KEY)
     if not raw:
-        return {"exists": False, "steps": []}
+        return {"exists": False, "version": 2, "steps": []}
     data = json.loads(raw)
-    return {"exists": True, "recordedAt": data.get("recordedAt"),
+    return {"exists": True, "version": data.get("version", 2),
+            "recordedAt": data.get("recordedAt"),
             "source": data.get("source"), "steps": data.get("steps", [])}
 
 
-def save_workflow(db: Session, steps: list) -> dict:
+def save_workflow(db: Session, steps: list, version: int = 2) -> dict:
     """admin_0015 手工编辑工作流步骤（页面变化后家属直接改特征字段，不用重新录制）。"""
     if not isinstance(steps, list):
         raise AppException("steps 应为步骤数组", code=400)
     existing = get_setting(db, WORKFLOW_KEY)
     recorded_at = json.loads(existing).get("recordedAt") if existing else None
     _upsert_setting(db, WORKFLOW_KEY, json.dumps(
-        {"steps": steps, "recordedAt": recorded_at, "source": "manual"},
+        {"version": version, "steps": _upgrade_steps(steps),
+         "recordedAt": recorded_at, "source": "manual"},
         ensure_ascii=False,
     ))
     db.commit()
@@ -529,6 +560,8 @@ def _settings_payload(db: Session) -> dict:
         "dndStart": get_setting(db, "dnd_start"),
         "dndEnd": get_setting(db, "dnd_end"),
         "uiTheme": get_setting(db, "ui_theme"),
+        # 工作流引擎灰度开关（默认关：false 时平板拨打 100% 走硬编码流程，可随时回退）
+        "workflowEngineEnabled": get_setting(db, "workflow_engine_enabled") == "1",
     }
 
 
@@ -546,6 +579,7 @@ def save_settings(db: Session, body: dict) -> dict:
         "dndEnabled": "dnd_enabled",
         "dndStart": "dnd_start",
         "dndEnd": "dnd_end",
+        "workflowEngineEnabled": "workflow_engine_enabled",
     }
     updates = {k: v for k, v in body.items() if v is not None and k in mapping}
 
@@ -566,8 +600,11 @@ def save_settings(db: Session, body: dict) -> dict:
         if isinstance(value, bool):
             value = "1" if value else "0"
         row = db.get(AppSetting, db_key)
-        row.value = value
-        row.modify_time = now
+        if row is None:
+            db.add(AppSetting(key=db_key, value=value, modify_time=now))
+        else:
+            row.value = value
+            row.modify_time = now
 
     version = bump_config_version(db)
     db.commit()
@@ -657,6 +694,8 @@ def pull_config(db: Session, device_id: str, version: int) -> dict:
         "photoLayout": {"grid": grid, "album": album},
         "whitelistNames": whitelist,
         "settings": _settings_payload(db),
+        # 拨打剧本随配置下发（AppSetting dial_workflow；未录制过为 None）
+        "script": json.loads(get_setting(db, WORKFLOW_KEY)) if get_setting(db, WORKFLOW_KEY) else None,
         "pendingCommands": commands,
     }
 
